@@ -14,7 +14,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -57,6 +57,7 @@ const {
   uploadYouTubeShort,
   runYouTubeShortsAgent,
   formatShortsReportMarkdown,
+  buildFfmpegShortsArgs,
 } = await import('../src/platform/agents/youtube-shorts.mjs');
 
 const { routeAiRequest, redactSecrets } = await import('../src/platform/ai/router.mjs');
@@ -187,24 +188,12 @@ async function renderAndUpload({ storyboard }) {
   }
 
   const mp4Path = join(workDir, 'short.mp4');
-  const ffmpegArgs = [
-    '-y',
-    '-loop', '1', '-t', '4', '-i', join(workDir, 'slide-1.png'),
-    '-loop', '1', '-t', '4', '-i', join(workDir, 'slide-2.png'),
-    '-loop', '1', '-t', '4', '-i', join(workDir, 'slide-3.png'),
-    '-loop', '1', '-t', '4', '-i', join(workDir, 'slide-4.png'),
-    '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
-    '-filter_complex', '[0:v][1:v][2:v][3:v]concat=n=4:v=1:a=0,scale=1080:1920,format=yuv420p[v]',
-    '-map', '[v]',
-    '-map', '4:a',
-    '-c:v', 'libx264',
-    '-r', '30',
-    '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac',
-    '-shortest',
-    '-movflags', '+faststart',
-    mp4Path,
-  ];
+
+  // 2-tier audio: use custom MP3 if available, else synthesise trance audio via aevalsrc.
+  const customMusicPath = join(root, 'scripts', 'assets', 'shorts-bg-music.mp3');
+  const bgMusicPath = existsSync(customMusicPath) ? customMusicPath : null;
+
+  const ffmpegArgs = buildFfmpegShortsArgs({ workDir, mp4Path, bgMusicPath });
   execFileSync('ffmpeg', ffmpegArgs, { stdio: 'pipe' });
 
   const videoBuffer = readFileSync(mp4Path);

@@ -7,6 +7,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { join as pathJoin, sep } from 'node:path';
 import { types } from 'node:util';
 import { SITE_ORIGIN } from '../../lib/site-origin.mjs';
 import { redactSecrets } from '../ai/router.mjs';
@@ -805,7 +806,146 @@ export async function runYouTubeShortsAgent({
   };
 }
 
-// ── 9. formatShortsReportMarkdown ───────────────────────────────────────────
+// ── 9. buildFfmpegShortsArgs ────────────────────────────────────────────────
+//
+// Returns an ffmpeg argv array (without the leading 'ffmpeg' binary name) that:
+//   - Applies a smooth Ken Burns slow-zoom on each 1080×1920 slide (4 s each)
+//   - Cross-fades adjacent slides with a 0.35 s xfade/fade transition (~15.65 s total)
+//   - Adds either:
+//       a) A custom MP3 file at `bgMusicPath` (looped, trimmed, volume=0.35, fade-in/out)
+//       b) A synthesised 128 BPM progressive-trance backing track via aevalsrc (default)
+//
+// Parameters:
+//   workDir      – directory containing slide-1.png … slide-4.png and the output mp4
+//   mp4Path      – full output file path
+//   bgMusicPath  – optional path to an existing .mp3 file; if falsy, synth audio is used
+//   slideDurSec  – seconds per slide (default 4), must be > 0.35 (xfade duration)
+//   fps          – output frame rate (default 30)
+//
+// This function is pure (no I/O) so it can be unit-tested offline.
+
+export function buildFfmpegShortsArgs({
+  workDir,
+  mp4Path,
+  bgMusicPath = null,
+  slideDurSec = 4,
+  fps = 30,
+} = {}) {
+  if (!workDir || typeof workDir !== 'string') throw new Error('workDir is required');
+  if (!mp4Path || typeof mp4Path !== 'string') throw new Error('mp4Path is required');
+
+  const n = 4; // number of slides — fixed by storyboard schema
+  const xfadeDur = 0.35; // seconds for each crossfade
+
+  // Total video duration: n slides × slideDurSec, minus (n-1) overlaps of xfadeDur
+  const totalDurSec = n * slideDurSec - (n - 1) * xfadeDur; // ≈ 15.65 s at defaults
+
+  // ── Video inputs ────────────────────────────────────────────────────────────
+  // Each PNG is looped for slideDurSec + a small buffer so xfade never runs out of frames.
+  const bufSec = slideDurSec + 1;
+  const inputs = [];
+  for (let i = 1; i <= n; i++) {
+    inputs.push('-loop', '1', '-t', String(bufSec), '-i', pathJoin(workDir, `slide-${i}.png`));
+  }
+
+  // ── Audio input ──────────────────────────────────────────────────────────────
+  // Index of the audio input stream is always n (0-based: slides 0…n-1, audio = n).
+  if (bgMusicPath) {
+    // Custom MP3: loop-trim to totalDurSec, fade in 0.6 s, fade out 1.5 s, 35% volume.
+    inputs.push('-stream_loop', '-1', '-i', bgMusicPath);
+  } else {
+    // Synthesised 128 BPM trance: layered kick sub-pulse + arpeggiated minor-key synth.
+    // The kick drives on beats 1,2,3,4 at 128 BPM (beat period = 60/128 ≈ 0.46875 s).
+    // We express time as `t` and use sin() / modulo arithmetic via aevalsrc.
+    // All aevalsrc expressions evaluated at sample_rate=44100.
+    const bp = 60.0 / 128.0; // beat period in seconds ≈ 0.46875
+    // Kick: low-frequency sine burst each beat, exponential decay
+    const kick = `0.55*sin(2*PI*55*(t-floor(t/${bp})*${bp}))*exp(-18*(t-floor(t/${bp})*${bp}))`;
+    // Sub-bass: 55 Hz sine on the beat, shorter decay
+    const sub  = `0.3*sin(2*PI*110*(t-floor(t/${bp})*${bp}))*exp(-28*(t-floor(t/${bp})*${bp}))`;
+    // Arpeggio: minor pentatonic (Am: A3=220, C4=261.63, E4=329.63, G4=392) cycling every half-beat
+    const hbp = bp / 2;
+    const arpFreqs = [220, 261.63, 329.63, 392];
+    // step = which arp note (0-3) based on half-beat index
+    const arpStep = `floor(t/${hbp})%4`;
+    // Map step → frequency via nested ternary
+    const arpFreq = `(${arpStep}==0?220:(${arpStep}==1?261.63:(${arpStep}==2?329.63:392)))`;
+    const arpEnv  = `exp(-10*(t-floor(t/${hbp})*${hbp}))`;
+    const arp     = `0.18*sin(2*PI*${arpFreq}*(t-floor(t/${hbp})*${hbp}))*${arpEnv}`;
+    // Pad: a soft chord (A+C+E at half speed) for warmth
+    const pad     = `0.08*(sin(2*PI*110*t)+sin(2*PI*130.81*t)+sin(2*PI*164.81*t))`;
+    const synthExpr = `${kick}+${sub}+${arp}+${pad}`;
+    // aevalsrc uses the same expression for L and R channels (stereo).
+    const aevalsrcFilter = `aevalsrc=${synthExpr}:${synthExpr}:s=44100:d=${totalDurSec.toFixed(3)}`;
+    inputs.push('-f', 'lavfi', '-i', aevalsrcFilter);
+  }
+
+  // ── video filter_complex ────────────────────────────────────────────────────
+  // For each slide: apply Ken Burns slow zoom (1.0 → 1.05 over slideDurSec),
+  // scale to 1080×1920, set fps, then chain through (n-1) xfade transitions.
+  //
+  // zoompan note: zoom increments per frame = (1.05-1.0) / (slideDurSec * fps)
+  const zoomStep = (0.05 / (slideDurSec * fps)).toFixed(8);
+  const zoomExpr = `zoom+${zoomStep}`;
+  const zpFrames = slideDurSec * fps + fps; // extra frames so xfade doesn't stall
+  const zpFilter = `zoompan=z='min(${zoomExpr},1.05)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${zpFrames}:s=1080x1920:fps=${fps}`;
+  const scaleFilter = `scale=1080:1920:flags=lanczos,format=yuv420p,setpts=PTS-STARTPTS`;
+
+  const filterParts = [];
+
+  // Apply zoompan + scale to each input
+  for (let i = 0; i < n; i++) {
+    filterParts.push(`[${i}:v]${zpFilter},${scaleFilter}[v${i}]`);
+  }
+
+  // Chain xfade transitions: [v0][v1] → [x01], [x01][v2] → [x012], …
+  // Each xfade offset = (i * slideDurSec) - (i * xfadeDur)
+  let prevLabel = 'v0';
+  for (let i = 1; i < n; i++) {
+    const offset = (i * slideDurSec - i * xfadeDur).toFixed(4);
+    const outLabel = i < n - 1 ? `xf${i}` : 'vout';
+    filterParts.push(`[${prevLabel}][v${i}]xfade=transition=fade:duration=${xfadeDur}:offset=${offset}[${outLabel}]`);
+    prevLabel = outLabel;
+  }
+
+  // ── audio filter_complex ────────────────────────────────────────────────────
+  if (bgMusicPath) {
+    // Trim to video length, 35% volume, fade in 0.6 s, fade out 1.5 s
+    filterParts.push(
+      `[${n}:a]atrim=0:${totalDurSec.toFixed(3)},` +
+      `volume=0.35,` +
+      `afade=t=in:st=0:d=0.6,` +
+      `afade=t=out:st=${(totalDurSec - 1.5).toFixed(3)}:d=1.5[aout]`
+    );
+  } else {
+    // Synthesised audio: apply same fade-in/fade-out envelope
+    filterParts.push(
+      `[${n}:a]` +
+      `volume=0.9,` +
+      `afade=t=in:st=0:d=0.6,` +
+      `afade=t=out:st=${(totalDurSec - 1.5).toFixed(3)}:d=1.5[aout]`
+    );
+  }
+
+  const filterComplex = filterParts.join('; ');
+
+  return [
+    '-y',
+    ...inputs,
+    '-filter_complex', filterComplex,
+    '-map', '[vout]',
+    '-map', '[aout]',
+    '-c:v', 'libx264',
+    '-r', String(fps),
+    '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac',
+    '-b:a', '192k',
+    '-movflags', '+faststart',
+    mp4Path,
+  ];
+}
+
+// ── 10. formatShortsReportMarkdown ───────────────────────────────────────────
 
 export function formatShortsReportMarkdown(result) {
   const lines = [
