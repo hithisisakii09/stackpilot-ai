@@ -404,7 +404,7 @@ export function extractGscTopicOpportunities({ gscRows, backlog, guides } = {}) 
  * @param {object} opts.guides - agent-buyer-guides.json data
  * @param {object} opts.existingPacks - agent-distribution-drafts.json data
  * @param {object} opts.verifiedVendorFacts - verified-vendor-facts.json data
- * @param {string} opts.siteOrigin - e.g. 'https://stackpilot-ai.hithisisakii09.workers.dev'
+ * @param {string} opts.siteOrigin - e.g. 'https://stackpilotai.app'
  * @param {string|null} opts.preferredSlug - optional override for target selection
  * @param {function} opts.runAiPrompt - async (request) => string
  * @param {boolean} opts.allowLiveDistribution
