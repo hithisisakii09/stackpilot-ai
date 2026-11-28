@@ -1,4 +1,24 @@
 {
   "schemaVersion": 1,
-  "uploads": []
+  "uploads": [
+    {
+      "id": "short-2ee5924e390b",
+      "targetSlug": "crm-data-export-and-portability-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilot-ai.hithisisakii09.workers.dev/guides/crm-data-export-and-portability-guide/",
+      "title": "HubSpot vs Pipedrive CRM Data Export Guide #Shorts",
+      "hashtags": [
+        "#CRM",
+        "#HubSpot",
+        "#Pipedrive",
+        "#DataMigration",
+        "#Shorts"
+      ],
+      "videoId": "1oiv2GxJX-Y",
+      "shortsUrl": "https://youtube.com/shorts/1oiv2GxJX-Y",
+      "privacyStatus": "private",
+      "uploadedAt": "2026-11-28T15:23:52.648Z",
+      "estimatedCostMinor": 0
+    }
+  ]
 }
