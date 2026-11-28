@@ -47,11 +47,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium
-        run: npx playwright install chromium
-
-      - name: Verify or install ffmpeg
+      - name: Verify or install Chrome and ffmpeg
         run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            google-chrome --version
+          elif command -v chromium-browser >/dev/null 2>&1; then
+            chromium-browser --version
+          else
+            sudo apt-get update && sudo apt-get install -y chromium-browser
+            chromium-browser --version
+          fi
           if ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update && sudo apt-get install -y ffmpeg
           fi
