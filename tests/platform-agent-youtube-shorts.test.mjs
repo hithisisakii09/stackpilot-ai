@@ -195,7 +195,7 @@ test('renderSlideHtml escapes HTML injection and renders 1080x1920 Executive Sla
     slideIndex: 0,
     totalSlides: 4,
     brandName: 'StackPilot AI',
-    siteHost: 'stackpilot-ai.hithisisakii09.workers.dev',
+    siteHost: 'stackpilotai.app',
   });
   assert.ok(html.includes('#0F172A'));
   assert.ok(html.includes('#34D399'));
