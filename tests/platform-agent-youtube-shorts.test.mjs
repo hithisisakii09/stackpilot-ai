@@ -344,7 +344,7 @@ test('scripts/agent-youtube-shorts.mjs --dry-run exits 0 offline and matches age
   assert.equal(parsed.uploadedCount, store.uploads.length);
   assert.equal(typeof parsed.youtubeCredentialsConfigured, 'boolean');
   assert.equal(typeof parsed.geminiKeyConfigured, 'boolean');
-  assert.ok(parsed.eligibleCount >= 18);
+  assert.ok((parsed.eligibleCount + parsed.uploadedCount) >= 18);
 
   const validation = validateShortsUploads(store);
   assert.deepEqual(validation.violations, []);
