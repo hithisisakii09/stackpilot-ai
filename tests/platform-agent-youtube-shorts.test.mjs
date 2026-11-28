@@ -14,6 +14,7 @@ import {
   uploadYouTubeShort,
   validateShortsUploads,
   runYouTubeShortsAgent,
+  generateTranceWavBuffer,
   buildFfmpegShortsArgs,
 } from '../src/platform/agents/youtube-shorts.mjs';
 
@@ -360,90 +361,99 @@ test('.github/workflows/agent-youtube-shorts.yml uses node 22.23.4, unique GITHU
   assert.ok(!/git push[^\n]*\bmain\b/.test(wf));
 });
 
-// ── 7. buildFfmpegShortsArgs unit tests ──────────────────────────────────────
+// ── 7. generateTranceWavBuffer & buildFfmpegShortsArgs unit tests ────────────
 
-test('buildFfmpegShortsArgs rejects missing workDir or mp4Path', () => {
-  assert.throws(() => buildFfmpegShortsArgs({}), /workDir is required/);
-  assert.throws(() => buildFfmpegShortsArgs({ workDir: '/tmp/x' }), /mp4Path is required/);
+test('generateTranceWavBuffer(1) outputs a valid RIFF/WAVE 44.1kHz stereo 16-bit PCM buffer with non-zero samples', () => {
+  const wav = generateTranceWavBuffer(1);
+  assert.ok(Buffer.isBuffer(wav), 'output must be a Buffer');
+  assert.equal(wav.length, 44 + 44100 * 4, '1s stereo 44.1kHz 16-bit WAV must be 44 + 176400 bytes');
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(wav.readUInt32LE(4), wav.length - 8);
+  assert.equal(wav.toString('ascii', 8, 12), 'WAVE');
+  assert.equal(wav.toString('ascii', 12, 16), 'fmt ');
+  assert.equal(wav.readUInt32LE(16), 16);
+  assert.equal(wav.readUInt16LE(20), 1); // PCM
+  assert.equal(wav.readUInt16LE(22), 2); // stereo
+  assert.equal(wav.readUInt32LE(24), 44100);
+  assert.equal(wav.readUInt16LE(34), 16); // bitsPerSample
+  assert.equal(wav.toString('ascii', 36, 40), 'data');
+  assert.equal(wav.readUInt32LE(40), 44100 * 4);
+
+  let nonZeroCount = 0;
+  for (let offset = 44; offset < wav.length; offset += 2) {
+    if (wav.readInt16LE(offset) !== 0) nonZeroCount++;
+  }
+  assert.ok(nonZeroCount > 1000, 'PCM samples must be non-zero');
 });
 
-test('buildFfmpegShortsArgs (synth audio, no mp3) includes xfade and aevalsrc but never anullsrc', () => {
+test('buildFfmpegShortsArgs rejects missing workDir, mp4Path, or audioInputPath', () => {
+  assert.throws(() => buildFfmpegShortsArgs({}), /workDir is required/);
+  assert.throws(() => buildFfmpegShortsArgs({ workDir: '/tmp/x' }), /mp4Path is required/);
+  assert.throws(() => buildFfmpegShortsArgs({ workDir: '/tmp/x', mp4Path: '/tmp/x/s.mp4' }), /audioInputPath is required/);
+});
+
+test('buildFfmpegShortsArgs (trance WAV) uses -i <audioInputPath> with xfade and -af, never aevalsrc or anullsrc', () => {
   const args = buildFfmpegShortsArgs({
     workDir: '/tmp/sp-test',
     mp4Path: '/tmp/sp-test/short.mp4',
-    bgMusicPath: null,
+    audioInputPath: '/tmp/sp-test/trance-bg.wav',
   });
 
-  // Must be an array of strings
   assert.ok(Array.isArray(args));
   assert.ok(args.every(a => typeof a === 'string'), 'all args must be strings');
 
   const joined = args.join(' ');
 
-  // Must include xfade transitions (Ken Burns + crossfade)
   assert.ok(joined.includes('xfade'), 'must include xfade transition filter');
   assert.ok(joined.includes('transition=fade'), 'must use fade xfade transition');
   assert.ok(joined.includes('zoompan'), 'must include zoompan Ken Burns filter');
 
-  // Must synthesise audio via aevalsrc (never use silence)
-  assert.ok(joined.includes('aevalsrc'), 'must include aevalsrc synthesised audio');
-  assert.ok(!joined.includes('anullsrc'), 'must NOT use anullsrc silence');
+  assert.ok(joined.includes('-i /tmp/sp-test/trance-bg.wav'), 'must pass WAV via -i');
+  assert.ok(joined.includes('-af '), 'must include -af audio filter');
+  assert.ok(joined.includes('volume=0.85'), 'must set volume=0.85');
+  assert.ok(joined.includes('afade=t=in'), 'must fade in audio');
+  assert.ok(joined.includes('afade=t=out'), 'must fade out audio');
 
-  // Output codec and quality
+  assert.ok(!joined.includes('aevalsrc'), 'must NEVER use aevalsrc');
+  assert.ok(!joined.includes('anullsrc'), 'must NEVER use anullsrc silence');
+
   assert.ok(joined.includes('libx264'), 'must encode video with libx264');
   assert.ok(joined.includes('aac'), 'must encode audio with AAC');
   assert.ok(joined.includes('192k'), 'must use 192k AAC bitrate');
   assert.ok(joined.includes('faststart'), 'must include faststart');
-
-  // Maps must reference named labels [vout] and [aout]
   assert.ok(joined.includes('[vout]'), 'must map [vout] video output label');
-  assert.ok(joined.includes('[aout]'), 'must map [aout] audio output label');
-
-  // Output path appears in args
-  assert.ok(args[args.length - 1] === '/tmp/sp-test/short.mp4', 'last arg must be mp4Path');
+  assert.ok(joined.includes('4:a'), 'must map 4:a audio input stream');
+  assert.equal(args[args.length - 1], '/tmp/sp-test/short.mp4', 'last arg must be mp4Path');
 });
 
-test('buildFfmpegShortsArgs (custom mp3) includes xfade and mp3 input but never aevalsrc or anullsrc', () => {
+test('buildFfmpegShortsArgs (custom mp3) uses -i <audioInputPath> with xfade, never aevalsrc or anullsrc', () => {
   const args = buildFfmpegShortsArgs({
     workDir: '/tmp/sp-test',
     mp4Path: '/tmp/sp-test/short.mp4',
-    bgMusicPath: '/tmp/sp-test/bg.mp3',
+    audioInputPath: '/tmp/sp-test/bg.mp3',
   });
 
   const joined = args.join(' ');
-
-  // Must include xfade
   assert.ok(joined.includes('xfade'), 'must include xfade transition filter');
   assert.ok(joined.includes('zoompan'), 'must include zoompan Ken Burns filter');
-
-  // Must reference the custom mp3 path
-  assert.ok(joined.includes('/tmp/sp-test/bg.mp3'), 'must include custom mp3 path as input');
-  assert.ok(joined.includes('volume=0.35'), 'must set volume=0.35 for custom mp3');
-  assert.ok(joined.includes('afade=t=in'), 'must fade in custom mp3');
-  assert.ok(joined.includes('afade=t=out'), 'must fade out custom mp3');
-
-  // Must NOT synthesise audio
-  assert.ok(!joined.includes('aevalsrc'), 'must NOT use aevalsrc when mp3 provided');
-  assert.ok(!joined.includes('anullsrc'), 'must NOT use anullsrc silence');
+  assert.ok(joined.includes('-i /tmp/sp-test/bg.mp3'), 'must include custom mp3 path via -i');
+  assert.ok(joined.includes('volume=0.85'), 'must set volume=0.85');
+  assert.ok(!joined.includes('aevalsrc'), 'must NEVER use aevalsrc');
+  assert.ok(!joined.includes('anullsrc'), 'must NEVER use anullsrc silence');
 });
 
 test('buildFfmpegShortsArgs with custom slideDurSec and fps produces correct number of inputs', () => {
   const args = buildFfmpegShortsArgs({
     workDir: '/tmp/sp-test',
     mp4Path: '/tmp/sp-test/short.mp4',
-    bgMusicPath: null,
+    audioInputPath: '/tmp/sp-test/trance-bg.wav',
     slideDurSec: 5,
     fps: 24,
   });
 
-  // 4 slides × 2 tokens each ('-loop','1','-t','6','-i','path') = 24 slide tokens
-  // plus audio input tokens; just check we have 4 slide PNG references
   const slideRefs = args.filter(a => a.match(/slide-\d+\.png$/));
   assert.equal(slideRefs.length, 4, 'must reference exactly 4 slide PNGs');
-
-  const joined = args.join(' ');
-  // Buffer = slideDurSec + 1 = 6
-  assert.ok(joined.includes('-t 6') || joined.includes('-t\n6') || args.includes('6'), 'buffer duration should be 6s for slideDurSec=5');
+  assert.ok(args.includes('6'), 'buffer duration should be 6s for slideDurSec=5');
 });
 
 test('auditLocalControlPlaneExport blocks youtube-shorts files and markers from dist/', () => {

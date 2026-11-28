@@ -806,33 +806,154 @@ export async function runYouTubeShortsAgent({
   };
 }
 
-// ── 9. buildFfmpegShortsArgs ────────────────────────────────────────────────
+// ── 9. generateTranceWavBuffer ──────────────────────────────────────────────
+//
+// Pure, zero-dependency 44.1 kHz 16-bit stereo PCM WAV synthesizer generating
+// an energetic 128 BPM copyright-free progressive trance backing track:
+//   - 4-on-the-floor pitch-swept kick drum (150 Hz -> 48 Hz every 0.46875 s)
+//   - Offbeat driving bass pulse + lush Am-F-C-G minor-key pad
+//   - Crisp 16th-note trance arpeggio plucks + subtle stereo shimmer
+//   - Peak-normalized cleanly so it never clips.
+
+export function generateTranceWavBuffer(durationSec = 15.5, sampleRate = 44100) {
+  if (!Number.isFinite(durationSec) || durationSec <= 0) {
+    throw new Error('durationSec must be a positive finite number');
+  }
+  if (!Number.isFinite(sampleRate) || sampleRate <= 0) {
+    throw new Error('sampleRate must be a positive finite number');
+  }
+
+  const numChannels = 2;
+  const bitsPerSample = 16;
+  const blockAlign = numChannels * (bitsPerSample / 8);
+  const byteRate = sampleRate * blockAlign;
+  const numSamples = Math.max(1, Math.round(durationSec * sampleRate));
+  const dataByteLength = numSamples * blockAlign;
+
+  const left = new Float32Array(numSamples);
+  const right = new Float32Array(numSamples);
+
+  const bpm = 128;
+  const beatDur = 60 / bpm; // 0.46875 s
+  const sixteenthDur = beatDur / 4; // 0.1171875 s
+  const barDur = beatDur * 4; // 1.875 s
+
+  // Am - F - C - G chord progression
+  const chords = [
+    { bass: 110.0, pad: [220.0, 261.63, 329.63], arp: [440.0, 523.25, 659.25, 880.0] },
+    { bass: 87.31, pad: [174.61, 220.0, 261.63], arp: [349.23, 440.0, 523.25, 698.46] },
+    { bass: 130.81, pad: [261.63, 329.63, 392.0], arp: [523.25, 659.25, 783.99, 1046.5] },
+    { bass: 98.0, pad: [196.0, 246.94, 293.66], arp: [392.0, 493.88, 587.33, 783.99] },
+  ];
+  const arpPattern = [0, 1, 2, 3, 2, 1, 3, 2];
+  const twoPi = 2 * Math.PI;
+
+  let peak = 0;
+
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    const barIdx = Math.floor(t / barDur) % chords.length;
+    const chord = chords[barIdx];
+
+    const beatPos = t % beatDur;
+    const sixteenthIdx = Math.floor(t / sixteenthDur);
+    const sixteenthPos = t - sixteenthIdx * sixteenthDur;
+
+    // 1. 4-on-the-floor pitch-swept kick (150 Hz -> 48 Hz)
+    const kickPhase = twoPi * (48 * beatPos + (102 / 38) * (1 - Math.exp(-38 * beatPos)));
+    const kickEnv = Math.min(1, beatPos / 0.002) * Math.exp(-11 * beatPos);
+    const kick = 0.62 * Math.sin(kickPhase) * kickEnv;
+
+    // 2. Sidechain-pumped offbeat driving bass pulse
+    const sidechain = Math.min(1, Math.max(0.08, (beatPos - 0.04) / 0.14));
+    const offbeatPhase = beatPos / beatDur;
+    const bassPulse = offbeatPhase > 0.35 ? Math.exp(-7 * (offbeatPhase - 0.35)) : 0.25;
+    const bw = twoPi * chord.bass * t;
+    const bassHarmonics = Math.sin(bw) + 0.42 * Math.sin(2 * bw) + 0.2 * Math.sin(3 * bw);
+    const bass = 0.26 * bassHarmonics * sidechain * bassPulse;
+
+    // 3. Lush minor-key detuned stereo pad
+    let padL = 0;
+    let padR = 0;
+    for (let p = 0; p < chord.pad.length; p++) {
+      const f = chord.pad[p];
+      padL += Math.sin(twoPi * (f * 0.996) * t) + 0.25 * Math.sin(twoPi * (f * 2 * 0.997) * t);
+      padR += Math.sin(twoPi * (f * 1.004) * t) + 0.25 * Math.sin(twoPi * (f * 2 * 1.003) * t);
+    }
+    const padGain = 0.075 * (0.45 + 0.55 * sidechain);
+    padL *= padGain;
+    padR *= padGain;
+
+    // 4. Crisp 16th-note trance arpeggio plucks + stereo shimmer
+    const arpFreq = chord.arp[arpPattern[sixteenthIdx % arpPattern.length]];
+    const arpEnv = Math.min(1, sixteenthPos / 0.002) * Math.exp(-22 * sixteenthPos);
+    const aw = twoPi * arpFreq * t;
+    const arpTone = 0.22 * (Math.sin(aw) + 0.38 * Math.sin(2 * aw) + 0.16 * Math.sin(3 * aw)) * arpEnv;
+    const pan = sixteenthIdx % 2 === 0 ? 0.68 : 0.32;
+    const shimmer = 0.03 * Math.sin(twoPi * (arpFreq * 2) * t) * arpEnv;
+
+    const l = kick + bass + padL + arpTone * (1 - pan * 0.5) + shimmer;
+    const r = kick + bass + padR + arpTone * (0.5 + pan * 0.5) - shimmer;
+
+    left[i] = l;
+    right[i] = r;
+
+    const absL = Math.abs(l);
+    const absR = Math.abs(r);
+    if (absL > peak) peak = absL;
+    if (absR > peak) peak = absR;
+  }
+
+  const normScale = peak > 0 ? 0.89 / peak : 1;
+  const buf = Buffer.alloc(44 + dataByteLength);
+
+  // RIFF / WAVE header
+  buf.write('RIFF', 0, 4, 'ascii');
+  buf.writeUInt32LE(36 + dataByteLength, 4);
+  buf.write('WAVE', 8, 4, 'ascii');
+  buf.write('fmt ', 12, 4, 'ascii');
+  buf.writeUInt32LE(16, 16); // PCM chunk size
+  buf.writeUInt16LE(1, 20); // PCM format
+  buf.writeUInt16LE(numChannels, 22);
+  buf.writeUInt32LE(sampleRate, 24);
+  buf.writeUInt32LE(byteRate, 28);
+  buf.writeUInt16LE(blockAlign, 32);
+  buf.writeUInt16LE(bitsPerSample, 34);
+  buf.write('data', 36, 4, 'ascii');
+  buf.writeUInt32LE(dataByteLength, 40);
+
+  let offset = 44;
+  for (let i = 0; i < numSamples; i++) {
+    const sL = Math.max(-1, Math.min(1, left[i] * normScale));
+    const sR = Math.max(-1, Math.min(1, right[i] * normScale));
+    buf.writeInt16LE(Math.round(sL * 32767), offset);
+    buf.writeInt16LE(Math.round(sR * 32767), offset + 2);
+    offset += 4;
+  }
+
+  return buf;
+}
+
+// ── 10. buildFfmpegShortsArgs ───────────────────────────────────────────────
 //
 // Returns an ffmpeg argv array (without the leading 'ffmpeg' binary name) that:
 //   - Applies a smooth Ken Burns slow-zoom on each 1080×1920 slide (4 s each)
 //   - Cross-fades adjacent slides with a 0.35 s xfade/fade transition (~15.65 s total)
-//   - Adds either:
-//       a) A custom MP3 file at `bgMusicPath` (looped, trimmed, volume=0.35, fade-in/out)
-//       b) A synthesised 128 BPM progressive-trance backing track via aevalsrc (default)
-//
-// Parameters:
-//   workDir      – directory containing slide-1.png … slide-4.png and the output mp4
-//   mp4Path      – full output file path
-//   bgMusicPath  – optional path to an existing .mp3 file; if falsy, synth audio is used
-//   slideDurSec  – seconds per slide (default 4), must be > 0.35 (xfade duration)
-//   fps          – output frame rate (default 30)
+//   - Reads audio from `audioInputPath` (either custom .mp3 or generated trance-bg.wav)
+//     via `-i <audioInputPath>` with `-af` volume + fade-in/fade-out (never aevalsrc/anullsrc)
 //
 // This function is pure (no I/O) so it can be unit-tested offline.
 
 export function buildFfmpegShortsArgs({
   workDir,
   mp4Path,
-  bgMusicPath = null,
+  audioInputPath,
   slideDurSec = 4,
   fps = 30,
 } = {}) {
   if (!workDir || typeof workDir !== 'string') throw new Error('workDir is required');
   if (!mp4Path || typeof mp4Path !== 'string') throw new Error('mp4Path is required');
+  if (!audioInputPath || typeof audioInputPath !== 'string') throw new Error('audioInputPath is required');
 
   const n = 4; // number of slides — fixed by storyboard schema
   const xfadeDur = 0.35; // seconds for each crossfade
@@ -848,58 +969,22 @@ export function buildFfmpegShortsArgs({
     inputs.push('-loop', '1', '-t', String(bufSec), '-i', pathJoin(workDir, `slide-${i}.png`));
   }
 
-  // ── Audio input ──────────────────────────────────────────────────────────────
-  // Index of the audio input stream is always n (0-based: slides 0…n-1, audio = n).
-  if (bgMusicPath) {
-    // Custom MP3: loop-trim to totalDurSec, fade in 0.6 s, fade out 1.5 s, 35% volume.
-    inputs.push('-stream_loop', '-1', '-i', bgMusicPath);
-  } else {
-    // Synthesised 128 BPM trance: layered kick sub-pulse + arpeggiated minor-key synth.
-    // The kick drives on beats 1,2,3,4 at 128 BPM (beat period = 60/128 ≈ 0.46875 s).
-    // We express time as `t` and use sin() / modulo arithmetic via aevalsrc.
-    // All aevalsrc expressions evaluated at sample_rate=44100.
-    const bp = 60.0 / 128.0; // beat period in seconds ≈ 0.46875
-    // Kick: low-frequency sine burst each beat, exponential decay
-    const kick = `0.55*sin(2*PI*55*(t-floor(t/${bp})*${bp}))*exp(-18*(t-floor(t/${bp})*${bp}))`;
-    // Sub-bass: 55 Hz sine on the beat, shorter decay
-    const sub  = `0.3*sin(2*PI*110*(t-floor(t/${bp})*${bp}))*exp(-28*(t-floor(t/${bp})*${bp}))`;
-    // Arpeggio: minor pentatonic (Am: A3=220, C4=261.63, E4=329.63, G4=392) cycling every half-beat
-    const hbp = bp / 2;
-    const arpFreqs = [220, 261.63, 329.63, 392];
-    // step = which arp note (0-3) based on half-beat index
-    const arpStep = `floor(t/${hbp})%4`;
-    // Map step → frequency via nested ternary
-    const arpFreq = `(${arpStep}==0?220:(${arpStep}==1?261.63:(${arpStep}==2?329.63:392)))`;
-    const arpEnv  = `exp(-10*(t-floor(t/${hbp})*${hbp}))`;
-    const arp     = `0.18*sin(2*PI*${arpFreq}*(t-floor(t/${hbp})*${hbp}))*${arpEnv}`;
-    // Pad: a soft chord (A+C+E at half speed) for warmth
-    const pad     = `0.08*(sin(2*PI*110*t)+sin(2*PI*130.81*t)+sin(2*PI*164.81*t))`;
-    const synthExpr = `${kick}+${sub}+${arp}+${pad}`;
-    // aevalsrc uses the same expression for L and R channels (stereo).
-    const aevalsrcFilter = `aevalsrc=${synthExpr}:${synthExpr}:s=44100:d=${totalDurSec.toFixed(3)}`;
-    inputs.push('-f', 'lavfi', '-i', aevalsrcFilter);
-  }
+  // ── Audio input (index n = 4) ───────────────────────────────────────────────
+  // Loop custom MP3 or generated WAV so it always covers totalDurSec; -t trims output.
+  inputs.push('-stream_loop', '-1', '-i', audioInputPath);
 
   // ── video filter_complex ────────────────────────────────────────────────────
-  // For each slide: apply Ken Burns slow zoom (1.0 → 1.05 over slideDurSec),
-  // scale to 1080×1920, set fps, then chain through (n-1) xfade transitions.
-  //
-  // zoompan note: zoom increments per frame = (1.05-1.0) / (slideDurSec * fps)
   const zoomStep = (0.05 / (slideDurSec * fps)).toFixed(8);
   const zoomExpr = `zoom+${zoomStep}`;
-  const zpFrames = slideDurSec * fps + fps; // extra frames so xfade doesn't stall
+  const zpFrames = slideDurSec * fps + fps;
   const zpFilter = `zoompan=z='min(${zoomExpr},1.05)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${zpFrames}:s=1080x1920:fps=${fps}`;
   const scaleFilter = `scale=1080:1920:flags=lanczos,format=yuv420p,setpts=PTS-STARTPTS`;
 
   const filterParts = [];
-
-  // Apply zoompan + scale to each input
   for (let i = 0; i < n; i++) {
     filterParts.push(`[${i}:v]${zpFilter},${scaleFilter}[v${i}]`);
   }
 
-  // Chain xfade transitions: [v0][v1] → [x01], [x01][v2] → [x012], …
-  // Each xfade offset = (i * slideDurSec) - (i * xfadeDur)
   let prevLabel = 'v0';
   for (let i = 1; i < n; i++) {
     const offset = (i * slideDurSec - i * xfadeDur).toFixed(4);
@@ -908,33 +993,18 @@ export function buildFfmpegShortsArgs({
     prevLabel = outLabel;
   }
 
-  // ── audio filter_complex ────────────────────────────────────────────────────
-  if (bgMusicPath) {
-    // Trim to video length, 35% volume, fade in 0.6 s, fade out 1.5 s
-    filterParts.push(
-      `[${n}:a]atrim=0:${totalDurSec.toFixed(3)},` +
-      `volume=0.35,` +
-      `afade=t=in:st=0:d=0.6,` +
-      `afade=t=out:st=${(totalDurSec - 1.5).toFixed(3)}:d=1.5[aout]`
-    );
-  } else {
-    // Synthesised audio: apply same fade-in/fade-out envelope
-    filterParts.push(
-      `[${n}:a]` +
-      `volume=0.9,` +
-      `afade=t=in:st=0:d=0.6,` +
-      `afade=t=out:st=${(totalDurSec - 1.5).toFixed(3)}:d=1.5[aout]`
-    );
-  }
-
   const filterComplex = filterParts.join('; ');
+  const fadeOutStart = Math.max(0, totalDurSec - 1.5).toFixed(3);
+  const audioFilter = `volume=0.85,afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutStart}:d=1.5`;
 
   return [
     '-y',
     ...inputs,
     '-filter_complex', filterComplex,
     '-map', '[vout]',
-    '-map', '[aout]',
+    '-map', `${n}:a`,
+    '-af', audioFilter,
+    '-t', totalDurSec.toFixed(3),
     '-c:v', 'libx264',
     '-r', String(fps),
     '-pix_fmt', 'yuv420p',
@@ -945,7 +1015,7 @@ export function buildFfmpegShortsArgs({
   ];
 }
 
-// ── 10. formatShortsReportMarkdown ───────────────────────────────────────────
+// ── 11. formatShortsReportMarkdown ──────────────────────────────────────────
 
 export function formatShortsReportMarkdown(result) {
   const lines = [
