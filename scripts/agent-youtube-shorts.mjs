@@ -57,6 +57,7 @@ const {
   uploadYouTubeShort,
   runYouTubeShortsAgent,
   formatShortsReportMarkdown,
+  generateTranceWavBuffer,
   buildFfmpegShortsArgs,
 } = await import('../src/platform/agents/youtube-shorts.mjs');
 
@@ -189,11 +190,17 @@ async function renderAndUpload({ storyboard }) {
 
   const mp4Path = join(workDir, 'short.mp4');
 
-  // 2-tier audio: use custom MP3 if available, else synthesise trance audio via aevalsrc.
+  // 2-tier audio: use custom MP3 if available, else write Node-synthesised 128 BPM trance WAV.
   const customMusicPath = join(root, 'scripts', 'assets', 'shorts-bg-music.mp3');
-  const bgMusicPath = existsSync(customMusicPath) ? customMusicPath : null;
+  let audioInputPath;
+  if (existsSync(customMusicPath)) {
+    audioInputPath = customMusicPath;
+  } else {
+    audioInputPath = join(workDir, 'trance-bg.wav');
+    writeFileSync(audioInputPath, generateTranceWavBuffer(15.5));
+  }
 
-  const ffmpegArgs = buildFfmpegShortsArgs({ workDir, mp4Path, bgMusicPath });
+  const ffmpegArgs = buildFfmpegShortsArgs({ workDir, mp4Path, audioInputPath });
   execFileSync('ffmpeg', ffmpegArgs, { stdio: 'pipe' });
 
   const videoBuffer = readFileSync(mp4Path);
