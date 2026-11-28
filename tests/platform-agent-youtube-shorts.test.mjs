@@ -14,6 +14,7 @@ import {
   uploadYouTubeShort,
   validateShortsUploads,
   runYouTubeShortsAgent,
+  buildFfmpegShortsArgs,
 } from '../src/platform/agents/youtube-shorts.mjs';
 
 import { routeAiRequest } from '../src/platform/ai/router.mjs';
@@ -357,6 +358,92 @@ test('.github/workflows/agent-youtube-shorts.yml uses node 22.23.4, unique GITHU
   assert.match(wf, /STACKPILOT_ALLOW_LIVE_AI:\s*'true'/);
   assert.match(wf, /agent\/youtube-shorts-\$\{?DATE\}?-\$\{?GITHUB_RUN_ID\}?/);
   assert.ok(!/git push[^\n]*\bmain\b/.test(wf));
+});
+
+// ── 7. buildFfmpegShortsArgs unit tests ──────────────────────────────────────
+
+test('buildFfmpegShortsArgs rejects missing workDir or mp4Path', () => {
+  assert.throws(() => buildFfmpegShortsArgs({}), /workDir is required/);
+  assert.throws(() => buildFfmpegShortsArgs({ workDir: '/tmp/x' }), /mp4Path is required/);
+});
+
+test('buildFfmpegShortsArgs (synth audio, no mp3) includes xfade and aevalsrc but never anullsrc', () => {
+  const args = buildFfmpegShortsArgs({
+    workDir: '/tmp/sp-test',
+    mp4Path: '/tmp/sp-test/short.mp4',
+    bgMusicPath: null,
+  });
+
+  // Must be an array of strings
+  assert.ok(Array.isArray(args));
+  assert.ok(args.every(a => typeof a === 'string'), 'all args must be strings');
+
+  const joined = args.join(' ');
+
+  // Must include xfade transitions (Ken Burns + crossfade)
+  assert.ok(joined.includes('xfade'), 'must include xfade transition filter');
+  assert.ok(joined.includes('transition=fade'), 'must use fade xfade transition');
+  assert.ok(joined.includes('zoompan'), 'must include zoompan Ken Burns filter');
+
+  // Must synthesise audio via aevalsrc (never use silence)
+  assert.ok(joined.includes('aevalsrc'), 'must include aevalsrc synthesised audio');
+  assert.ok(!joined.includes('anullsrc'), 'must NOT use anullsrc silence');
+
+  // Output codec and quality
+  assert.ok(joined.includes('libx264'), 'must encode video with libx264');
+  assert.ok(joined.includes('aac'), 'must encode audio with AAC');
+  assert.ok(joined.includes('192k'), 'must use 192k AAC bitrate');
+  assert.ok(joined.includes('faststart'), 'must include faststart');
+
+  // Maps must reference named labels [vout] and [aout]
+  assert.ok(joined.includes('[vout]'), 'must map [vout] video output label');
+  assert.ok(joined.includes('[aout]'), 'must map [aout] audio output label');
+
+  // Output path appears in args
+  assert.ok(args[args.length - 1] === '/tmp/sp-test/short.mp4', 'last arg must be mp4Path');
+});
+
+test('buildFfmpegShortsArgs (custom mp3) includes xfade and mp3 input but never aevalsrc or anullsrc', () => {
+  const args = buildFfmpegShortsArgs({
+    workDir: '/tmp/sp-test',
+    mp4Path: '/tmp/sp-test/short.mp4',
+    bgMusicPath: '/tmp/sp-test/bg.mp3',
+  });
+
+  const joined = args.join(' ');
+
+  // Must include xfade
+  assert.ok(joined.includes('xfade'), 'must include xfade transition filter');
+  assert.ok(joined.includes('zoompan'), 'must include zoompan Ken Burns filter');
+
+  // Must reference the custom mp3 path
+  assert.ok(joined.includes('/tmp/sp-test/bg.mp3'), 'must include custom mp3 path as input');
+  assert.ok(joined.includes('volume=0.35'), 'must set volume=0.35 for custom mp3');
+  assert.ok(joined.includes('afade=t=in'), 'must fade in custom mp3');
+  assert.ok(joined.includes('afade=t=out'), 'must fade out custom mp3');
+
+  // Must NOT synthesise audio
+  assert.ok(!joined.includes('aevalsrc'), 'must NOT use aevalsrc when mp3 provided');
+  assert.ok(!joined.includes('anullsrc'), 'must NOT use anullsrc silence');
+});
+
+test('buildFfmpegShortsArgs with custom slideDurSec and fps produces correct number of inputs', () => {
+  const args = buildFfmpegShortsArgs({
+    workDir: '/tmp/sp-test',
+    mp4Path: '/tmp/sp-test/short.mp4',
+    bgMusicPath: null,
+    slideDurSec: 5,
+    fps: 24,
+  });
+
+  // 4 slides × 2 tokens each ('-loop','1','-t','6','-i','path') = 24 slide tokens
+  // plus audio input tokens; just check we have 4 slide PNG references
+  const slideRefs = args.filter(a => a.match(/slide-\d+\.png$/));
+  assert.equal(slideRefs.length, 4, 'must reference exactly 4 slide PNGs');
+
+  const joined = args.join(' ');
+  // Buffer = slideDurSec + 1 = 6
+  assert.ok(joined.includes('-t 6') || joined.includes('-t\n6') || args.includes('6'), 'buffer duration should be 6s for slideDurSec=5');
 });
 
 test('auditLocalControlPlaneExport blocks youtube-shorts files and markers from dist/', () => {
