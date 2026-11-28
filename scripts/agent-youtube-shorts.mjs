@@ -8,15 +8,16 @@
  *   node scripts/agent-youtube-shorts.mjs --dry-run
  *   node scripts/agent-youtube-shorts.mjs --live --write [--slug <slug>] [--report-out <path>]
  *
- * Zero new npm dependencies. Uses Node 26 built-in fetch, Playwright Chromium, and ffmpeg.
+ * Zero new npm dependencies. Uses Node 26 built-in fetch, system Chrome/Chromium (headless),
+ * and system ffmpeg. No playwright dependency.
  * Fail-closed: requires STACKPILOT_ALLOW_LIVE_YOUTUBE=true and STACKPILOT_ALLOW_LIVE_AI=true.
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -138,33 +139,51 @@ async function runAiPrompt(request) {
   return res.text;
 }
 
+/**
+ * Resolve the first available system Chrome/Chromium binary.
+ * Order: CHROME_BIN env var → google-chrome → google-chrome-stable → chromium → chromium-browser
+ */
+function resolveChromeBin() {
+  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
+  const candidates = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'];
+  for (const bin of candidates) {
+    const probe = spawnSync(bin, ['--version'], { encoding: 'utf8' });
+    if (probe.status === 0) return bin;
+  }
+  throw new Error(
+    'No system Chrome/Chromium binary found. Install google-chrome, chromium, or set CHROME_BIN.',
+  );
+}
+
 async function renderAndUpload({ storyboard }) {
   const workDir = join(tmpdir(), 'stackpilot-short');
   rmSync(workDir, { recursive: true, force: true });
   mkdirSync(workDir, { recursive: true });
 
   const siteHost = new URL(SITE_ORIGIN).hostname;
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch({ headless: true });
+  const chromeBin = resolveChromeBin();
 
-  try {
-    const context = await browser.newContext({ viewport: { width: 1080, height: 1920 } });
-    const page = await context.newPage();
-
-    for (let i = 0; i < storyboard.slides.length; i++) {
-      const html = renderSlideHtml({
-        slide: storyboard.slides[i],
-        slideIndex: i,
-        totalSlides: storyboard.slides.length,
-        brandName: 'StackPilot AI',
-        siteHost,
-      });
-      await page.setContent(html, { waitUntil: 'load' });
-      const slidePath = join(workDir, `slide-${i + 1}.png`);
-      await page.screenshot({ path: slidePath, type: 'png' });
-    }
-  } finally {
-    await browser.close();
+  for (let i = 0; i < storyboard.slides.length; i++) {
+    const html = renderSlideHtml({
+      slide: storyboard.slides[i],
+      slideIndex: i,
+      totalSlides: storyboard.slides.length,
+      brandName: 'StackPilot AI',
+      siteHost,
+    });
+    const htmlPath = join(workDir, `slide-${i + 1}.html`);
+    const pngPath = join(workDir, `slide-${i + 1}.png`);
+    writeFileSync(htmlPath, html, 'utf8');
+    execFileSync(chromeBin, [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-gpu',
+      '--hide-scrollbars',
+      '--window-size=1080,1920',
+      '--force-device-scale-factor=1',
+      `--screenshot=${pngPath}`,
+      pathToFileURL(htmlPath).href,
+    ], { stdio: 'pipe' });
   }
 
   const mp4Path = join(workDir, 'short.mp4');
