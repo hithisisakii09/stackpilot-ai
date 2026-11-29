@@ -42,6 +42,48 @@
       ],
       "aiSynthesized": true,
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "ceo-briefing-2026-11-29",
+      "generatedAt": "2026-11-29",
+      "snapshot": {
+        "researchMonitor": {
+          "monitoredUrlCount": 12,
+          "baselinedUrlCount": 12,
+          "lastUpdatedAt": "2026-11-28T13:49:48.274Z"
+        },
+        "seoBuilder": {
+          "publishedGuidesCount": 2,
+          "pendingTopicsCount": 16,
+          "publicSitemapUrlCount": 59
+        },
+        "trafficDistribution": {
+          "pendingPacksCount": 1,
+          "uncoveredPublishedCount": 4
+        },
+        "vendorOutreach": {
+          "totalCatalogVendors": 6,
+          "pendingDraftsCount": 1,
+          "remainingVendorsCount": 5,
+          "activeAffiliateLinksCount": 0
+        },
+        "governanceAndRevenue": {
+          "monthlyBudgetINR": 0,
+          "affiliateActivationApproved": false,
+          "verifiedRevenueMinorUnits": 0,
+          "externalClicksLast7d": null,
+          "externalImpressionsLast7d": null,
+          "estimatedAiSpendMinor": 0
+        }
+      },
+      "executiveSummary": "During this operational window, StackPilot AI maintained 12 baselined URLs under research monitoring while publishing 2 guides with 16 pending topics remaining. Vendor outreach stands at 6 catalog vendors with 1 pending draft and 5 remaining vendors, while affiliate activation remains unapproved and external traffic analytics currently report as uncollected null values. Verified revenue and estimated AI spend remain at zero minor units across all operational parameters.",
+      "topPriorities": [
+        "Address the 16 pending SEO topics to expand the current published guide count beyond the existing 2 guides.",
+        "Process the remaining 5 vendors and finalize the 1 pending outreach draft within the active catalog.",
+        "Resolve pending affiliate activation status and prepare traffic tracking instruments for external analytics."
+      ],
+      "aiSynthesized": true,
+      "estimatedCostMinor": 0
     }
   ]
 }
