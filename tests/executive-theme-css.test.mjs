@@ -20,6 +20,11 @@ test('public/styles/executive-theme.css exists, is CSP-clean, and enforces prefe
   assert.doesNotMatch(css, /url\(\s*['"]?\s*(?:https?:)?\/\//i);
 });
 
+test('public/styles/executive-theme.css enforces [hidden] { display: none !important; }', () => {
+  const css = readFileSync(cssPath, 'utf8');
+  assert.match(css, /(?:^|\n)\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+});
+
 test('all built HTML routes link executive-theme.css without legacy dark-mode overrides', () => {
   const distDir = new URL('../dist/', import.meta.url);
   if (!existsSync(distDir)) return;
