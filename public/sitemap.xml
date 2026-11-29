@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://stackpilotai.app/</loc></url>
+  <url><loc>https://stackpilotai.app/software/</loc></url>
+  <url><loc>https://stackpilotai.app/guides/</loc></url>
+  <url><loc>https://stackpilotai.app/tools/</loc></url>
+  <url><loc>https://stackpilotai.app/about/</loc></url>
+  <url><loc>https://stackpilotai.app/contact/</loc></url>
   <url><loc>https://stackpilotai.app/compare/</loc></url>
   <url><loc>https://stackpilotai.app/compare/hubspot-vs-pipedrive/</loc></url>
   <url><loc>https://stackpilotai.app/compare/semrush-vs-ahrefs/</loc></url>

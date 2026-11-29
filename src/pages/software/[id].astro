@@ -5,6 +5,9 @@ import { canonicalUrl } from '../../lib/site-origin.mjs';
 import { getVerifiedVendorFactsForProduct } from '../../lib/verified-vendor-facts.mjs';
 import { getExtendedProducts, validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
 import rawExtendedCatalog from '../../data/extended-catalog.json';
+import PublicNav from '../../components/PublicNav.astro';
+import PublicFooter from '../../components/PublicFooter.astro';
+import SocialMeta from '../../components/SocialMeta.astro';
 
 export function getStaticPaths() {
   const legacyPaths = products.map((product) => ({
@@ -84,17 +87,11 @@ const guide = categoryGuides[displayCategory];
 <script type="application/ld+json" set:html={softwareSchemaJson}></script>
 <script type="application/ld+json" set:html={breadcrumbSchemaJson}></script>
 <link rel="stylesheet" href="/styles/executive-theme.css" />
+<SocialMeta title={`${product.name} | StackPilot AI software profile`} description={`Introductory profile for ${product.name}. Research and pricing verification pending.`} canonicalPath={`/software/${product.id}/`} />
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>
-<header class="links">
-  <nav aria-label="Site navigation">
-    <a href="/">← StackPilot AI</a>
-    <a href="/compare/">Compare categories</a>
-    {comparison && <a href={comparison.href}>{comparison.label}</a>}
-    <a href="/methodology/">Methodology</a>
-  </nav>
-</header>
+<PublicNav />
 <main id="main">
 <p>Independent introductory software profile</p>
 <h1>{product.name}</h1>
@@ -197,5 +194,5 @@ const guide = categoryGuides[displayCategory];
 <a href={product.website} target="_blank" rel="noopener noreferrer">Visit official website ↗</a>
 </section>
 </main>
-<footer>© {new Date().getFullYear()} StackPilot AI. Recommendations are independent editorial starting points, not paid placements. <a href="/disclosure/">Disclosure</a> · <a href="/privacy/">Privacy</a></footer>
+<PublicFooter />
 </body></html>

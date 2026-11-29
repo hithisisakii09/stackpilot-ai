@@ -7,6 +7,11 @@ const products = JSON.parse(readFileSync(new URL('../src/data/products.json', im
 const agentGuides = JSON.parse(readFileSync(new URL('../src/data/agent-buyer-guides.json', import.meta.url), 'utf8')).guides;
 const pages = [
   'index.html',
+  'software/index.html',
+  'guides/index.html',
+  'tools/index.html',
+  'about/index.html',
+  'contact/index.html',
   'compare/index.html',
   'methodology/index.html',
   'privacy/index.html',
@@ -126,3 +131,13 @@ const seatAudit = readFileSync('dist/tools/crm-seat-audit/index.html','utf8');
 assert.match(seatAudit,/CRM paid-seat audit/);
 assert.match(seatAudit,/Vacant seats do not automatically mean refunds or savings/);
 assert.match(seatAudit,/not submitted to StackPilot/);
+
+assert.ok(existsSync('dist/favicon.svg'), 'dist/favicon.svg missing');
+assert.ok(existsSync('dist/og-default.png'), 'dist/og-default.png missing');
+assert.match(home, /rel="icon"/, 'dist/index.html missing favicon link');
+assert.match(home, /property="og:image"/, 'dist/index.html missing og:image');
+assert.match(home, /https:\/\/stackpilotai\.app\/og-default\.png/, 'dist/index.html og:image must point to stackpilotai.app/og-default.png');
+assert.match(home, /twitter:card/, 'dist/index.html missing twitter:card');
+assert.match(home, /pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM/, 'dist/index.html missing GSC tag');
+const contactPage = readFileSync('dist/contact/index.html', 'utf8');
+assert.match(contactPage, /hello@stackpilotai\.app/, 'dist/contact/index.html missing hello@stackpilotai.app');

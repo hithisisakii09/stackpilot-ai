@@ -10,6 +10,11 @@ const extendedCatalog = JSON.parse(readFileSync(new URL('../src/data/extended-ca
 
 const PUBLIC_ROUTES = [
   '/',
+  '/software/',
+  '/guides/',
+  '/tools/',
+  '/about/',
+  '/contact/',
   '/compare/',
   '/compare/hubspot-vs-pipedrive/',
   '/compare/semrush-vs-ahrefs/',
@@ -57,7 +62,7 @@ test('JSON-LD generators use live SITE_ORIGIN with zero stackpilot.invalid place
 });
 
 test('public/sitemap.xml lists all public routes and zero private routes', () => {
-  const expectedCount = 25 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length;
+  const expectedCount = 30 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length;
   assert.equal(PUBLIC_ROUTES.length, expectedCount);
   const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);

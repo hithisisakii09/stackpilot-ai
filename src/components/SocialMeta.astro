@@ -1,0 +1,27 @@
+---
+// SocialMeta — OG / Twitter card + favicon link
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+}
+const {
+  title = 'StackPilot AI | Find your software stack',
+  description = 'Independent software guidance for small agencies. Category matches, comparisons, and free tools — no paid rankings.',
+  canonicalPath = '/',
+} = Astro.props;
+const siteOrigin = 'https://stackpilotai.app';
+const ogImage = `${siteOrigin}/og-default.png`;
+const canonicalHref = `${siteOrigin}${canonicalPath}`;
+---
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="StackPilot AI" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalHref} />
+<meta property="og:image" content={ogImage} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />

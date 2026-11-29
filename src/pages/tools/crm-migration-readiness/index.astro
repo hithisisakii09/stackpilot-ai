@@ -1,6 +1,9 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
 import {CRM_MIGRATION_GATES} from '../../../lib/crm-migration-readiness.mjs';
+import PublicNav from '../../../components/PublicNav.astro';
+import PublicFooter from '../../../components/PublicFooter.astro';
+import SocialMeta from '../../../components/SocialMeta.astro';
 const numericInputs=[
  {id:'sourceRecordCount',label:'Source sample record count',hint:'Aggregate count from an authorized source test export (1–10,000,000).'},
  {id:'targetRecordCount',label:'Target sample record count',hint:'Aggregate count from the corresponding approved test import (1–10,000,000).'},
@@ -17,12 +20,11 @@ const numericInputs=[
 <meta name="description" content="Private browser-only CRM migration readiness worksheet using aggregate record reconciliation and rollback gates.">
 <title>CRM migration readiness worksheet | StackPilot AI</title>
 <link rel="stylesheet" href="/styles/executive-theme.css" />
+<SocialMeta title="CRM migration readiness worksheet | StackPilot AI" description="Private browser-only CRM migration readiness worksheet using aggregate record reconciliation and rollback gates." canonicalPath="/tools/crm-migration-readiness/" />
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>
-<header><nav aria-label="Site navigation">
-<a href="/">← StackPilot AI</a><a href="/guides/crm-migration-checklist/">CRM migration guide</a><a href="/tools/requirements-checklist/">Requirements checklist</a><a href="/methodology/">Methodology</a>
-</nav></header>
+<PublicNav />
 <main id="main">
 <p>Private browser-only migration planning</p>
 <h1>CRM migration readiness worksheet</h1>
@@ -78,7 +80,7 @@ const numericInputs=[
 </section>
 <p>All calculations are local to this browser tab; form values are not transmitted to StackPilot. Netlify Web Analytics is documented as enabled at the hosting layer and may record page visits, but this browser-only tool does not send your worksheet values to it. See <a href="/privacy/">privacy notes</a>.</p>
 </main>
-<footer><a href="/privacy/">Privacy</a> · <a href="/disclosure/">Disclosures</a> · StackPilot AI (working name)</footer>
+<PublicFooter />
 <script>
 import {CRM_MIGRATION_GATES,assessCrmMigrationReadiness,formatCrmMigrationReadinessReport,formatCrmMigrationReadinessCsv} from '../../../lib/crm-migration-readiness.mjs';
 const fields=['sourceRecordCount','targetRecordCount','cutoverWindowMinutes','measuredRollbackMinutes',...CRM_MIGRATION_GATES.map(g=>g.id)];

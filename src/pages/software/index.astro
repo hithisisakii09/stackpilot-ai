@@ -1,0 +1,59 @@
+---
+import { canonicalUrl } from '../../lib/site-origin.mjs';
+import products from '../../data/products.json';
+import { getExtendedProducts } from '../../lib/extended-catalog.mjs';
+import PublicNav from '../../components/PublicNav.astro';
+import PublicFooter from '../../components/PublicFooter.astro';
+import SocialMeta from '../../components/SocialMeta.astro';
+
+const allProducts = [...products, ...getExtendedProducts()];
+const categories = [...new Set(allProducts.map(p => p.category))].sort();
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index, follow" /><link rel="canonical" href={canonicalUrl('/software/')} />
+  <meta name="description" content="Browse all software profiles on StackPilot AI — independent research candidates for small agencies, unranked and unsponsored." />
+  <title>Software directory | StackPilot AI</title>
+  <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta title="Software directory | StackPilot AI" description="Browse all software profiles — unranked, independent research candidates for small agencies." canonicalPath="/software/" />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <PublicNav />
+  <main id="main">
+    <section class="hero">
+      <p class="accent">Independent software research</p>
+      <h1>Software directory</h1>
+      <p>All {allProducts.length} software profiles below are preliminary research candidates — unranked, unsponsored, and unverified for suitability. Use official vendor documentation to validate before choosing.</p>
+    </section>
+
+    <section class="section">
+      <h2>Browse by category</h2>
+      <div class="filter-pills" role="group" aria-label="Filter by category">
+        <a href="#all-software" class="filter-pill">All</a>
+        {categories.map(cat => (
+          <a href={`#cat-${cat.toLowerCase().replace(/\s+/g, '-')}`} class="filter-pill">{cat}</a>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" id="all-software" aria-labelledby="all-software-heading">
+      <h2 id="all-software-heading">All software profiles</h2>
+      <div class="hub-grid">
+        {allProducts.map(p => (
+          <article class="hub-card">
+            <h3><a href={`/software/${p.id}/`}>{p.name}</a></h3>
+            <span class="badge-pill">{p.category}</span>
+            <p>{p.description}</p>
+            <a href={`/software/${p.id}/`} class="hub-card-link">View profile →</a>
+          </article>
+        ))}
+      </div>
+    </section>
+  </main>
+  <PublicFooter />
+</body>
+</html>
