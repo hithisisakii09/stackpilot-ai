@@ -1,0 +1,64 @@
+---
+interface Props {
+  toolAName: string;
+  toolBName: string;
+  category: string;
+}
+
+const { toolAName, toolBName, category } = Astro.props;
+const seatsId = 'compare-widget-seats';
+const rateAId = 'compare-widget-rate-a';
+const rateBId = 'compare-widget-rate-b';
+---
+<section class="section" aria-labelledby="compare-cost-heading">
+  <h2 id="compare-cost-heading">Interactive 12–36 month cost-share planner ({category})</h2>
+  <p>Model your own vendor quotes for <strong>{toolAName}</strong> vs <strong>{toolBName}</strong> locally in your browser.</p>
+  <div
+    class="ring-panel"
+    data-compare-widget
+    data-tool-a={toolAName}
+    data-tool-b={toolBName}
+    data-category={category}
+  >
+    <div class="ring-controls">
+      <div class="ring-field">
+        <label for={seatsId}>Team Seats: <strong data-widget-seats-val>15 seats</strong></label>
+        <input id={seatsId} data-widget-seats type="range" min="1" max="100" value="15" />
+      </div>
+      <div class="ring-row">
+        <div class="ring-field">
+          <label for={rateAId}>{toolAName} Quote: <strong data-widget-rate-a-val>$45/seat/mo</strong></label>
+          <input id={rateAId} data-widget-rate-a type="range" min="0" max="250" value="45" />
+        </div>
+        <div class="ring-field">
+          <label for={rateBId}>{toolBName} Quote: <strong data-widget-rate-b-val>$30/seat/mo</strong></label>
+          <input id={rateBId} data-widget-rate-b type="range" min="0" max="250" value="30" />
+        </div>
+      </div>
+      <div class="ring-field">
+        <span class="horizon-label" style="display:block;font-size:0.84rem;font-weight:600;color:var(--ink-primary);margin-bottom:6px;">Contract Horizon</span>
+        <div class="horizon-group" role="group" aria-label="Contract horizon">
+          <button type="button" class="horizon-btn" data-widget-horizon="12" aria-pressed="true">12 months</button>
+          <button type="button" class="horizon-btn" data-widget-horizon="24" aria-pressed="false">24 months</button>
+          <button type="button" class="horizon-btn" data-widget-horizon="36" aria-pressed="false">36 months</button>
+        </div>
+      </div>
+      <p class="notice" style="margin:0;font-size:0.85rem;">
+        User-entered planning quotes only — verify current pricing on official vendor documentation.
+      </p>
+    </div>
+    <div class="ring-viz">
+      <svg class="ring-svg" viewBox="0 0 210 210" width="210" height="210" role="img" aria-label={`Concentric cost-share comparison between ${toolAName} and ${toolBName}`}>
+        <circle cx="105" cy="105" r="84" fill="none" stroke="#e2e8f0" stroke-width="14" />
+        <circle data-widget-arc-a class="ring-arc" cx="105" cy="105" r="84" fill="none" stroke="#2563eb" stroke-width="14" stroke-linecap="round" />
+        <circle cx="105" cy="105" r="64" fill="none" stroke="#e2e8f0" stroke-width="14" />
+        <circle data-widget-arc-b class="ring-arc" cx="105" cy="105" r="64" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round" />
+      </svg>
+      <div class="ring-readout" aria-live="polite">
+        <div class="ring-stat" data-widget-total-a>{toolAName}: $8,100</div>
+        <div class="ring-stat" data-widget-total-b>{toolBName}: $5,400</div>
+        <div class="ring-delta" data-widget-delta>{toolBName} is $2,700 lower over 12 mo</div>
+      </div>
+    </div>
+  </div>
+</section>

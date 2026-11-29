@@ -11,6 +11,7 @@ import rawExtendedCatalog from '../../data/extended-catalog.json';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
+import CompareCostWidget from '../../components/CompareCostWidget.astro';
 
 export function getStaticPaths() {
   const legacyPaths = getAllComparisonPairs().map(pair => ({
@@ -179,6 +180,8 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
       </div>
     </section>
 
+    <CompareCostWidget toolAName={first.name} toolBName={second.name} category={first.category} />
+
     {!isExtended && (
       <>
         <section aria-labelledby="tools-section">
@@ -209,5 +212,6 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
     )}
   </main>
   <PublicFooter />
+  <script type="module" src="/scripts/luminous-bento.js"></script>
 </body>
 </html>

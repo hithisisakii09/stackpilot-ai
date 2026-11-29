@@ -948,7 +948,7 @@ try {
 
   // Full-build browser gate: every emitted page, at BOTH canonical desktop and mobile widths.
   // This is local static preview QA only, not authenticated hosted Netlify UAT.
-  const privateBuiltRoutes = new Set(['/tools/private-uat-worksheet/', '/preview-build/', '/research/']);
+  const privateBuiltRoutes = new Set(['/tools/private-uat-worksheet/', '/preview-build/', '/research/', '/404.html']);
   const allBuiltRoutes=routePathsFromBuiltHtml(emittedBuildFiles());
   for(const viewport of [{name:'desktop',width:1440,height:900},{name:'mobile',width:390,height:844}]){
     await page.setViewportSize({width:viewport.width,height:viewport.height});

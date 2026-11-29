@@ -1,27 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 960" width="640" height="960" role="img" aria-label="Deep navy geometric prism backdrop">
   <defs>
     <linearGradient id="navyBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0b1220"/>
-      <stop offset="55%" stop-color="#111c33"/>
-      <stop offset="100%" stop-color="#062825"/>
+      <stop offset="0%" stop-color="#070d19"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#052e27"/>
     </linearGradient>
-    <radialGradient id="cobaltBeam" cx="25%" cy="22%" r="60%">
-      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.38"/>
+    <radialGradient id="cobaltBeam" cx="24%" cy="20%" r="62%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#2563eb" stop-opacity="0.14"/>
       <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="emeraldBeam" cx="78%" cy="76%" r="55%">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.32"/>
+    <radialGradient id="emeraldBeam" cx="78%" cy="76%" r="58%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.36"/>
+      <stop offset="55%" stop-color="#059669" stop-opacity="0.12"/>
       <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="glassFacetTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="glassFacetSide" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="rimHighlight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.55"/>
+    </linearGradient>
   </defs>
+
   <rect width="640" height="960" fill="url(#navyBg)"/>
   <rect width="640" height="960" fill="url(#cobaltBeam)"/>
   <rect width="640" height="960" fill="url(#emeraldBeam)"/>
-  <g fill="none" stroke-opacity="0.22">
-    <polygon points="80,200 320,80 560,200 320,320" stroke="#60a5fa" stroke-width="1.5"/>
-    <polygon points="80,200 320,320 320,560 80,440" stroke="#34d399" stroke-width="1.2"/>
-    <polygon points="320,320 560,200 560,440 320,560" stroke="#93c5fd" stroke-width="1.2"/>
-    <circle cx="320" cy="480" r="240" stroke="#475569" stroke-width="1" stroke-dasharray="8 8"/>
-    <circle cx="320" cy="480" r="170" stroke="#34d399" stroke-width="1" stroke-opacity="0.28"/>
+
+  <!-- Orbital rings -->
+  <g fill="none">
+    <ellipse cx="320" cy="460" rx="260" ry="118" transform="rotate(-22 320 460)" stroke="url(#rimHighlight)" stroke-width="1.5" stroke-opacity="0.4"/>
+    <circle cx="320" cy="460" r="215" stroke="#64748b" stroke-width="1" stroke-dasharray="8 8" stroke-opacity="0.32"/>
+    <circle cx="320" cy="460" r="156" stroke="#34d399" stroke-width="1.2" stroke-opacity="0.28"/>
   </g>
+
+  <!-- Layered frosted dark-glass prism facets -->
+  <g>
+    <polygon points="84,210 320,92 556,210 320,328" fill="url(#glassFacetTop)" stroke="url(#rimHighlight)" stroke-width="1.5"/>
+    <polygon points="84,210 320,328 320,564 84,446" fill="url(#glassFacetSide)" stroke="#34d399" stroke-opacity="0.32" stroke-width="1.2"/>
+    <polygon points="320,328 556,210 556,446 320,564" fill="#1e293b" fill-opacity="0.28" stroke="#93c5fd" stroke-opacity="0.32" stroke-width="1.2"/>
+  </g>
+
+  <!-- Specular refractive nodes -->
+  <circle cx="320" cy="92" r="4" fill="#60a5fa" fill-opacity="0.8"/>
+  <circle cx="320" cy="328" r="4" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="556" cy="210" r="3.5" fill="#34d399" fill-opacity="0.8"/>
 </svg>
