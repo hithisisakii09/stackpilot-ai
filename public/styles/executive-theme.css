@@ -1569,6 +1569,275 @@ footer a {
   100% { transform: translate3d(3%, 2%, 0) scale(1.04); }
 }
 
+/* ── Phase 22b: Extended B2B Duel Cards & Profile Chip Dock ─────────────── */
+
+.ext-section {
+  padding: 32px 28px;
+}
+
+.ext-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.ext-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.ext-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pill-count {
+  opacity: 0.75;
+}
+
+.duel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.duel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  padding: 20px;
+  text-decoration: none;
+  color: var(--ink-body);
+  transition: transform 240ms ease, box-shadow 240ms ease;
+}
+
+.duel-card:hover,
+.duel-card:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(11, 18, 32, 0.09);
+}
+
+.monogram-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mono-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.82rem;
+}
+
+.mono-cat-crm {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.mono-cat-seo {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+
+.mono-cat-host {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.vs-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 999px;
+  color: var(--ink-muted);
+}
+
+.duel-cat-tag {
+  margin-left: auto;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.cat-crm .duel-cat-tag {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.cat-seo .duel-cat-tag {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+
+.cat-host .duel-cat-tag {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.duel-body {
+  flex: 1;
+}
+
+.duel-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.duel-line {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.duel-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 10px;
+  margin-top: auto;
+}
+
+.duel-arrow {
+  transition: transform 200ms ease;
+}
+
+.duel-card:hover .duel-arrow,
+.duel-card:focus-visible .duel-arrow {
+  transform: translateX(4px);
+}
+
+.profiles-dock {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.profiles-dock-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.profiles-dock-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+}
+
+.chip-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: #065f46;
+  transition: border-color 180ms, background 180ms;
+}
+
+.profile-chip.cat-crm {
+  color: #1d4ed8;
+}
+
+.profile-chip.cat-seo {
+  color: #4c1d95;
+}
+
+.profile-chip.cat-host {
+  color: #065f46;
+}
+
+.profile-chip:hover,
+.profile-chip:focus-visible {
+  background: var(--bg-surface);
+  border-color: #1d4ed8;
+  color: #1d4ed8;
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-cat-crm {
+  background: #2563eb;
+}
+
+.dot-cat-seo {
+  background: #7c3aed;
+}
+
+.dot-cat-host {
+  background: #065f46;
+}
+
+.disclosure-strip {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.disclosure-strip h2 {
+  margin-top: 0;
+  color: #92400e;
+}
+
+/* ── Phase 22b Responsive Overrides ─────────────────────────────────────── */
+@media (max-width: 960px) {
+  .duel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ext-header-row {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .duel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Multi-Breakpoint Responsive Rules */
 @media (max-width: 1024px) {
   .bento-span-7,
@@ -1647,6 +1916,12 @@ footer a {
   .story-card:hover,
   .nav-cta:hover,
   .js-ready .reveal {
+    transform: none !important;
+  }
+
+  .duel-card,
+  .duel-arrow {
+    transition: none !important;
     transform: none !important;
   }
 
