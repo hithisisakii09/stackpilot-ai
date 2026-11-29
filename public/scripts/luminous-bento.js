@@ -467,6 +467,35 @@ function initCompareWidgets() {
   }
 }
 
+function initExtendedSectionFilter() {
+  const pills = [...document.querySelectorAll('[data-ext-filter]')];
+  const cards = [...document.querySelectorAll('[data-ext-comp]')];
+  const chips = [...document.querySelectorAll('[data-ext-profile]')];
+  const countEl = document.querySelector('#ext-profile-count');
+  if (!pills.length) return;
+
+  function applyExtFilter(cat) {
+    pills.forEach((p) => p.setAttribute('aria-pressed', String((p.dataset.extFilter || '') === cat)));
+    let visibleChips = 0;
+    cards.forEach((card) => {
+      const match = cat === 'All' || card.dataset.category === cat;
+      card.hidden = !match;
+    });
+    chips.forEach((chip) => {
+      const match = cat === 'All' || chip.dataset.category === cat;
+      chip.hidden = !match;
+      if (match) visibleChips++;
+    });
+    if (countEl) {
+      countEl.textContent = visibleChips + ' verified profiles';
+    }
+  }
+
+  pills.forEach((pill) => {
+    pill.addEventListener('click', () => applyExtFilter(pill.dataset.extFilter || 'All'));
+  });
+}
+
 function boot() {
   const catalogEl = document.querySelector('#bento-catalog-data');
   let catalog = [];
@@ -484,6 +513,7 @@ function boot() {
   initBriefingsModal();
   initSoftwareDirectoryFilter();
   initCompareWidgets();
+  initExtendedSectionFilter();
 }
 
 if (document.readyState === 'loading') {

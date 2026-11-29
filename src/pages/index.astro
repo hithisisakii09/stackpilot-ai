@@ -203,9 +203,79 @@ const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
 
   <section id="tools" class="section reveal"><h2>Explore software</h2><p>Introductory product descriptions only; current pricing and features are not independently verified.</p><div class="cards">{products.map(p=><article class="card"><h3>{p.name}</h3><p>{p.description}</p><p>Editorial review pending.</p><p><a href={`/software/${p.id}/`}>View profile</a></p><a href={p.website} rel="noopener noreferrer" target="_blank">Official website ↗</a></article>)}</div></section>
 
-  <section id="extended-catalog" class="section reveal"><h2>Extended B2B SaaS comparisons &amp; profiles</h2><p>Explore additional head-to-head vendor documentation comparisons and software profiles:</p><ul>{extendedComparisons.map(c => <li><a href={`/compare/${c.slug}/`}>{c.title}</a></li>)}</ul><p><strong>Additional profiles:</strong> {extendedProducts.map((p, idx) => <>{idx > 0 ? ' · ' : ''}<a href={`/software/${p.id}/`}>{p.name}</a></>)}</p></section>
+  <section id="extended-catalog" class="section reveal" aria-labelledby="ext-catalog-heading">
+    <div class="bento-tile ext-section">
+      <div class="ext-header-row">
+        <div>
+          <h2 id="ext-catalog-heading">Extended B2B SaaS comparisons &amp; profiles</h2>
+          <p class="ext-subtitle">Head-to-head vendor documentation comparisons — user-entered planning quotes only.</p>
+        </div>
+        <div class="ext-filter-pills" role="group" aria-label="Filter by category">
+          <button type="button" class="filter-pill" data-ext-filter="All" aria-pressed="true">All <span class="pill-count">(13)</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="CRM" aria-pressed="false">CRM <span class="pill-count">(6)</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="SEO" aria-pressed="false">SEO <span class="pill-count">(4)</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="Hosting" aria-pressed="false">Hosting <span class="pill-count">(3)</span></button>
+        </div>
+      </div>
+      <div class="duel-grid">
+        {extendedComparisons.map((c) => {
+          const cat = c.category === 'sales' ? 'CRM' : c.category === 'seo' ? 'SEO' : 'Hosting';
+          const monoA = (c.first?.name || 'A').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
+          const monoB = (c.second?.name || 'B').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
+          const catClass = cat === 'CRM' ? 'cat-crm' : cat === 'SEO' ? 'cat-seo' : 'cat-host';
+          const neutralLine = cat === 'CRM'
+            ? 'Seat commitments, automation ceilings, and data portability.'
+            : cat === 'SEO'
+            ? 'Crawl credits, keyword quotas, and reporting add-ons.'
+            : 'Visit metering, overlap costs, and DNS isolation.';
+          return (
+            <a class={`duel-card ${catClass}`} href={`/compare/${c.slug}/`} data-ext-comp data-category={cat}>
+              <div class="monogram-pair">
+                <span class={`mono-badge mono-${catClass}`} aria-hidden="true">{monoA}</span>
+                <span class="vs-pill">VS</span>
+                <span class={`mono-badge mono-${catClass}`} aria-hidden="true">{monoB}</span>
+                <span class="duel-cat-tag">{cat}</span>
+              </div>
+              <div class="duel-body">
+                <h3 class="duel-title">{c.title}</h3>
+                <p class="duel-line">{neutralLine}</p>
+              </div>
+              <div class="duel-footer">
+                <span>Compare + Cost Graph</span>
+                <span class="duel-arrow" aria-hidden="true">&#x2192;</span>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+      <div class="profiles-dock">
+        <div class="profiles-dock-header">
+          <span class="profiles-dock-label">Additional software profiles</span>
+          <span id="ext-profile-count" class="filter-count">{extendedProducts.length} verified profiles</span>
+        </div>
+        <div class="chip-rail" role="list">
+          {extendedProducts.map((p) => {
+            const cat = p.category === 'sales' ? 'CRM' : p.category === 'seo' ? 'SEO' : 'Hosting';
+            const catClass = cat === 'CRM' ? 'cat-crm' : cat === 'SEO' ? 'cat-seo' : 'cat-host';
+            return (
+              <a class={`profile-chip ${catClass}`} href={`/software/${p.id}/`} data-ext-profile data-category={cat} role="listitem">
+                <span class={`chip-dot dot-${catClass}`} aria-hidden="true"></span>
+                {p.name}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <section id="disclosure" class="section reveal"><h2>Affiliate disclosure</h2><p class="notice">We may eventually earn commissions through approved affiliate links. This MVP currently contains no affiliate tracking links. Product recommendations are not paid placements.</p><p>The recommendation quiz processes selections in your browser; it does not submit personal data.</p></section>
+  <section id="disclosure" class="section reveal" aria-labelledby="disclosure-heading">
+    <div class="disclosure-strip">
+      <h2 id="disclosure-heading">Affiliate disclosure</h2>
+      <p class="notice">We may eventually earn commissions through approved affiliate links. This MVP currently contains no affiliate tracking links. Product recommendations are not paid placements.</p>
+      <p>The recommendation quiz processes selections in your browser; it does not submit personal data.</p>
+    </div>
+  </section>
 </main>
 <PublicFooter />
 
