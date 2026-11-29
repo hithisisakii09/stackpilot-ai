@@ -183,10 +183,24 @@ function initRadialMatrix(catalog) {
     });
   }
 
+  function ensureDistinctSelection(changedSelect) {
+    const otherSelect = changedSelect === selA ? selB : selA;
+    if (selA.value && selA.value === selB.value && otherSelect.options.length > 1) {
+      const currentIdx = otherSelect.selectedIndex;
+      const nextIdx = [...otherSelect.options].findIndex(
+        (opt, idx) => idx !== currentIdx && opt.value !== changedSelect.value
+      );
+      if (nextIdx >= 0) otherSelect.selectedIndex = nextIdx;
+    }
+  }
+
   function update() {
-    const seats = Math.max(1, Math.min(100, Number.parseInt(seatsInput.value, 10) || 1));
-    const rateACents = Math.max(0, Math.min(250, Number.parseInt(rateAInput.value, 10) || 0)) * 100;
-    const rateBCents = Math.max(0, Math.min(250, Number.parseInt(rateBInput.value, 10) || 0)) * 100;
+    const parsedSeats = Number.parseInt(seatsInput.value, 10);
+    const parsedRateA = Number.parseInt(rateAInput.value, 10);
+    const parsedRateB = Number.parseInt(rateBInput.value, 10);
+    const seats = Math.max(1, Math.min(100, Number.isFinite(parsedSeats) ? parsedSeats : 1));
+    const rateACents = Math.max(0, Math.min(250, Number.isFinite(parsedRateA) ? parsedRateA : 0)) * 100;
+    const rateBCents = Math.max(0, Math.min(250, Number.isFinite(parsedRateB) ? parsedRateB : 0)) * 100;
 
     if (seatsVal) seatsVal.textContent = `${seats} ${seats === 1 ? 'seat' : 'seats'}`;
     if (rateAVal) rateAVal.textContent = `$${rateACents / 100}/seat/mo`;
@@ -207,7 +221,9 @@ function initRadialMatrix(catalog) {
 
     if (deltaEl) {
       const diff = Math.abs(totalACents - totalBCents);
-      if (diff === 0) {
+      if (totalACents === 0 && totalBCents === 0) {
+        deltaEl.textContent = 'Enter vendor seat quotes above to compare 12–36 month spend';
+      } else if (diff === 0) {
         deltaEl.textContent = `Equal ${months}-mo planning quote (${formatUsdWhole(totalACents)})`;
       } else {
         const lower = totalACents < totalBCents ? nameA : nameB;
@@ -220,7 +236,15 @@ function initRadialMatrix(catalog) {
     populateTools(catSelect.value);
     update();
   });
-  [selA, selB, seatsInput, rateAInput, rateBInput].forEach((el) => {
+  selA.addEventListener('change', () => {
+    ensureDistinctSelection(selA);
+    update();
+  });
+  selB.addEventListener('change', () => {
+    ensureDistinctSelection(selB);
+    update();
+  });
+  [seatsInput, rateAInput, rateBInput].forEach((el) => {
     el.addEventListener('input', update);
     el.addEventListener('change', update);
   });
@@ -305,6 +329,8 @@ function initSoftwareDirectoryFilter() {
   const pills = [...document.querySelectorAll('[data-filter-cat]')];
   const search = document.querySelector('#software-search');
   const countEl = document.querySelector('#software-count');
+  const emptyEl = document.querySelector('#software-empty');
+  const resetBtn = document.querySelector('#software-reset');
   let activeCat = 'All';
 
   function applyFilter() {
@@ -322,6 +348,9 @@ function initSoftwareDirectoryFilter() {
     if (countEl) {
       countEl.textContent = `Showing ${visible} of ${cards.length} tools`;
     }
+    if (emptyEl) {
+      emptyEl.hidden = visible > 0;
+    }
   }
 
   pills.forEach((pill) => {
@@ -334,12 +363,108 @@ function initSoftwareDirectoryFilter() {
 
   search?.addEventListener('input', applyFilter);
 
+  resetBtn?.addEventListener('click', () => {
+    if (search) search.value = '';
+    activeCat = 'All';
+    pills.forEach((p) => p.setAttribute('aria-pressed', String((p.dataset.filterCat || '') === 'All')));
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('q')) {
+        url.searchParams.delete('q');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // Ignore history restrictions in sandboxed or synthetic contexts.
+    }
+    applyFilter();
+  });
+
   const params = new URLSearchParams(window.location.search);
   const initialQ = params.get('q');
   if (initialQ && search) {
     search.value = initialQ;
   }
   applyFilter();
+}
+
+function initCompareWidgets() {
+  const widgets = [...document.querySelectorAll('[data-compare-widget]')];
+  if (!widgets.length) return;
+
+  const circA = 2 * Math.PI * 84;
+  const circB = 2 * Math.PI * 64;
+
+  for (const widget of widgets) {
+    const nameA = widget.dataset.toolA || 'Option A';
+    const nameB = widget.dataset.toolB || 'Option B';
+    const seatsInput = widget.querySelector('[data-widget-seats]');
+    const rateAInput = widget.querySelector('[data-widget-rate-a]');
+    const rateBInput = widget.querySelector('[data-widget-rate-b]');
+    const seatsVal = widget.querySelector('[data-widget-seats-val]');
+    const rateAVal = widget.querySelector('[data-widget-rate-a-val]');
+    const rateBVal = widget.querySelector('[data-widget-rate-b-val]');
+    const horizonBtns = [...widget.querySelectorAll('[data-widget-horizon]')];
+    const arcA = widget.querySelector('[data-widget-arc-a]');
+    const arcB = widget.querySelector('[data-widget-arc-b]');
+    const totalAEl = widget.querySelector('[data-widget-total-a]');
+    const totalBEl = widget.querySelector('[data-widget-total-b]');
+    const deltaEl = widget.querySelector('[data-widget-delta]');
+
+    if (!seatsInput || !rateAInput || !rateBInput) continue;
+    if (arcA) arcA.style.strokeDasharray = String(circA);
+    if (arcB) arcB.style.strokeDasharray = String(circB);
+
+    let months = 12;
+
+    function updateWidget() {
+      const parsedSeats = Number.parseInt(seatsInput.value, 10);
+      const parsedRateA = Number.parseInt(rateAInput.value, 10);
+      const parsedRateB = Number.parseInt(rateBInput.value, 10);
+      const seats = Math.max(1, Math.min(100, Number.isFinite(parsedSeats) ? parsedSeats : 1));
+      const rateACents = Math.max(0, Math.min(250, Number.isFinite(parsedRateA) ? parsedRateA : 0)) * 100;
+      const rateBCents = Math.max(0, Math.min(250, Number.isFinite(parsedRateB) ? parsedRateB : 0)) * 100;
+
+      if (seatsVal) seatsVal.textContent = `${seats} ${seats === 1 ? 'seat' : 'seats'}`;
+      if (rateAVal) rateAVal.textContent = `$${rateACents / 100}/seat/mo`;
+      if (rateBVal) rateBVal.textContent = `$${rateBCents / 100}/seat/mo`;
+
+      const totalACents = seats * rateACents * months;
+      const totalBCents = seats * rateBCents * months;
+      const maxCents = Math.max(totalACents, totalBCents, 100);
+
+      if (arcA) arcA.style.strokeDashoffset = String(circA * (1 - totalACents / maxCents));
+      if (arcB) arcB.style.strokeDashoffset = String(circB * (1 - totalBCents / maxCents));
+
+      if (totalAEl) totalAEl.textContent = `${nameA}: ${formatUsdWhole(totalACents)}`;
+      if (totalBEl) totalBEl.textContent = `${nameB}: ${formatUsdWhole(totalBCents)}`;
+
+      if (deltaEl) {
+        const diff = Math.abs(totalACents - totalBCents);
+        if (totalACents === 0 && totalBCents === 0) {
+          deltaEl.textContent = 'Enter vendor seat quotes above to compare 12–36 month spend';
+        } else if (diff === 0) {
+          deltaEl.textContent = `Equal ${months}-mo planning quote (${formatUsdWhole(totalACents)})`;
+        } else {
+          const lower = totalACents < totalBCents ? nameA : nameB;
+          deltaEl.textContent = `${lower} is ${formatUsdWhole(diff)} lower over ${months} mo`;
+        }
+      }
+    }
+
+    [seatsInput, rateAInput, rateBInput].forEach((el) => {
+      el.addEventListener('input', updateWidget);
+      el.addEventListener('change', updateWidget);
+    });
+    horizonBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        months = Number.parseInt(btn.dataset.widgetHorizon || '12', 10) || 12;
+        horizonBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        updateWidget();
+      });
+    });
+
+    updateWidget();
+  }
 }
 
 function boot() {
@@ -358,6 +483,7 @@ function boot() {
   initRadialMatrix(catalog);
   initBriefingsModal();
   initSoftwareDirectoryFilter();
+  initCompareWidgets();
 }
 
 if (document.readyState === 'loading') {

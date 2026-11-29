@@ -52,6 +52,7 @@ const PRIVATE_UTILITY_ROUTES=new Set([
   'preview-build/index.html',
   'research/index.html'
 ]);
+const NOINDEX_ERROR_ROUTES=new Set(['404.html']);
 
 export function auditStaticRoutes(pages) {
   const violations=[];
@@ -78,7 +79,7 @@ export function auditStaticRoutes(pages) {
       .filter(tag=>String(attributeValue(tag,'name')??'').trim().toLowerCase()==='robots')
       .flatMap(tag=>String(attributeValue(tag,'content')??'')
         .split(',').map(value=>value.trim().toLowerCase()));
-    if(PRIVATE_UTILITY_ROUTES.has(path)) {
+    if(PRIVATE_UTILITY_ROUTES.has(path) || NOINDEX_ERROR_ROUTES.has(path)) {
       const noindex=robotsDirectives.includes('noindex') && !robotsDirectives.includes('index');
       if(!noindex) violations.push(path+': missing or conflicting noindex meta robots directive');
     } else {

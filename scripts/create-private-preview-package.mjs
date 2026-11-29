@@ -23,6 +23,7 @@ const privateRoutes = new Set([
   'preview-build/index.html',
   'research/index.html'
 ]);
+const noindexErrorRoutes = new Set(['404.html']);
 const entries = [];
 function walk(dir) {
   for (const item of readdirSync(dir, { withFileTypes:true })) {
@@ -35,7 +36,12 @@ function walk(dir) {
     const path = relative(root, full).split('\\').join('/');
     if (path.endsWith('.html')) {
       const html = content.toString('utf8');
-      if (privateRoutes.has(path) || policy.productionLaunchApproved !== true) {
+      if (noindexErrorRoutes.has(path)) {
+        assert.match(html, /<meta[^>]*name=["']robots["'][^>]*noindex,\s*nofollow/i,
+          `Error route missing noindex, nofollow: ${path}`);
+        assert.doesNotMatch(html, /<meta[^>]*name=["']robots["'][^>]*\bindex\b/i,
+          `Error route unexpectedly has index directive: ${path}`);
+      } else if (privateRoutes.has(path) || policy.productionLaunchApproved !== true) {
         assert.match(html, /<meta[^>]*name=["']robots["'][^>]*noindex/i,
           `Missing page noindex: ${path}`);
       } else {

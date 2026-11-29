@@ -24,7 +24,7 @@ const publicFooterHtml = readFileSync(new URL('../src/components/PublicFooter.as
 const expandComponents = (src) => src.replace(/<PublicNav\s*\/>/g, publicNavHtml).replace(/<PublicFooter\s*\/>/g, publicFooterHtml);
 
 test('all page templates contain semantic landmarks, skip-link, and accessible viewport', () => {
-  assert.equal(astroFiles.length, 27, 'Expected exactly 27 Astro page templates');
+  assert.equal(astroFiles.length, 28, 'Expected exactly 28 Astro page templates');
 
   for (const file of astroFiles) {
     const html = expandComponents(readFileSync(file, 'utf8'));
