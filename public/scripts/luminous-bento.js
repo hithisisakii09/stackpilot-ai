@@ -141,6 +141,14 @@ function formatUsdWhole(cents) {
   return '$' + dollars.toLocaleString('en-US');
 }
 
+function setRingStat(el, dotClass, text) {
+  if (!el) return;
+  const dot = document.createElement('span');
+  dot.className = dotClass;
+  dot.setAttribute('aria-hidden', 'true');
+  el.replaceChildren(dot, document.createTextNode(text));
+}
+
 function initRadialMatrix(catalog) {
   const root = document.querySelector('#ring-matrix');
   if (!root || !catalog.length) return;
@@ -216,8 +224,8 @@ function initRadialMatrix(catalog) {
     const nameA = selA.options[selA.selectedIndex]?.textContent || 'Option A';
     const nameB = selB.options[selB.selectedIndex]?.textContent || 'Option B';
 
-    if (totalAEl) totalAEl.textContent = `${nameA}: ${formatUsdWhole(totalACents)}`;
-    if (totalBEl) totalBEl.textContent = `${nameB}: ${formatUsdWhole(totalBCents)}`;
+    setRingStat(totalAEl, 'ring-dot-a', `${nameA}: ${formatUsdWhole(totalACents)}`);
+    setRingStat(totalBEl, 'ring-dot-b', `${nameB}: ${formatUsdWhole(totalBCents)}`);
 
     if (deltaEl) {
       const diff = Math.abs(totalACents - totalBCents);
@@ -266,7 +274,9 @@ function initBriefingsModal() {
   if (!modal || !cards.length) return;
 
   const closeBtn = document.querySelector('#lb-close');
+  const prevBtn = document.querySelector('#lb-prev');
   const nextBtn = document.querySelector('#lb-next');
+  const dots = [...document.querySelectorAll('[data-lb-dot]')];
   const progressEl = document.querySelector('#lb-progress');
   const titleEl = document.querySelector('#lb-title');
   const bodyEl = document.querySelector('#lb-body');
@@ -285,6 +295,8 @@ function initBriefingsModal() {
     if (nextBtn) {
       nextBtn.textContent = slideIdx < brief.slides.length - 1 ? 'Next slide →' : 'Restart briefing ↺';
     }
+    if (prevBtn) prevBtn.disabled = slideIdx === 0;
+    dots.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === slideIdx)));
   }
 
   function open(key, trigger) {
@@ -307,6 +319,21 @@ function initBriefingsModal() {
     card.addEventListener('click', () => open(card.dataset.briefing, card));
   });
   closeBtn?.addEventListener('click', close);
+  prevBtn?.addEventListener('click', () => {
+    const brief = BRIEFINGS[activeKey];
+    if (!brief) return;
+    slideIdx = slideIdx > 0 ? slideIdx - 1 : brief.slides.length - 1;
+    renderSlide();
+  });
+  dots.forEach((dot) => {
+    dot.addEventListener('click', () => {
+      const idx = Number(dot.dataset.lbDot);
+      if (!Number.isNaN(idx)) {
+        slideIdx = idx;
+        renderSlide();
+      }
+    });
+  });
   nextBtn?.addEventListener('click', () => {
     const brief = BRIEFINGS[activeKey];
     if (!brief) return;
@@ -435,8 +462,8 @@ function initCompareWidgets() {
       if (arcA) arcA.style.strokeDashoffset = String(circA * (1 - totalACents / maxCents));
       if (arcB) arcB.style.strokeDashoffset = String(circB * (1 - totalBCents / maxCents));
 
-      if (totalAEl) totalAEl.textContent = `${nameA}: ${formatUsdWhole(totalACents)}`;
-      if (totalBEl) totalBEl.textContent = `${nameB}: ${formatUsdWhole(totalBCents)}`;
+      setRingStat(totalAEl, 'ring-dot-a', `${nameA}: ${formatUsdWhole(totalACents)}`);
+      setRingStat(totalBEl, 'ring-dot-b', `${nameB}: ${formatUsdWhole(totalBCents)}`);
 
       if (deltaEl) {
         const diff = Math.abs(totalACents - totalBCents);
@@ -496,6 +523,70 @@ function initExtendedSectionFilter() {
   });
 }
 
+function initCompareTray() {
+  const toggleBtns = [...document.querySelectorAll('[data-compare-pick]')];
+  const tray = document.querySelector('#compare-tray');
+  if (!toggleBtns.length || !tray) return;
+
+  const selectedTools = [];
+  let activeCat = '';
+  const trayNames = tray.querySelector('#tray-names');
+  const trayLink = tray.querySelector('#tray-compare-link');
+  const trayClear = tray.querySelector('#tray-clear');
+  const trayNote = tray.querySelector('#tray-note');
+
+  function updateTray() {
+    tray.hidden = selectedTools.length === 0;
+    if (trayNames) trayNames.textContent = selectedTools.map((t) => t.name).join(', ');
+    if (trayLink) {
+      if (selectedTools.length >= 2) {
+        trayLink.hidden = false;
+        trayLink.href = '/compare/?category=' + encodeURIComponent(activeCat) + '&tools=' + selectedTools.map((t) => t.id).join(',');
+      } else {
+        trayLink.hidden = true;
+      }
+    }
+    toggleBtns.forEach((btn) => {
+      const isSelected = selectedTools.some((t) => t.id === btn.dataset.comparePick);
+      btn.setAttribute('aria-pressed', String(isSelected));
+      btn.textContent = isSelected ? '\u2713 Selected' : '+ Compare';
+    });
+  }
+
+  function selectTool(id, name, cat) {
+    if (cat !== activeCat && selectedTools.length > 0) {
+      selectedTools.length = 0;
+      activeCat = cat;
+      if (trayNote) trayNote.textContent = 'Switched to ' + cat + ' — previous selection cleared.';
+    } else {
+      activeCat = cat;
+      if (trayNote) trayNote.textContent = '';
+    }
+    const idx = selectedTools.findIndex((t) => t.id === id);
+    if (idx !== -1) {
+      selectedTools.splice(idx, 1);
+    } else if (selectedTools.length < 3) {
+      selectedTools.push({ id, name, cat });
+    }
+    updateTray();
+  }
+
+  toggleBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectTool(btn.dataset.comparePick, btn.dataset.compareName, btn.dataset.compareCat);
+    });
+  });
+
+  trayClear?.addEventListener('click', () => {
+    selectedTools.length = 0;
+    activeCat = '';
+    if (trayNote) trayNote.textContent = '';
+    updateTray();
+  });
+
+  updateTray();
+}
+
 function boot() {
   const catalogEl = document.querySelector('#bento-catalog-data');
   let catalog = [];
@@ -514,6 +605,7 @@ function boot() {
   initSoftwareDirectoryFilter();
   initCompareWidgets();
   initExtendedSectionFilter();
+  initCompareTray();
 }
 
 if (document.readyState === 'loading') {

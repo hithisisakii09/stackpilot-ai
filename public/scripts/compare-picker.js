@@ -1,23 +1,346 @@
-/* First-party, local-only comparison picker. It accepts no HTML from URL state. */
-const form=document.querySelector('#compare-form');
-const byId=id=>document.querySelector('#'+id);
-const search=byId('compare-search'),category=byId('compare-category'),workflow=byId('compare-workflow'),first=byId('compare-first'),second=byId('compare-second'),third=byId('compare-third');
-const result=byId('comparison-result'),error=byId('comparison-error'),download=byId('download-comparison-csv'),downloadStatus=byId('comparison-download-status');
-const safeId=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-let latestCsv='';
-let catalog=[];
-try { catalog=JSON.parse(form.dataset.catalog||'[]').filter(item=>item&&safeId.test(item.id)&&typeof item.name==='string'&&typeof item.category==='string'&&Array.isArray(item.workflowTags)); } catch { catalog=[]; }
+/* First-party, local-only comparison picker. Uses DOM APIs and textContent only, zero external URLs. */
+const form = document.querySelector('#compare-form');
+const byId = (id) => document.querySelector('#' + id);
+const search = byId('compare-search');
+const category = byId('compare-category');
+const workflow = byId('compare-workflow');
+const first = byId('compare-first');
+const second = byId('compare-second');
+const third = byId('compare-third');
+const result = byId('comparison-result');
+const error = byId('comparison-error');
+const download = byId('download-comparison-csv');
+const downloadStatus = byId('comparison-download-status');
 
-function clear(){latestCsv='';download.disabled=true;downloadStatus.textContent='';result.replaceChildren();error.textContent='';}
-function candidates(){const query=search.value.trim().toLowerCase();return catalog.filter(item=>item.category===category.value&&(!workflow.value||item.workflowTags.includes(workflow.value))&&(!query||item.name.toLowerCase().includes(query)||item.workflowTags.some(tag=>tag.includes(query)))).sort((a,b)=>a.name.localeCompare(b.name));}
-function option(select,item,selected){const node=document.createElement('option');node.value=item.id;node.textContent=item.name;node.selected=item.id===selected;select.append(node);}
-function syncUrl(){const params=new URLSearchParams();if(category.value)params.set('category',category.value);const ids=[first.value,second.value,third.value].filter(Boolean);if(ids.length>1)params.set('tools',ids.join(','));history.replaceState(null,'',location.pathname+(params.size?'?'+params:''));}
-function renderSelections(preserve=[]){const tags=[...new Set(catalog.filter(item=>item.category===category.value).flatMap(item=>item.workflowTags))].sort();workflow.replaceChildren();const all=document.createElement('option');all.value='';all.textContent='All workflows';workflow.append(all);for(const tag of tags)option(workflow,{id:tag,name:tag},workflow.dataset.selected||'');workflow.dataset.selected=workflow.value;const pool=candidates();for(const [select,index] of [[first,0],[second,1]]){select.replaceChildren();for(const item of pool)option(select,item,preserve[index]||pool[index]?.id||'');}third.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='No third tool';third.append(none);for(const item of pool)option(third,item,preserve[2]||'');clear();}
-function safeState(){const params=new URLSearchParams(location.search);const requestedCategory=params.get('category');if(requestedCategory&&[...category.options].some(option=>option.value===requestedCategory))category.value=requestedCategory;const ids=(params.get('tools')||'').split(',').filter(id=>safeId.test(id)).slice(0,3);renderSelections(ids);}
-function cell(tag,value){const node=document.createElement(tag);node.textContent=String(value);return node;}
-function csvCell(value){const text=String(value);return '"'+(/^[=+\-@\t\r]/.test(text)?"'":'')+text.replaceAll('"','""')+'"';}
-function buildCsv(items){const rows=[['category','candidate','workflow_tags','evidence_status']];for(const item of items)rows.push([item.category,item.name,item.workflowTags.join(';'),'CANDIDATE_UNVERIFIED']);return rows.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';}
-function compare(event){event.preventDefault();clear();const selected=[first.value,second.value,third.value].filter(Boolean);const pool=candidates();const items=selected.map(id=>pool.find(item=>item.id===id));if(selected.length<2||new Set(selected).size!==selected.length||items.some(item=>!item)){error.textContent='Select two or three different tools from the same filtered category.';return;}const title=cell('h3',items.map(item=>item.name).join(' vs '));const note=cell('p','Candidate-only comparison. Pricing, claims, and suitability remain unverified; no winner is calculated.');const wrapper=document.createElement('div');wrapper.className='table-scroll';wrapper.tabIndex=0;wrapper.setAttribute('role','region');wrapper.setAttribute('aria-label',category.value+' candidate comparison table, scroll horizontally for all columns');const table=document.createElement('table');table.id='comparison-table';table.append(cell('caption',category.value+' candidate comparison'));const head=document.createElement('thead'),headRow=document.createElement('tr');headRow.append(cell('th','Field'));for(const item of items){const th=cell('th',item.name);th.scope='col';headRow.append(th);}head.append(headRow);table.append(head);const body=document.createElement('tbody');for(const [label,getter] of [['Category',item=>item.category],['Workflow tags',item=>item.workflowTags.join(', ')||'Unspecified'],['Evidence status',()=> 'Candidate — unverified']]){const row=document.createElement('tr'),header=cell('th',label);header.scope='row';row.append(header);for(const item of items)row.append(cell('td',getter(item)));body.append(row);}table.append(body);wrapper.append(table);result.append(title,note,wrapper);latestCsv=buildCsv(items);download.disabled=false;syncUrl();}
-category.addEventListener('change',()=>{workflow.dataset.selected='';renderSelections();syncUrl();});workflow.addEventListener('change',()=>{workflow.dataset.selected=workflow.value;renderSelections([first.value,second.value,third.value]);});search.addEventListener('input',()=>renderSelections([first.value,second.value,third.value]));for(const select of [first,second,third])select.addEventListener('change',()=>{clear();syncUrl();});form.addEventListener('submit',compare);
-download.addEventListener('click',()=>{if(!latestCsv)return;const blob=new Blob([latestCsv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='stackpilot-candidate-comparison-'+category.value.toLowerCase()+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);downloadStatus.textContent='CSV saved on your device. No data was sent to StackPilot.';});
+const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+let latestCsv = '';
+
+/* Load catalog from inline JSON script element first; fall back to form dataset (VM test compat). */
+let catalog = [];
+let comparisons = [];
+try {
+  const catalogEl = document.querySelector('#compare-catalog-data');
+  const raw = catalogEl ? catalogEl.textContent : (form ? form.dataset.catalog : '');
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      catalog = parsed.filter(
+        (item) => item && safeId.test(item.id) && typeof item.name === 'string' && typeof item.category === 'string'
+      );
+    } else if (parsed && Array.isArray(parsed.products)) {
+      catalog = parsed.products.filter(
+        (item) => item && safeId.test(item.id) && typeof item.name === 'string' && typeof item.category === 'string'
+      );
+      comparisons = Array.isArray(parsed.comparisons) ? parsed.comparisons : [];
+    }
+  }
+} catch {
+  catalog = [];
+  comparisons = [];
+}
+
+function clear() {
+  latestCsv = '';
+  if (download) download.disabled = true;
+  if (downloadStatus) downloadStatus.textContent = '';
+  result.replaceChildren();
+  if (error) error.textContent = '';
+}
+
+function candidates() {
+  const query = (search ? search.value : '').trim().toLowerCase();
+  return catalog.filter((item) => {
+    const tags = Array.isArray(item.workflowTags) ? item.workflowTags : [];
+    return (
+      item.category === (category ? category.value : '') &&
+      (!workflow || !workflow.value || tags.includes(workflow.value)) &&
+      (!query ||
+        item.name.toLowerCase().includes(query) ||
+        tags.some((tag) => tag.includes(query)))
+    );
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function option(select, item, selected) {
+  const node = document.createElement('option');
+  node.value = item.id;
+  node.textContent = item.name;
+  node.selected = item.id === selected;
+  select.append(node);
+}
+
+function syncUrl() {
+  try {
+    const params = new URLSearchParams();
+    if (category && category.value) params.set('category', category.value);
+    const ids = [
+      first ? first.value : '',
+      second ? second.value : '',
+      third ? third.value : ''
+    ].filter(Boolean);
+    if (ids.length > 1) params.set('tools', ids.join(','));
+    history.replaceState(null, '', location.pathname + (params.size ? '?' + params : ''));
+  } catch {
+    /* Ignore in sandboxed or restricted contexts */
+  }
+}
+
+function renderSelections(preserve = []) {
+  const tags = [
+    ...new Set(
+      catalog
+        .filter((item) => item.category === (category ? category.value : ''))
+        .flatMap((item) => (Array.isArray(item.workflowTags) ? item.workflowTags : []))
+    )
+  ].sort();
+  if (workflow) {
+    workflow.replaceChildren();
+    const all = document.createElement('option');
+    all.value = '';
+    all.textContent = 'All workflows';
+    workflow.append(all);
+    for (const tag of tags) option(workflow, { id: tag, name: tag }, (workflow.dataset && workflow.dataset.selected) || '');
+    if (workflow.dataset) workflow.dataset.selected = workflow.value;
+  }
+  const pool = candidates();
+  for (const [select, index] of [[first, 0], [second, 1]]) {
+    if (!select) continue;
+    select.replaceChildren();
+    for (const item of pool) option(select, item, preserve[index] || pool[index]?.id || '');
+  }
+  if (third) {
+    third.replaceChildren();
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = 'No third tool';
+    third.append(none);
+    for (const item of pool) option(third, item, preserve[2] || '');
+  }
+  clear();
+}
+
+function safeState() {
+  const params = new URLSearchParams(location.search);
+  const requestedCategory = params.get('category');
+  if (requestedCategory && category && [...category.options].some((o) => o.value === requestedCategory)) {
+    category.value = requestedCategory;
+  }
+  const ids = (params.get('tools') || '').split(',').filter((id) => safeId.test(id)).slice(0, 3);
+  renderSelections(ids);
+}
+
+function cell(tag, value) {
+  const node = document.createElement(tag);
+  node.textContent = String(value);
+  return node;
+}
+
+function csvCell(value) {
+  const text = String(value);
+  return '"' + (/^[=+\-@\t\r]/.test(text) ? "'" : '') + text.replaceAll('"', '""') + '"';
+}
+
+function buildCsv(items) {
+  const rows = [['category', 'candidate', 'workflow_tags', 'evidence_status']];
+  for (const item of items) {
+    const tags = Array.isArray(item.workflowTags) ? item.workflowTags : [];
+    rows.push([item.category, item.name, tags.join(';'), 'CANDIDATE_UNVERIFIED']);
+  }
+  return rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+function findDeepDiveSlug(id1, id2) {
+  if (!comparisons.length) return null;
+  for (const c of comparisons) {
+    if (
+      (c.firstId === id1 && c.secondId === id2) ||
+      (c.firstId === id2 && c.secondId === id1)
+    ) {
+      return { slug: c.slug, title: c.title };
+    }
+    const slugPattern = id1 + '-vs-' + id2;
+    const slugPatternRev = id2 + '-vs-' + id1;
+    if (c.slug === slugPattern || c.slug === slugPatternRev) {
+      return { slug: c.slug, title: c.title };
+    }
+  }
+  return null;
+}
+
+function dedupeSelections(changedSelect) {
+  const slots = [first, second, third].filter(Boolean);
+  const changedVal = changedSelect.value;
+  if (!changedVal) return;
+  for (const slot of slots) {
+    if (slot === changedSelect) continue;
+    if (slot.value === changedVal) {
+      /* Find next distinct value in this slot's options */
+      const pool = [...slot.options];
+      const nextOpt = pool.find((opt) => opt.value && opt.value !== changedVal);
+      if (nextOpt) slot.value = nextOpt.value;
+    }
+  }
+}
+
+function compare(event) {
+  event.preventDefault();
+  clear();
+  const selected = [
+    first ? first.value : '',
+    second ? second.value : '',
+    third ? third.value : ''
+  ].filter(Boolean);
+  const pool = candidates();
+  const items = selected.map((id) => pool.find((item) => item.id === id));
+  if (selected.length < 2 || new Set(selected).size !== selected.length || items.some((item) => !item)) {
+    if (error) error.textContent = 'Select two or three different tools from the same filtered category.';
+    return;
+  }
+
+  const title = cell('h3', items.map((item) => item.name).join(' vs '));
+  const note = cell('p', 'Candidate-only comparison. Pricing, claims, and suitability remain unverified; no winner is calculated.');
+  const wrapper = document.createElement('div');
+  wrapper.className = 'table-scroll';
+  wrapper.tabIndex = 0;
+  wrapper.setAttribute('role', 'region');
+  wrapper.setAttribute(
+    'aria-label',
+    (category ? category.value : '') + ' candidate comparison table, scroll horizontally for all columns'
+  );
+
+  const table = document.createElement('table');
+  table.id = 'comparison-table';
+  table.append(cell('caption', (category ? category.value : '') + ' candidate comparison'));
+
+  const head = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  headRow.append(cell('th', 'Field'));
+  for (const item of items) {
+    const th = cell('th', item.name);
+    th.scope = 'col';
+    headRow.append(th);
+  }
+  head.append(headRow);
+  table.append(head);
+
+  const body = document.createElement('tbody');
+  for (const [label, getter] of [
+    ['Category', (item) => item.category],
+    ['Workflow tags', (item) => (Array.isArray(item.workflowTags) ? item.workflowTags : []).join(', ') || 'Unspecified'],
+    ['Evidence status', () => 'Candidate — unverified']
+  ]) {
+    const row = document.createElement('tr');
+    const header = cell('th', label);
+    header.scope = 'row';
+    row.append(header);
+    for (const item of items) row.append(cell('td', getter(item)));
+    body.append(row);
+  }
+
+  /* Vendor official links row */
+  const linksRow = document.createElement('tr');
+  const linksHeader = cell('th', 'Official documentation');
+  linksHeader.scope = 'row';
+  linksRow.append(linksHeader);
+  for (const item of items) {
+    const td = document.createElement('td');
+    if (item.officialUrl && /^https?:\/\//.test(item.officialUrl)) {
+      const a = document.createElement('a');
+      a.href = item.officialUrl;
+      a.textContent = 'Vendor docs ↗';
+      a.setAttribute('rel', 'noopener noreferrer');
+      a.setAttribute('target', '_blank');
+      td.append(a);
+    } else {
+      td.textContent = 'See vendor site';
+    }
+    linksRow.append(td);
+  }
+  body.append(linksRow);
+
+  /* Software profile links row */
+  const profileRow = document.createElement('tr');
+  const profileHeader = cell('th', 'StackPilot profile');
+  profileHeader.scope = 'row';
+  profileRow.append(profileHeader);
+  for (const item of items) {
+    const td = document.createElement('td');
+    const a = document.createElement('a');
+    a.href = '/software/' + item.id + '/';
+    a.textContent = item.name + ' profile';
+    td.append(a);
+    profileRow.append(td);
+  }
+  body.append(profileRow);
+
+  table.append(body);
+  wrapper.append(table);
+  result.append(title, note, wrapper);
+
+  /* Deep-dive banner — only when comparisons catalog has entries */
+  if (comparisons.length && items.length >= 2) {
+    const deepDive = findDeepDiveSlug(items[0].id, items[1].id);
+    if (deepDive) {
+      const banner = document.createElement('p');
+      banner.className = 'deep-dive-banner';
+      const link = document.createElement('a');
+      link.href = '/compare/' + deepDive.slug + '/';
+      link.textContent = 'View full deep-dive: ' + items[0].name + ' vs ' + items[1].name + ' \u2192';
+      banner.append(link);
+      result.append(banner);
+    }
+  }
+
+  latestCsv = buildCsv(items);
+  if (download) download.disabled = false;
+  syncUrl();
+}
+
+if (category) {
+  category.addEventListener('change', () => {
+    if (workflow && workflow.dataset) workflow.dataset.selected = '';
+    renderSelections();
+    syncUrl();
+  });
+}
+if (workflow) {
+  workflow.addEventListener('change', () => {
+    if (workflow.dataset) workflow.dataset.selected = workflow.value;
+    renderSelections([
+      first ? first.value : '',
+      second ? second.value : '',
+      third ? third.value : ''
+    ]);
+  });
+}
+if (search) search.addEventListener('input', () => renderSelections([
+  first ? first.value : '',
+  second ? second.value : '',
+  third ? third.value : ''
+]));
+for (const select of [first, second, third].filter(Boolean)) {
+  select.addEventListener('change', () => {
+    dedupeSelections(select);
+    clear();
+    syncUrl();
+  });
+}
+if (form) form.addEventListener('submit', compare);
+
+if (download) {
+  download.addEventListener('click', () => {
+    if (!latestCsv) return;
+    const blob = new Blob([latestCsv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'stackpilot-candidate-comparison-' + (category ? category.value.toLowerCase() : 'comparison') + '.csv';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (downloadStatus) downloadStatus.textContent = 'CSV saved on your device. No data was sent to StackPilot.';
+  });
+}
+
 safeState();

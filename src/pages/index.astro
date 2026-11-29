@@ -11,6 +11,21 @@ const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
 const displayCatalog = formatCatalogForDisplay(products, extendedProducts);
 const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
+const DUEL_SUBTITLES = {
+  'hubspot-vs-zoho-crm': 'Suite breadth vs modular CRM: automation gates and pricing tiers.',
+  'pipedrive-vs-close': 'Pipeline visualization vs outbound calling: seat costs and telephony fees.',
+  'freshsales-vs-zoho-crm': 'Growth-tier governance vs Zoho edition stack: workflow rule ceilings.',
+  'semrush-vs-se-ranking': 'Keyword database depth vs per-project crawl allowances.',
+  'ahrefs-vs-moz-pro': 'Credit vs unlimited-credit plans: backlink index and rank tracking limits.',
+  'kinsta-vs-wp-engine': 'Visit metering vs Cloudflare Enterprise: PHP workers and staging slots.',
+  'hubspot-vs-salesforce-starter': 'Platform lock-in vs CRM flexibility: object limits and pipeline caps.',
+  'pipedrive-vs-monday-crm': 'Dedicated pipeline tool vs work-OS CRM: automation and board costs.',
+  'hubspot-vs-activecampaign': 'Marketing hub breadth vs email automation depth: contact-based billing.',
+  'ahrefs-vs-mangools': 'Full-suite index vs lightweight keyword toolset: team seat costs.',
+  'semrush-vs-screaming-frog': 'Cloud keyword suite vs desktop crawler: annual licence vs subscription.',
+  'kinsta-vs-pressable': 'Premium managed WordPress vs agency-tier hosting: site slot limits.',
+  'wp-engine-vs-flywheel': 'Enterprise managed hosting vs agency Growth plans: visit and site quotas.',
+};
 ---
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Category-based research of unverified software candidates for small agencies."><meta name="robots" content="index, follow"><link rel="canonical" href={canonicalUrl('/')} /><meta name="google-site-verification" content="pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM" /><title>StackPilot AI | Find your software stack</title><link rel="stylesheet" href="/styles/executive-theme.css" />
 <SocialMeta title="StackPilot AI | Find your software stack" description="Independent software guidance for small agencies. Category matches, comparisons, and free tools — no paid rankings." canonicalPath="/" />
@@ -142,8 +157,8 @@ const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
           <circle id="ring-arc-b" class="ring-arc" cx="105" cy="105" r="64" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round" />
         </svg>
         <div class="ring-readout" aria-live="polite">
-          <div class="ring-stat" id="ring-total-a">Option A: $5,400</div>
-          <div class="ring-stat" id="ring-total-b">Option B: $3,600</div>
+          <div class="ring-stat" id="ring-total-a"><span class="ring-dot-a" aria-hidden="true"></span>Option A: $5,400</div>
+          <div class="ring-stat" id="ring-total-b"><span class="ring-dot-b" aria-hidden="true"></span>Option B: $3,600</div>
           <div class="ring-delta" id="ring-delta">Option B is $1,800 lower over 12 mo</div>
         </div>
       </div>
@@ -158,6 +173,7 @@ const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
       <button type="button" class="story-card" data-briefing="hubspot-vs-salesforce-starter">
         <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
         <div class="story-card-body">
+          <span class="story-play-badge">▶ 60s Brief</span>
           <span class="story-badge">CRM · 4 slides</span>
           <h3>HubSpot vs Salesforce Starter</h3>
           <p>Seat tiers, contact limits, and CSV export rights.</p>
@@ -166,6 +182,7 @@ const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
       <button type="button" class="story-card" data-briefing="seo-seat-pricing-traps">
         <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
         <div class="story-card-body">
+          <span class="story-play-badge">▶ 60s Brief</span>
           <span class="story-badge">SEO · 4 slides</span>
           <h3>SEO Tool Seat Pricing Traps</h3>
           <p>Analyst seat add-ons, crawl caps, and reporting gates.</p>
@@ -174,6 +191,7 @@ const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
       <button type="button" class="story-card" data-briefing="kinsta-vs-wp-engine-cutover">
         <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
         <div class="story-card-body">
+          <span class="story-play-badge">▶ 60s Brief</span>
           <span class="story-badge">Hosting · 4 slides</span>
           <h3>Kinsta vs WP Engine Cutover</h3>
           <p>Visit metering, overlap budgeting, and DNS isolation.</p>
@@ -223,11 +241,11 @@ const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
           const monoA = (c.first?.name || 'A').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
           const monoB = (c.second?.name || 'B').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
           const catClass = cat === 'CRM' ? 'cat-crm' : cat === 'SEO' ? 'cat-seo' : 'cat-host';
-          const neutralLine = cat === 'CRM'
+          const neutralLine = DUEL_SUBTITLES[c.slug] || (cat === 'CRM'
             ? 'Seat commitments, automation ceilings, and data portability.'
             : cat === 'SEO'
             ? 'Crawl credits, keyword quotas, and reporting add-ons.'
-            : 'Visit metering, overlap costs, and DNS isolation.';
+            : 'Visit metering, overlap costs, and DNS isolation.');
           return (
             <a class={`duel-card ${catClass}`} href={`/compare/${c.slug}/`} data-ext-comp data-category={cat}>
               <div class="monogram-pair">
@@ -291,7 +309,14 @@ const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
       <h3 id="lb-title">Briefing</h3>
       <p id="lb-body"></p>
     </div>
+    <div class="lb-dots" role="tablist" aria-label="Slide navigation">
+      <button type="button" class="lb-dot" data-lb-dot="0" aria-label="Slide 1" aria-pressed="true"></button>
+      <button type="button" class="lb-dot" data-lb-dot="1" aria-label="Slide 2" aria-pressed="false"></button>
+      <button type="button" class="lb-dot" data-lb-dot="2" aria-label="Slide 3" aria-pressed="false"></button>
+      <button type="button" class="lb-dot" data-lb-dot="3" aria-label="Slide 4" aria-pressed="false"></button>
+    </div>
     <div class="lb-actions">
+      <button type="button" id="lb-prev" class="lb-prev">&#8592; Previous</button>
       <button type="button" id="lb-next" class="lb-next">Next slide →</button>
     </div>
   </div>
