@@ -22,7 +22,8 @@ test('compare-picker.js and luminous-bento.js pass node --check and contain zero
 });
 
 test('src/pages/compare/index.astro embeds compare-catalog-data JSON and search placeholder', () => {
-  assert.match(compareAstro, /<script[^>]*id="compare-catalog-data"[^>]*type="application\/json"/);
+  assert.match(compareAstro, /id="compare-catalog-data"/);
+  assert.doesNotMatch(compareAstro, /<script[^>]*id="compare-catalog-data"/);
   assert.ok(compareAstro.includes('Filter tools in this category...'), 'Missing search placeholder');
 });
 
@@ -69,9 +70,10 @@ test('executive-theme.css implements Phase 23 visual polish and preserves [hidde
 test('built dist/compare/index.html embeds all 20 tools (8 CRM, 6 SEO, 6 Managed Hosting)', () => {
   if (!existsSync(distDir)) return;
   const html = readFileSync(join(distDir, 'compare/index.html'), 'utf8');
-  const match = html.match(/<script[^>]*id="compare-catalog-data"[^>]*>([\s\S]*?)<\/script>/);
-  assert.ok(match, 'compare-catalog-data script missing from built /compare/index.html');
-  const payload = JSON.parse(match[1]);
+  const match = html.match(/<div[^>]*id="compare-catalog-data"[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(match, 'compare-catalog-data element missing from built /compare/index.html');
+  const decoded = match[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&#39;', "'");
+  const payload = JSON.parse(decoded);
   assert.equal(payload.products.length, 20, 'Expected 20 tools in compare-catalog-data');
   const counts = { CRM: 0, SEO: 0, 'Managed Hosting': 0 };
   for (const p of payload.products) {
