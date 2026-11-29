@@ -2,12 +2,13 @@
 import { canonicalUrl } from '../../lib/site-origin.mjs';
 import products from '../../data/products.json';
 import { getExtendedProducts } from '../../lib/extended-catalog.mjs';
+import { formatCatalogForDisplay } from '../../lib/catalog-display.mjs';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
 
-const allProducts = [...products, ...getExtendedProducts()];
-const categories = [...new Set(allProducts.map(p => p.category))].sort();
+const displayCatalog = formatCatalogForDisplay(products, getExtendedProducts());
+const categories = ['CRM', 'SEO', 'Managed Hosting'];
 ---
 <!doctype html>
 <html lang="en">
@@ -15,10 +16,10 @@ const categories = [...new Set(allProducts.map(p => p.category))].sort();
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="index, follow" /><link rel="canonical" href={canonicalUrl('/software/')} />
-  <meta name="description" content="Browse all software profiles on StackPilot AI — independent research candidates for small agencies, unranked and unsponsored." />
+  <meta name="description" content="Browse all 20 software profiles on StackPilot AI — independent research candidates for small agencies, unranked and unsponsored." />
   <title>Software directory | StackPilot AI</title>
   <link rel="stylesheet" href="/styles/executive-theme.css" />
-  <SocialMeta title="Software directory | StackPilot AI" description="Browse all software profiles — unranked, independent research candidates for small agencies." canonicalPath="/software/" />
+  <SocialMeta title="Software directory | StackPilot AI" description="Browse all 20 software profiles — unranked, independent research candidates for small agencies." canonicalPath="/software/" />
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>
@@ -27,25 +28,34 @@ const categories = [...new Set(allProducts.map(p => p.category))].sort();
     <section class="hero">
       <p class="accent">Independent software research</p>
       <h1>Software directory</h1>
-      <p>All {allProducts.length} software profiles below are preliminary research candidates — unranked, unsponsored, and unverified for suitability. Use official vendor documentation to validate before choosing.</p>
+      <p>All {displayCatalog.length} software profiles below are preliminary research candidates — unranked, unsponsored, and unverified for suitability. Use official vendor documentation to validate before choosing.</p>
     </section>
 
-    <section class="section">
-      <h2>Browse by category</h2>
+    <section class="section" id="software-directory" aria-labelledby="all-software-heading">
+      <h2 id="all-software-heading">Filter &amp; search software profiles</h2>
       <div class="filter-pills" role="group" aria-label="Filter by category">
-        <a href="#all-software" class="filter-pill">All</a>
-        {categories.map(cat => (
-          <a href={`#cat-${cat.toLowerCase().replace(/\s+/g, '-')}`} class="filter-pill">{cat}</a>
+        <button type="button" class="filter-pill" data-filter-cat="All" aria-pressed="true">All</button>
+        {categories.map((cat) => (
+          <button type="button" class="filter-pill" data-filter-cat={cat} aria-pressed="false">{cat}</button>
         ))}
       </div>
-    </section>
+      <div class="directory-controls">
+        <input id="software-search" class="search-input" type="search" aria-label="Filter software by keyword" placeholder="Filter by tool name, category, or summary..." autocomplete="off" />
+        <span id="software-count" class="filter-count" role="status" aria-live="polite">Showing {displayCatalog.length} of {displayCatalog.length} tools</span>
+      </div>
 
-    <section class="section" id="all-software" aria-labelledby="all-software-heading">
-      <h2 id="all-software-heading">All software profiles</h2>
       <div class="hub-grid">
-        {allProducts.map(p => (
-          <article class="hub-card">
-            <h3><a href={`/software/${p.id}/`}>{p.name}</a></h3>
+        {displayCatalog.map((p) => (
+          <article
+            class="hub-card"
+            data-software-card
+            data-category={p.category}
+            data-search={`${p.name} ${p.category} ${p.description}`.toLowerCase()}
+          >
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class={`sw-monogram ${p.badgeClass}`} aria-hidden="true">{p.monogram}</span>
+              <h3><a href={`/software/${p.id}/`}>{p.name}</a></h3>
+            </div>
             <span class="badge-pill">{p.category}</span>
             <p>{p.description}</p>
             <a href={`/software/${p.id}/`} class="hub-card-link">View profile →</a>
@@ -55,5 +65,6 @@ const categories = [...new Set(allProducts.map(p => p.category))].sort();
     </section>
   </main>
   <PublicFooter />
+  <script type="module" src="/scripts/luminous-bento.js"></script>
 </body>
 </html>

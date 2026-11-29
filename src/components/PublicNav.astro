@@ -1,14 +1,24 @@
 ---
-// PublicNav — 6-link clean executive navigation bar
+// PublicNav — Floating glassmorphic pill navigation bar with 6 clean public links + CTA
 ---
-<header>
-  <a href="/" class="brand">✦ StackPilot <span class="accent">AI</span></a>
-  <nav aria-label="Site navigation">
-    <a href="/software/">Software</a>
-    <a href="/compare/">Compare</a>
-    <a href="/guides/">Guides</a>
-    <a href="/tools/">Tools</a>
-    <a href="/methodology/">Methodology</a>
-    <a href="/about/">About</a>
-  </nav>
+<header class="site-header">
+  <div class="nav-pill">
+    <a href="/" class="brand">
+      <svg class="brand-mark" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#0b1220"/>
+        <path d="M16 6L24 16L16 26L8 16Z" fill="#2563eb" opacity="0.9"/>
+        <path d="M16 10L21 16L16 22L11 16Z" fill="#34d399"/>
+      </svg>
+      <span>StackPilot <span class="accent">AI</span></span>
+    </a>
+    <nav aria-label="Site navigation">
+      <a href="/software/">Software</a>
+      <a href="/compare/">Compare</a>
+      <a href="/guides/">Guides</a>
+      <a href="/tools/">Tools</a>
+      <a href="/methodology/">Methodology</a>
+      <a href="/about/">About</a>
+    </nav>
+    <a href="/compare/" class="nav-cta">Compare tools →</a>
+  </div>
 </header>

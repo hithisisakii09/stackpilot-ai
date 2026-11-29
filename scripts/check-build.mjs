@@ -141,3 +141,7 @@ assert.match(home, /twitter:card/, 'dist/index.html missing twitter:card');
 assert.match(home, /pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM/, 'dist/index.html missing GSC tag');
 const contactPage = readFileSync('dist/contact/index.html', 'utf8');
 assert.match(contactPage, /hello@stackpilotai\.app/, 'dist/contact/index.html missing hello@stackpilotai.app');
+
+assert.match(home, /<img\b[^>]*src="\/images\/hero-bento-prisms\.svg"/, 'dist/index.html missing hero-bento-prisms.svg <img>');
+assert.match(home, /<svg\b/, 'dist/index.html missing inline <svg>');
+assert.match(home, /\/scripts\/luminous-bento\.js/, 'dist/index.html missing /scripts/luminous-bento.js');

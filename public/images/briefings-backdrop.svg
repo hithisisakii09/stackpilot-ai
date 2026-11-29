@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 960" width="640" height="960" role="img" aria-label="Deep navy geometric prism backdrop">
+  <defs>
+    <linearGradient id="navyBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="55%" stop-color="#111c33"/>
+      <stop offset="100%" stop-color="#062825"/>
+    </linearGradient>
+    <radialGradient id="cobaltBeam" cx="25%" cy="22%" r="60%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emeraldBeam" cx="78%" cy="76%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="960" fill="url(#navyBg)"/>
+  <rect width="640" height="960" fill="url(#cobaltBeam)"/>
+  <rect width="640" height="960" fill="url(#emeraldBeam)"/>
+  <g fill="none" stroke-opacity="0.22">
+    <polygon points="80,200 320,80 560,200 320,320" stroke="#60a5fa" stroke-width="1.5"/>
+    <polygon points="80,200 320,320 320,560 80,440" stroke="#34d399" stroke-width="1.2"/>
+    <polygon points="320,320 560,200 560,440 320,560" stroke="#93c5fd" stroke-width="1.2"/>
+    <circle cx="320" cy="480" r="240" stroke="#475569" stroke-width="1" stroke-dasharray="8 8"/>
+    <circle cx="320" cy="480" r="170" stroke="#34d399" stroke-width="1" stroke-opacity="0.28"/>
+  </g>
+</svg>
