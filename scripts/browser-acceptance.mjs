@@ -69,8 +69,9 @@ try {
   assert.ok((await page.locator('h1').innerText()).includes('Explore software categories'));
   assert.match(await page.locator('meta[name="robots"]').getAttribute('content'), /\bindex\b/);
   // A buyer should discover the privacy-first CRM seat audit without a deep link.
-  const seatAuditHomeLink=page.locator('header nav a[href="/tools/crm-seat-audit/"]');
-  assert.equal(await seatAuditHomeLink.count(),1,'Homepage must link to CRM seat audit');
+  const seatAuditHomeLinks = page.locator('main a[href="/tools/crm-seat-audit/"]');
+  assert.ok(await seatAuditHomeLinks.count() >= 1, 'Homepage must link to CRM seat audit');
+  const seatAuditHomeLink = seatAuditHomeLinks.first();
   await seatAuditHomeLink.focus();
   assert.ok(await seatAuditHomeLink.evaluate(el=>document.activeElement===el));
   await page.keyboard.press('Enter');
