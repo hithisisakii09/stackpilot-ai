@@ -1,0 +1,48 @@
+---
+import { canonicalUrl } from '../lib/site-origin.mjs';
+import PublicNav from '../components/PublicNav.astro';
+import PublicFooter from '../components/PublicFooter.astro';
+import SocialMeta from '../components/SocialMeta.astro';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index, follow" /><link rel="canonical" href={canonicalUrl('/about/')} />
+  <meta name="description" content="About StackPilot AI — independent software research for small agencies. Editorial independence, zero paid rankings, no active affiliate links." />
+  <title>About | StackPilot AI</title>
+  <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta title="About | StackPilot AI" description="Independent software research for small agencies — editorial independence, zero paid rankings, no active affiliate links." canonicalPath="/about/" />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <PublicNav />
+  <main id="main">
+    <section class="hero">
+      <p class="accent">Who we are</p>
+      <h1>About StackPilot AI</h1>
+      <p>StackPilot AI is an independent software research publication for small agencies. We publish preliminary research candidates — not paid rankings, affiliate-driven recommendations, or sponsored placements.</p>
+    </section>
+
+    <section class="section" aria-labelledby="mission-heading">
+      <h2 id="mission-heading">Our mission</h2>
+      <p>Help small agency operators evaluate B2B SaaS tools using structured, verifiable research — before committing to a contract. We surface candidate tools in unranked alphabetical order and document evidence gaps honestly.</p>
+      <p>Every product page states its research status clearly. When evidence is unverified, we say so. No tool appears because a vendor paid for placement.</p>
+    </section>
+
+    <section class="section" aria-labelledby="independence-heading">
+      <h2 id="independence-heading">Editorial independence</h2>
+      <p>All editorial decisions are made independently of commercial relationships. No affiliate links are currently active. If affiliate programmes are added in future, they will be disclosed on the <a href="/disclosure/">affiliate disclosure page</a> before activation, and commission will never influence which tools appear or how they are ordered.</p>
+      <p>Our <a href="/methodology/">research methodology</a> explains how candidates are selected and what "unverified" means in practice.</p>
+    </section>
+
+    <section class="section" aria-labelledby="contact-heading">
+      <h2 id="contact-heading">Get in touch</h2>
+      <p>Questions, corrections, or vendor enquiries: <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a></p>
+      <p><a href="/contact/">Full contact details →</a></p>
+    </section>
+  </main>
+  <PublicFooter />
+</body>
+</html>

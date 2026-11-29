@@ -1,5 +1,8 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
+import PublicNav from '../../../components/PublicNav.astro';
+import PublicFooter from '../../../components/PublicFooter.astro';
+import SocialMeta from '../../../components/SocialMeta.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -10,15 +13,11 @@ import { canonicalUrl } from '../../../lib/site-origin.mjs';
 <meta name="description" content="Private, vendor-neutral RTO and RPO backup restore drill planning tool."/>
 <title>Backup restore drill planner | StackPilot AI</title>
 <link rel="stylesheet" href="/styles/executive-theme.css" />
+<SocialMeta title="Backup restore drill planner | StackPilot AI" description="Private, vendor-neutral RTO and RPO backup restore drill planning tool." canonicalPath="/tools/backup-restore-drill/" />
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>
-<header><nav aria-label="Primary navigation">
-<a href="/">← StackPilot AI</a>
-<a href="/guides/hosting-migration-checklist/">Hosting migration checklist</a>
-<a href="/tools/hosting-cutover-gates/">Hosting cutover gates</a>
-<a href="/methodology/">Methodology</a>
-</nav></header>
+<PublicNav />
 <main id="main">
 <p>Private browser-only recovery planning</p>
 <h1>Backup restore drill planner</h1>
@@ -64,7 +63,7 @@ import { canonicalUrl } from '../../../lib/site-origin.mjs';
 </section>
 <p><strong>Privacy:</strong> This worksheet calculates inputs in your browser; they are not submitted to StackPilot. Netlify Web Analytics is documented as enabled at the hosting layer and may record page visits; it does not receive the form measurements. See <a href="/privacy/">privacy notes</a>.</p>
 </main>
-<footer><a href="/privacy/">Privacy</a> · <a href="/disclosure/">Disclosure</a> · StackPilot AI private preview</footer>
+<PublicFooter />
 <script>
 import {assessBackupRestoreDrill,formatBackupRestoreDrillReport,formatBackupRestoreDrillCsv} from '../../../lib/backup-restore-drill.mjs';
 const form=document.querySelector('#drill-form');

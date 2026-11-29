@@ -9,6 +9,11 @@ import rawVerifiedFacts from '../data/verified-vendor-facts.json' with { type: '
 
 export const BASE_PUBLIC_ROUTES = Object.freeze([
   '/',
+  '/software/',
+  '/guides/',
+  '/tools/',
+  '/about/',
+  '/contact/',
   '/compare/',
   '/compare/hubspot-vs-pipedrive/',
   '/compare/semrush-vs-ahrefs/',

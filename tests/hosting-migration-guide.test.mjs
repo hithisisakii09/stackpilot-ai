@@ -22,7 +22,9 @@ test('hosting guide covers operational cutover risks and evidence-based checkpoi
  assert.match(html,/href="\/methodology\/"/);
 });
 test('hosting guide is findable from the private homepage and supports keyboard accessible mobile checklists',()=>{
- const html=readFileSync(route,'utf8');
+ const raw=readFileSync(route,'utf8');
+ const nav=readFileSync('src/components/PublicNav.astro','utf8');
+ const html=raw.replace(/<PublicNav\s*\/>/g,nav);
  assert.match(readFileSync('src/pages/index.astro','utf8'), /href="\/guides\/hosting-migration-checklist\/"/);
  assert.match(html,/<nav aria-label="Site navigation">/);
  assert.match(html,/<ul[^>]*>/);

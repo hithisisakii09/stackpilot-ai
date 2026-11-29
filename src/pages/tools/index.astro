@@ -1,0 +1,54 @@
+---
+import { canonicalUrl } from '../../lib/site-origin.mjs';
+import PublicNav from '../../components/PublicNav.astro';
+import PublicFooter from '../../components/PublicFooter.astro';
+import SocialMeta from '../../components/SocialMeta.astro';
+
+const publicTools = [
+  { slug: 'software-cost-calculator', title: 'Software cost calculator', description: 'Compare subscription costs using the prices you enter, privately in your browser.' },
+  { slug: 'requirements-checklist', title: 'Requirements checklist', description: 'Generate a custom software requirements checklist before you evaluate any vendor.' },
+  { slug: 'crm-seat-audit', title: 'CRM seat audit', description: 'Audit paid CRM seats using your own licence counts. No data leaves your browser.' },
+  { slug: 'crm-migration-readiness', title: 'CRM migration readiness', description: 'Score your readiness before migrating CRM data with a structured assessment.' },
+  { slug: 'hosting-cutover-gates', title: 'Hosting cutover gates', description: 'Assess hosting migration readiness gate-by-gate before cutting over DNS.' },
+  { slug: 'backup-restore-drill', title: 'Backup restore drill', description: 'Walk through a structured backup-and-restore drill to verify your recovery process.' },
+  { slug: 'hosting-hidden-costs', title: 'Hosting hidden-cost worksheet', description: 'Uncover hidden costs in hosting plans beyond the headline price.' },
+  { slug: 'seo-audit-scope', title: 'SEO audit scope planner', description: 'Plan the scope of an SEO audit with a structured checklist.' },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index, follow" /><link rel="canonical" href={canonicalUrl('/tools/')} />
+  <meta name="description" content="Free browser-only tools from StackPilot AI — cost calculators, checklists, and readiness assessors. No data leaves your browser." />
+  <title>Free tools | StackPilot AI</title>
+  <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta title="Free tools | StackPilot AI" description="Free browser-only tools — cost calculators, checklists, readiness assessors. No data leaves your browser." canonicalPath="/tools/" />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <PublicNav />
+  <main id="main">
+    <section class="hero">
+      <p class="accent">Free browser-only tools</p>
+      <h1>Tools &amp; calculators</h1>
+      <p>All tools run entirely in your browser. No personal data is submitted to any server.</p>
+    </section>
+
+    <section class="section" aria-labelledby="tools-heading">
+      <h2 id="tools-heading">Available tools</h2>
+      <div class="hub-grid">
+        {publicTools.map(t => (
+          <article class="hub-card">
+            <h3><a href={`/tools/${t.slug}/`}>{t.title}</a></h3>
+            <p>{t.description}</p>
+            <a href={`/tools/${t.slug}/`} class="hub-card-link">Open tool →</a>
+          </article>
+        ))}
+      </div>
+    </section>
+  </main>
+  <PublicFooter />
+</body>
+</html>

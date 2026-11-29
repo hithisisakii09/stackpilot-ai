@@ -19,12 +19,15 @@ function findAstroFiles(dir) {
 const astroFiles = findAstroFiles('src/pages');
 
 const themeCss = readFileSync(new URL('../public/styles/executive-theme.css', import.meta.url), 'utf8');
+const publicNavHtml = readFileSync(new URL('../src/components/PublicNav.astro', import.meta.url), 'utf8');
+const publicFooterHtml = readFileSync(new URL('../src/components/PublicFooter.astro', import.meta.url), 'utf8');
+const expandComponents = (src) => src.replace(/<PublicNav\s*\/>/g, publicNavHtml).replace(/<PublicFooter\s*\/>/g, publicFooterHtml);
 
 test('all page templates contain semantic landmarks, skip-link, and accessible viewport', () => {
-  assert.equal(astroFiles.length, 22, 'Expected exactly 22 Astro page templates');
+  assert.equal(astroFiles.length, 27, 'Expected exactly 27 Astro page templates');
 
   for (const file of astroFiles) {
-    const html = readFileSync(file, 'utf8');
+    const html = expandComponents(readFileSync(file, 'utf8'));
 
     // Semantic landmarks
     assert.match(html, /<header[^>]*>/i, `${file} must contain a <header> landmark`);
@@ -65,19 +68,19 @@ test('table scrollers have role="region", tabindex="0", and accessible labels ac
 });
 
 test('footer disclosures maintain consistent privacy and affiliate disclosure links', () => {
-  const disclosurePage = readFileSync('src/pages/disclosure/index.astro', 'utf8');
+  const disclosurePage = expandComponents(readFileSync('src/pages/disclosure/index.astro', 'utf8'));
   assert.match(disclosurePage, /<footer[^>]*>[\s\S]*href=["']\/privacy\/["'][\s\S]*<\/footer>/i,
     'disclosure page footer must link to privacy notes');
 
-  const previewBuildPage = readFileSync('src/pages/preview-build/index.astro', 'utf8');
+  const previewBuildPage = expandComponents(readFileSync('src/pages/preview-build/index.astro', 'utf8'));
   assert.match(previewBuildPage, /<footer[^>]*>[\s\S]*href=["']\/privacy\/["'][\s\S]*<\/footer>/i,
     'preview build page footer must link to privacy notes');
 
-  const uatPage = readFileSync('src/pages/tools/private-uat-worksheet/index.astro', 'utf8');
+  const uatPage = expandComponents(readFileSync('src/pages/tools/private-uat-worksheet/index.astro', 'utf8'));
   assert.match(uatPage, /<footer[^>]*>[\s\S]*href=["']\/privacy\/["'][\s\S]*<\/footer>/i,
     'private UAT worksheet footer must link to privacy notes');
 
-  const comparePage = readFileSync('src/pages/compare/index.astro', 'utf8');
+  const comparePage = expandComponents(readFileSync('src/pages/compare/index.astro', 'utf8'));
   assert.match(comparePage, /<footer[^>]*>[\s\S]*href=["']\/disclosure\/["'][\s\S]*<\/footer>/i,
     'compare page footer must link to affiliate disclosure');
 });

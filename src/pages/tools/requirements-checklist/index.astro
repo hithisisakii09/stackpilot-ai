@@ -1,6 +1,9 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
 import { listCategories } from '../../../lib/buyer-worksheet.mjs';
+import PublicNav from '../../../components/PublicNav.astro';
+import PublicFooter from '../../../components/PublicFooter.astro';
+import SocialMeta from '../../../components/SocialMeta.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -11,18 +14,11 @@ import { listCategories } from '../../../lib/buyer-worksheet.mjs';
   <meta name="description" content="Plan your software purchase using a private, independent requirements checklist." />
   <title>Software requirements worksheet | StackPilot AI</title>
   <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta title="Software requirements worksheet | StackPilot AI" description="Plan your software purchase using a private, independent requirements checklist." canonicalPath="/tools/requirements-checklist/" />
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>
-  <header>
-    <nav aria-label="Primary navigation">
-      <a href="/">← StackPilot AI</a>
-      <a href="/compare/">Software comparisons</a>
-      <a href="/tools/software-cost-calculator/">Cost calculator</a>
-      <a href="/research/">Research transparency</a>
-      <a href="/methodology/">Methodology</a>
-    </nav>
-  </header>
+  <PublicNav />
   <main id="main">
     <p>Independent, privacy-first decision tool</p>
     <h1>Software requirements worksheet</h1>
@@ -52,7 +48,7 @@ import { listCategories } from '../../../lib/buyer-worksheet.mjs';
     </section>
     <p>Vendor feature lists and terms may change by plan, region and date. Verify your chosen requirements directly with each provider; this worksheet is not an endorsement or a verified product comparison.</p>
   </main>
-  <footer><a href="/privacy/">Privacy notes</a> · <a href="/disclosure/">Affiliate disclosure</a> · © {new Date().getFullYear()} StackPilot AI (working name)</footer>
+  <PublicFooter />
   <script>
     import { criteriaFor, buildBuyerWorksheet, buildBuyerWorksheetCsv } from '../../../lib/buyer-worksheet.mjs';
     const category=document.querySelector('#worksheet-category');

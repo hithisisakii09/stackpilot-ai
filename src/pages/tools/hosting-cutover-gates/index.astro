@@ -1,6 +1,9 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
 import { HOSTING_GATE_DEFINITIONS } from '../../../lib/hosting-cutover-assessment.mjs';
+import PublicNav from '../../../components/PublicNav.astro';
+import PublicFooter from '../../../components/PublicFooter.astro';
+import SocialMeta from '../../../components/SocialMeta.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -11,12 +14,11 @@ import { HOSTING_GATE_DEFINITIONS } from '../../../lib/hosting-cutover-assessmen
 <meta name="description" content="Private, vendor-neutral hosting cutover preparation and NO-GO checklist."/>
 <title>Hosting cutover gate assessor | StackPilot AI</title>
 <link rel="stylesheet" href="/styles/executive-theme.css" />
+<SocialMeta title="Hosting cutover gate assessor | StackPilot AI" description="Private, vendor-neutral hosting cutover preparation and NO-GO checklist." canonicalPath="/tools/hosting-cutover-gates/" />
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>
-<header><nav aria-label="Primary navigation">
-<a href="/">← StackPilot AI</a><a href="/guides/hosting-migration-checklist/">Hosting migration guide</a><a href="/tools/requirements-checklist/">Requirements checklist</a><a href="/methodology/">Methodology</a>
-</nav></header>
+<PublicNav />
 <main id="main">
 <p>Private browser-only preparation tool</p>
 <h1>Hosting cutover gate assessor</h1>
@@ -53,7 +55,7 @@ import { HOSTING_GATE_DEFINITIONS } from '../../../lib/hosting-cutover-assessmen
 </section>
 <p><strong>Privacy:</strong> The selections are processed in this tab, and your CSV is created on your device. They are not submitted to StackPilot. Netlify Web Analytics is documented as enabled at the hosting layer and may record page visits; it does not receive these selections from this browser-only tool. See <a href="/privacy/">privacy notes</a>.</p>
 </main>
-<footer><a href="/privacy/">Privacy notes</a> · <a href="/disclosure/">Affiliate disclosure</a> · StackPilot AI (working name)</footer>
+<PublicFooter />
 <script>
 import {HOSTING_GATE_DEFINITIONS,assessHostingCutover,formatHostingCutoverReport,formatHostingCutoverCsv} from '../../../lib/hosting-cutover-assessment.mjs';
 const form=document.querySelector('#gate-form');

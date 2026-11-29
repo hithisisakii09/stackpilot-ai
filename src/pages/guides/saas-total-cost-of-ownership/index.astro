@@ -1,6 +1,9 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
 import { compareSubscriptionCosts, formatMinorUnits } from '../../../lib/cost-comparison.mjs';
+import PublicNav from '../../../components/PublicNav.astro';
+import PublicFooter from '../../../components/PublicFooter.astro';
+import SocialMeta from '../../../components/SocialMeta.astro';
 
 const inputs = {
   currency:'USD',
@@ -20,17 +23,11 @@ const money=value=>formatMinorUnits(value,example.currency);
   <meta name="description" content="A practical SaaS total cost guide: seats, add-ons, migration, usage overages, renewals, and a clearly hypothetical cost comparison." />
   <title>Guide to SaaS total cost of ownership | StackPilot AI</title>
   <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta title="Guide to SaaS total cost of ownership | StackPilot AI" description="A practical SaaS total cost guide: seats, add-ons, migration, usage overages, renewals, and a clearly hypothetical cost comparison." canonicalPath="/guides/saas-total-cost-of-ownership/" />
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>
-  <header>
-    <nav aria-label="Site navigation">
-      <a href="/">← StackPilot AI</a>
-      <a href="/tools/software-cost-calculator/">Cost calculator</a>
-      <a href="/tools/requirements-checklist/">Requirements checklist</a>
-      <a href="/methodology/">Methodology</a>
-    </nav>
-  </header>
+  <PublicNav />
   <main id="main">
     <p class="eyebrow">Buyer education · prelaunch guide</p>
     <h1>SaaS total cost of ownership: what to compare before you buy</h1>
@@ -129,6 +126,6 @@ const money=value=>formatMinorUnits(value,example.currency);
       <p>It does not measure real-world reliability, implementation difficulty, support quality, legal terms, or the suitability of a product. The calculator uses only the figures that you provide. Review our <a href="/methodology/">research methodology</a> for the status of independent product verification.</p>
     </section>
   </main>
-  <footer><a href="/">StackPilot AI</a> · <a href="/privacy/">Privacy notes</a> · <a href="/disclosure/">Commercial disclosure</a></footer>
+  <PublicFooter />
 </body>
 </html>

@@ -1,5 +1,8 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
+import PublicNav from '../../../components/PublicNav.astro';
+import PublicFooter from '../../../components/PublicFooter.astro';
+import SocialMeta from '../../../components/SocialMeta.astro';
 const fields = [
  ['flatMonthly','Monthly base subscription'],
  ['seatMonthly','Monthly price per seat'],
@@ -17,21 +20,15 @@ const fields = [
   <meta name="description" content="Compare software subscription costs using only the prices you enter, privately in your browser." />
   <title>Software subscription cost calculator | StackPilot AI</title>
   <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta title="Software subscription cost calculator | StackPilot AI" description="Compare software subscription costs using only the prices you enter, privately in your browser." canonicalPath="/tools/software-cost-calculator/" />
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>
-  <header><nav aria-label="Primary navigation">
-    <a href="/">← StackPilot AI</a>
-    <a href="/tools/requirements-checklist/">Requirements checklist</a>
-    <a href="/tools/crm-seat-audit/">CRM seat audit</a>
-    <a href="/compare/">Compare categories</a>
-    <a href="/guides/saas-total-cost-of-ownership/">Cost guide</a>
-    <a href="/methodology/">Methodology</a>
-  </nav></header>
+  <PublicNav />
   <main id="main">
     <p>Private buyer decision tool</p>
     <h1>Software subscription cost calculator</h1>
-    <p>Enter estimates from two software quotes to calculate what you might pay over the same period. <strong>We do not supply or verify the prices.</strong> Both options use one currency, and there is no exchange-rate conversion.</p>
+    <p>Enter estimates from two software quotes to calculate what you might pay over the same period. <strong>We do not supply or verify the prices.</strong> Both options use one currency, and there is no exchange-rate conversion. See our <a href="/guides/saas-total-cost-of-ownership/">SaaS total cost of ownership guide</a> for common hidden charges.</p>
     <p>No product endorsements, affiliate links, signup forms, or in-page analytics scripts. All calculations happen locally in your browser; entered costs are not submitted to StackPilot.</p><p><strong>Hosting analytics:</strong> Netlify Web Analytics is enabled at the hosting layer and can record page visits from CDN logs, without receiving your entered costs. See the <a href="/privacy/">privacy notes</a>; live hosting settings remain subject to owner verification.</p>
     <form id="calculator-form" novalidate>
       <section class="panel settings" aria-label="Comparison settings">
@@ -82,7 +79,7 @@ const fields = [
     <p><strong>Formula:</strong> (base monthly cost + per-seat monthly cost × seats + other monthly costs) × months + one-time costs.</p>
     <p><strong>Estimate exclusions:</strong> Taxes, currency exchange, contract discounts, usage overages and future price increases are not included unless you enter your own allowances under costs. A lower number is not a recommendation: verify actual features, contractual terms and region-specific fees with the vendors.</p>
   </main>
-  <footer><a href="/privacy/">Privacy notes</a> · <a href="/disclosure/">Affiliate disclosure</a> · © {new Date().getFullYear()} StackPilot AI (working name)</footer>
+  <PublicFooter />
   <script>
     import {compareSubscriptionCosts,plainTextCostReport} from '../../../lib/cost-comparison.mjs';
     const form=document.querySelector('#calculator-form');
