@@ -66,7 +66,7 @@ try {
 
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   assert.match(await page.title(), /StackPilot AI/);
-  assert.ok((await page.locator('h1').innerText()).includes('Explore software categories'));
+  assert.ok((await page.locator('h1').innerText()).includes('Choose your B2B stack with crystal clarity'));
   assert.match(await page.locator('meta[name="robots"]').getAttribute('content'), /\bindex\b/);
   // A buyer should discover the privacy-first CRM seat audit without a deep link.
   const seatAuditHomeLinks = page.locator('main a[href="/tools/crm-seat-audit/"]');

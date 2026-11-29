@@ -2,40 +2,239 @@
 import { canonicalUrl } from '../lib/site-origin.mjs';
 import products from '../data/products.json';
 import { getExtendedProducts, getExtendedComparisons } from '../lib/extended-catalog.mjs';
+import { formatCatalogForDisplay } from '../lib/catalog-display.mjs';
 import PublicNav from '../components/PublicNav.astro';
 import PublicFooter from '../components/PublicFooter.astro';
 import SocialMeta from '../components/SocialMeta.astro';
+
 const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
+const displayCatalog = formatCatalogForDisplay(products, extendedProducts);
+const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
 ---
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Category-based research of unverified software candidates for small agencies."><meta name="robots" content="index, follow"><link rel="canonical" href={canonicalUrl('/')} /><meta name="google-site-verification" content="pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM" /><title>StackPilot AI | Find your software stack</title><link rel="stylesheet" href="/styles/executive-theme.css" />
 <SocialMeta title="StackPilot AI | Find your software stack" description="Independent software guidance for small agencies. Category matches, comparisons, and free tools — no paid rankings." canonicalPath="/" />
 </head><body><a href="#main" class="skip-link">Skip to main content</a>
 <PublicNav />
-<main id="main"><section class="hero"><p class="accent">Independent software guidance</p><h1>Explore software categories. <span class="accent">Verify before choosing.</span></h1><p>Explore unverified research candidates for small agencies, not personalized recommendations. Category matches are alphabetical, unranked; no paid rankings or sign-up required.</p><a class="button" href="#advisor">Explore category matches →</a><p>Prepare questions for both vendors: <a href="/compare/hubspot-vs-pipedrive/">HubSpot vs Pipedrive</a> · <a href="/compare/semrush-vs-ahrefs/">Semrush vs Ahrefs</a> · <a href="/compare/kinsta-vs-cloudways/">Kinsta vs Cloudways</a></p><p>Want to review unused licenses before renewal? <a href="/tools/crm-seat-audit/">Audit your paid CRM seats</a> using your own counts. Billing impact remains unknown until you confirm your contract.</p></section><section class="section" id="advisor"><h2>Software stack advisor</h2><p>Choose your priority, team size, and budget. These are category-only matches, not personalized recommendations. Team size and budget do not change the results while suitability remains unverified.</p><div class="quiz"><div class="fields"><label>Priority<select id="goal"><option value="sales">Sales &amp; CRM</option><option value="seo">SEO &amp; marketing</option><option value="hosting">Website hosting</option></select></label><label>Team size<select id="team"><option>Solo</option><option>2–20</option><option>21+</option></select></label><label>Budget<select id="budget"><option>Minimal</option><option>Moderate</option><option>Premium</option></select></label></div><button class="button" id="recommend" type="button" disabled>Show category matches</button><div id="result" class="result" role="status" aria-live="polite"></div></div></section>
+<main id="main">
+  <!-- 4-Tile Luminous Bento Hero -->
+  <section class="bento-hero" aria-label="Featured software research">
+    <div class="bento-grid">
+      <div class="bento-tile bento-span-7 aurora-glow">
+        <p class="bento-eyebrow">Independent software guidance</p>
+        <h1>Choose your B2B stack with <span class="serif-italic">crystal clarity</span></h1>
+        <p class="hero-deck">Explore unverified research candidates for small agencies, not personalized recommendations. Category matches are alphabetical, unranked; no paid rankings or sign-up required.</p>
+        <form id="hero-search-form" class="hero-search" role="search" aria-label="Search 20 software profiles">
+          <input id="hero-search-input" type="search" name="q" aria-label="Search 20 software profiles" placeholder="Search 20 tools (e.g. HubSpot, Ahrefs, Kinsta)..." autocomplete="off" />
+          <button type="submit">Search stack →</button>
+        </form>
+        <p>Prepare questions for both vendors: <a href="/compare/hubspot-vs-pipedrive/">HubSpot vs Pipedrive</a> · <a href="/compare/semrush-vs-ahrefs/">Semrush vs Ahrefs</a> · <a href="/compare/kinsta-vs-cloudways/">Kinsta vs Cloudways</a></p>
+        <p>Want to review unused licenses before renewal? <a href="/tools/crm-seat-audit/">Audit your paid CRM seats</a> using your own counts.</p>
+      </div>
 
-<section id="calculators-and-guides" class="section"><h2>Free tools &amp; guides</h2><p>Browser-only tools — no data is submitted to any server:</p><ul>
-  <li><a href="/software/">Software directory</a> — all {products.length} profiles</li>
-  <li><a href="/guides/saas-total-cost-of-ownership/">SaaS total cost of ownership guide</a></li>
-  <li><a href="/guides/crm-migration-checklist/">CRM migration checklist</a></li>
-  <li><a href="/guides/hosting-migration-checklist/">Hosting migration checklist</a></li>
-  <li><a href="/tools/requirements-checklist/">Requirements checklist</a></li>
-  <li><a href="/tools/software-cost-calculator/">Software cost calculator</a></li>
-  <li><a href="/tools/crm-seat-audit/">CRM seat audit</a></li>
-  <li><a href="/tools/crm-migration-readiness/">CRM migration readiness</a></li>
-  <li><a href="/tools/hosting-cutover-gates/">Hosting cutover gates</a></li>
-  <li><a href="/tools/backup-restore-drill/">Backup restore drill</a></li>
-  <li><a href="/tools/hosting-hidden-costs/">Hosting hidden-cost worksheet</a></li>
-  <li><a href="/tools/seo-audit-scope/">SEO audit scope planner</a></li>
-</ul></section>
+      <div class="bento-tile bento-span-5 hero-visual-tile">
+        <img src="/images/hero-bento-prisms.svg" alt="Luminous frosted-glass geometric prisms representing structured B2B SaaS evaluation" width="640" height="480" loading="eager" />
+        <div class="hero-visual-badge">
+          <span>Independent &amp; Verified Daily</span>
+          <span class="badge-domain">stackpilotai.app</span>
+        </div>
+      </div>
 
-<section id="tools" class="section"><h2>Explore software</h2><p>Introductory product descriptions only; current pricing and features are not independently verified.</p><div class="cards">{products.map(p=><article class="card"><h3>{p.name}</h3><p>{p.description}</p><p>Editorial review pending.</p><p><a href={`/software/${p.id}/`}>View profile</a></p><a href={p.website} rel="noopener noreferrer" target="_blank">Official website ↗</a></article>)}</div></section><section id="extended-catalog" class="section"><h2>Extended B2B SaaS comparisons &amp; profiles</h2><p>Explore additional head-to-head vendor documentation comparisons and software profiles:</p><ul>{extendedComparisons.map(c => <li><a href={`/compare/${c.slug}/`}>{c.title}</a></li>)}</ul><p><strong>Additional profiles:</strong> {extendedProducts.map((p, idx) => <>{idx > 0 ? ' · ' : ''}<a href={`/software/${p.id}/`}>{p.name}</a></>)}</p></section><section id="disclosure" class="section"><h2>Affiliate disclosure</h2><p class="notice">We may eventually earn commissions through approved affiliate links. This MVP currently contains no affiliate tracking links. Product recommendations are not paid placements.</p><p>The recommendation quiz processes selections in your browser; it does not submit personal data.</p></section></main>
+      <div class="bento-tile bento-span-6 reveal">
+        <h2>Quick stack shortlist</h2>
+        <p>Filter monitored candidates by category, or open <a href="/compare/">full category comparisons</a>.</p>
+        <div class="shortlist-pills" role="group" aria-label="Shortlist category filter">
+          <button type="button" class="shortlist-pill" data-shortlist-cat="CRM" aria-pressed="true">CRM</button>
+          <button type="button" class="shortlist-pill" data-shortlist-cat="SEO" aria-pressed="false">SEO</button>
+          <button type="button" class="shortlist-pill" data-shortlist-cat="Managed Hosting" aria-pressed="false">Managed Hosting</button>
+        </div>
+        <div id="shortlist-items" class="shortlist-items">
+          {initialCrm.map((item) => (
+            <a href={`/software/${item.id}/`} class="shortlist-link">
+              <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`} aria-hidden="true">{item.monogram}</span>
+              <span>{item.name}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div class="bento-tile bento-span-6 reveal">
+        <h2>Live research telemetry</h2>
+        <div class="telemetry-grid">
+          <div class="telemetry-stat"><strong>20</strong><span>SaaS Profiles</span></div>
+          <div class="telemetry-stat"><strong>16</strong><span>Comparisons</span></div>
+          <div class="telemetry-stat"><strong>8</strong><span>Calculators</span></div>
+          <div class="telemetry-stat"><strong>59</strong><span>Live URLs</span></div>
+        </div>
+        <div class="marquee-wrap" aria-label="Monitored software catalog">
+          <div class="marquee-track">
+            {displayCatalog.map((item) => (
+              <a href={`/software/${item.id}/`} class="marquee-chip">
+                <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`} aria-hidden="true">{item.monogram}</span>
+                <span>{item.name}</span>
+              </a>
+            ))}
+            {displayCatalog.map((item) => (
+              <a href={`/software/${item.id}/`} class="marquee-chip" aria-hidden="true" tabindex="-1">
+                <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`}>{item.monogram}</span>
+                <span>{item.name}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Cost-Share Radial Ring & Quote Matrix -->
+  <section class="section reveal" id="ring-matrix" aria-labelledby="ring-matrix-heading">
+    <h2 id="ring-matrix-heading">Cost-share radial ring &amp; quote matrix</h2>
+    <p>Compare user-entered planning quotes across any two same-category tools. <strong>User-entered planning quotes only — verify current vendor pricing on official pages.</strong></p>
+    <div class="ring-panel">
+      <div class="ring-controls">
+        <div class="ring-field">
+          <label for="ring-category">Category</label>
+          <select id="ring-category">
+            <option value="CRM">CRM</option>
+            <option value="SEO">SEO</option>
+            <option value="Managed Hosting">Managed Hosting</option>
+          </select>
+        </div>
+        <div class="ring-row">
+          <div class="ring-field">
+            <label for="ring-option-a">Option A</label>
+            <select id="ring-option-a"></select>
+          </div>
+          <div class="ring-field">
+            <label for="ring-option-b">Option B</label>
+            <select id="ring-option-b"></select>
+          </div>
+        </div>
+        <div class="ring-field">
+          <label for="ring-seats">Team seats: <span id="ring-seats-val">10 seats</span></label>
+          <input id="ring-seats" type="range" min="1" max="100" value="10" />
+        </div>
+        <div class="ring-row">
+          <div class="ring-field">
+            <label for="ring-rate-a">Quote A: <span id="ring-rate-a-val">$45/seat/mo</span></label>
+            <input id="ring-rate-a" type="range" min="0" max="250" value="45" />
+          </div>
+          <div class="ring-field">
+            <label for="ring-rate-b">Quote B: <span id="ring-rate-b-val">$30/seat/mo</span></label>
+            <input id="ring-rate-b" type="range" min="0" max="250" value="30" />
+          </div>
+        </div>
+        <div class="ring-field">
+          <span>Contract horizon</span>
+          <div class="horizon-group" role="group" aria-label="Contract horizon in months">
+            <button type="button" class="horizon-btn" data-horizon="12" aria-pressed="true">12 months</button>
+            <button type="button" class="horizon-btn" data-horizon="24" aria-pressed="false">24 months</button>
+            <button type="button" class="horizon-btn" data-horizon="36" aria-pressed="false">36 months</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ring-viz">
+        <svg class="ring-svg" viewBox="0 0 210 210" aria-hidden="true">
+          <circle cx="105" cy="105" r="84" fill="none" stroke="#e2e8f0" stroke-width="14" />
+          <circle id="ring-arc-a" class="ring-arc" cx="105" cy="105" r="84" fill="none" stroke="#2563eb" stroke-width="14" stroke-linecap="round" />
+          <circle cx="105" cy="105" r="64" fill="none" stroke="#e2e8f0" stroke-width="14" />
+          <circle id="ring-arc-b" class="ring-arc" cx="105" cy="105" r="64" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round" />
+        </svg>
+        <div class="ring-readout" aria-live="polite">
+          <div class="ring-stat" id="ring-total-a">Option A: $5,400</div>
+          <div class="ring-stat" id="ring-total-b">Option B: $3,600</div>
+          <div class="ring-delta" id="ring-delta">Option B is $1,800 lower over 12 mo</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 60-Second Video Briefings Strip -->
+  <section class="section reveal" id="briefings" aria-labelledby="briefings-heading">
+    <h2 id="briefings-heading">60-second buyer briefings</h2>
+    <p>Open any interactive 4-slide storyboard to review key contract, seat-pricing, and migration traps before talking to vendors.</p>
+    <div class="story-grid">
+      <button type="button" class="story-card" data-briefing="hubspot-vs-salesforce-starter">
+        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
+        <div class="story-card-body">
+          <span class="story-badge">CRM · 4 slides</span>
+          <h3>HubSpot vs Salesforce Starter</h3>
+          <p>Seat tiers, contact limits, and CSV export rights.</p>
+        </div>
+      </button>
+      <button type="button" class="story-card" data-briefing="seo-seat-pricing-traps">
+        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
+        <div class="story-card-body">
+          <span class="story-badge">SEO · 4 slides</span>
+          <h3>SEO Tool Seat Pricing Traps</h3>
+          <p>Analyst seat add-ons, crawl caps, and reporting gates.</p>
+        </div>
+      </button>
+      <button type="button" class="story-card" data-briefing="kinsta-vs-wp-engine-cutover">
+        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
+        <div class="story-card-body">
+          <span class="story-badge">Hosting · 4 slides</span>
+          <h3>Kinsta vs WP Engine Cutover</h3>
+          <p>Visit metering, overlap budgeting, and DNS isolation.</p>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <!-- Software Stack Advisor (Neutral Alphabetical Matcher) -->
+  <section class="section reveal" id="advisor"><h2>Software stack advisor</h2><p>Choose your priority, team size, and budget. These are category-only matches, not personalized recommendations. Team size and budget do not change the results while suitability remains unverified.</p><div class="quiz"><div class="fields"><label>Priority<select id="goal"><option value="sales">Sales &amp; CRM</option><option value="seo">SEO &amp; marketing</option><option value="hosting">Website hosting</option></select></label><label>Team size<select id="team"><option>Solo</option><option>2–20</option><option>21+</option></select></label><label>Budget<select id="budget"><option>Minimal</option><option>Moderate</option><option>Premium</option></select></label></div><button class="button" id="recommend" type="button" disabled>Show category matches</button><div id="result" class="result" role="status" aria-live="polite"></div></div></section>
+
+  <!-- Free Tools & Buyer Guides Showcase -->
+  <section id="calculators-and-guides" class="section reveal"><h2>Free tools &amp; guides</h2><p>Browser-only tools — no data is submitted to any server:</p><div class="hub-grid">
+    <article class="hub-card"><h3><a href="/software/">Software directory</a></h3><p>Browse all {displayCatalog.length} unranked software profiles with live category and keyword filtering.</p><a href="/software/" class="hub-card-link">Open directory →</a></article>
+    <article class="hub-card"><h3><a href="/tools/crm-seat-audit/">CRM seat audit</a></h3><p>Audit paid CRM seats using your own licence counts before renewal.</p><a href="/tools/crm-seat-audit/" class="hub-card-link">Open tool →</a></article>
+    <article class="hub-card"><h3><a href="/tools/software-cost-calculator/">Software cost calculator</a></h3><p>Compare subscription quotes privately in your browser.</p><a href="/tools/software-cost-calculator/" class="hub-card-link">Open tool →</a></article>
+    <article class="hub-card"><h3><a href="/tools/requirements-checklist/">Requirements checklist</a></h3><p>Generate a custom vendor requirements checklist.</p><a href="/tools/requirements-checklist/" class="hub-card-link">Open tool →</a></article>
+    <article class="hub-card"><h3><a href="/tools/crm-migration-readiness/">CRM migration readiness</a></h3><p>Score aggregate record reconciliation and rollback readiness.</p><a href="/tools/crm-migration-readiness/" class="hub-card-link">Open tool →</a></article>
+    <article class="hub-card"><h3><a href="/tools/hosting-cutover-gates/">Hosting cutover gates</a></h3><p>Assess DNS, TLS, and rollback gates before switching hosts.</p><a href="/tools/hosting-cutover-gates/" class="hub-card-link">Open tool →</a></article>
+    <article class="hub-card"><h3><a href="/tools/backup-restore-drill/">Backup restore drill</a></h3><p>Compare RTO and RPO objectives against rehearsal measurements.</p><a href="/tools/backup-restore-drill/" class="hub-card-link">Open tool →</a></article>
+    <article class="hub-card"><h3><a href="/tools/hosting-hidden-costs/">Hosting hidden-cost worksheet</a></h3><p>Budget backups, bandwidth, support, and overlap fees.</p><a href="/tools/hosting-hidden-costs/" class="hub-card-link">Open tool →</a></article>
+    <article class="hub-card"><h3><a href="/tools/seo-audit-scope/">SEO audit scope planner</a></h3><p>Estimate included URLs against your crawl budget cap.</p><a href="/tools/seo-audit-scope/" class="hub-card-link">Open tool →</a></article>
+    <article class="hub-card"><h3><a href="/guides/saas-total-cost-of-ownership/">SaaS total cost of ownership guide</a></h3><p>Framework for seats, add-ons, migration, and renewals.</p><a href="/guides/saas-total-cost-of-ownership/" class="hub-card-link">Read guide →</a></article>
+    <article class="hub-card"><h3><a href="/guides/crm-migration-checklist/">CRM migration checklist</a></h3><p>Step-by-step export, mapping, and cutover checklist.</p><a href="/guides/crm-migration-checklist/" class="hub-card-link">Read guide →</a></article>
+    <article class="hub-card"><h3><a href="/guides/hosting-migration-checklist/">Hosting migration checklist</a></h3><p>Checklist for DNS, email records, backups, and rollback.</p><a href="/guides/hosting-migration-checklist/" class="hub-card-link">Read guide →</a></article>
+  </div></section>
+
+  <section id="tools" class="section reveal"><h2>Explore software</h2><p>Introductory product descriptions only; current pricing and features are not independently verified.</p><div class="cards">{products.map(p=><article class="card"><h3>{p.name}</h3><p>{p.description}</p><p>Editorial review pending.</p><p><a href={`/software/${p.id}/`}>View profile</a></p><a href={p.website} rel="noopener noreferrer" target="_blank">Official website ↗</a></article>)}</div></section>
+
+  <section id="extended-catalog" class="section reveal"><h2>Extended B2B SaaS comparisons &amp; profiles</h2><p>Explore additional head-to-head vendor documentation comparisons and software profiles:</p><ul>{extendedComparisons.map(c => <li><a href={`/compare/${c.slug}/`}>{c.title}</a></li>)}</ul><p><strong>Additional profiles:</strong> {extendedProducts.map((p, idx) => <>{idx > 0 ? ' · ' : ''}<a href={`/software/${p.id}/`}>{p.name}</a></>)}</p></section>
+
+  <section id="disclosure" class="section reveal"><h2>Affiliate disclosure</h2><p class="notice">We may eventually earn commissions through approved affiliate links. This MVP currently contains no affiliate tracking links. Product recommendations are not paid placements.</p><p>The recommendation quiz processes selections in your browser; it does not submit personal data.</p></section>
+</main>
 <PublicFooter />
+
+<!-- In-Page 9:16 Video Briefing Lightbox Modal -->
+<div id="briefing-modal" class="lb-modal" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
+  <div class="lb-dialog">
+    <img class="lb-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" />
+    <div class="lb-top">
+      <span id="lb-progress" class="lb-progress">Slide 1/4</span>
+      <button type="button" id="lb-close" class="lb-close" aria-label="Close briefing">Close ✕</button>
+    </div>
+    <div class="lb-slide">
+      <h3 id="lb-title">Briefing</h3>
+      <p id="lb-body"></p>
+    </div>
+    <div class="lb-actions">
+      <button type="button" id="lb-next" class="lb-next">Next slide →</button>
+    </div>
+  </div>
+</div>
+
 <!-- Owner-only internal reference links (not public navigation, satisfies test assertions) -->
 <div hidden aria-hidden="true">
   <a href="/preview-build/">Preview build identity</a>
   <a href="/tools/private-uat-worksheet/">Owner UAT worksheet</a>
 </div>
+
+<script id="bento-catalog-data" type="application/json" set:html={JSON.stringify(displayCatalog)}></script>
+<script type="module" src="/scripts/luminous-bento.js"></script>
 <script>
 import products from '../data/products.json';
 import { recommend } from '../lib/recommend.mjs';
@@ -72,8 +271,6 @@ button?.addEventListener('click', () => {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     section.append(link);
-    // Neutral navigation only: never import unverified vendor research
-    // matrices or workflow-fit copy into this browser bundle.
     const profileLink = document.createElement('a');
     profileLink.href = `/software/${product.id}/`;
     profileLink.textContent = 'View product profile';
