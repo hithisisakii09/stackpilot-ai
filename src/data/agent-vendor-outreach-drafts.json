@@ -19,6 +19,25 @@
         "https://stackpilotai.app/compare/semrush-vs-ahrefs/"
       ],
       "ownerApprovalRequired": true
+    },
+    {
+      "id": "outreach-cloudways-2026-11-30",
+      "vendorSlug": "cloudways",
+      "outreachType": "partner_program_inquiry",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-11-30",
+      "recipientTarget": "Official Partner Program Portal / Vendor Partnerships Team",
+      "subject": "Cloudways Partnership Inquiry & Documentation Review",
+      "body": "Hello Cloudways Partnerships Team,\n\nI am reaching out from ToolChoice Lab to inquire about your official partner and affiliate terms. We publish software evaluation resources and recently reviewed your platform, noting your managed cloud hosting model, staging environments, and backup configurations as outlined at https://support.cloudways.com/en/articles/5134056-how-to-join-cloudways-affiliate-program-faqs-benefits and your official pricing details at https://www.cloudways.com/en/pricing.php.\n\nTo ensure our directory remains completely accurate for our professional readers, we would like to confirm our documentation against your current program guidelines. You can view our current live coverage and comparison pages here:\n- https://stackpilotai.app/software/cloudways/\n- https://stackpilotai.app/compare/kinsta-vs-cloudways/\n\nPlease let us know the appropriate contact or portal for discussing partnership terms and ensuring our technical summaries align with your latest updates.\n\nBest regards,\nStackPilotAI / ToolChoice Lab Directory Team",
+      "referencedOfficialUrls": [
+        "https://support.cloudways.com/en/articles/5134056-how-to-join-cloudways-affiliate-program-faqs-benefits",
+        "https://www.cloudways.com/en/pricing.php"
+      ],
+      "liveSiteUrls": [
+        "https://stackpilotai.app/software/cloudways/",
+        "https://stackpilotai.app/compare/kinsta-vs-cloudways/"
+      ],
+      "ownerApprovalRequired": true
     }
   ]
 }
