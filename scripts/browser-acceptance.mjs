@@ -195,7 +195,7 @@ try {
   assert.ok(await downloadQuestions.isDisabled(), 'Invalid comparison must invalidate CSV');
   await page.locator('#compare-category').selectOption('SEO');
   assert.ok(await downloadQuestions.isDisabled(), 'Category change invalidates previous CSV');
-  assert.deepEqual((await page.locator('#compare-first option').allTextContents()), ['Ahrefs', 'Semrush']);
+  assert.deepEqual((await page.locator('#compare-first option').allTextContents()), ['Ahrefs', 'Mangools', 'Moz Pro', 'Screaming Frog SEO Spider', 'SE Ranking', 'Semrush']);
   await page.locator('#compare-form button').click();
   assert.match(await panel.innerText(), /Ahrefs vs Semrush/);
   assert.ok(await downloadQuestions.isEnabled());

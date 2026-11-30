@@ -3,6 +3,8 @@ import { canonicalUrl } from '../../lib/site-origin.mjs';
 import products from '../../data/products.json';
 import { comparisonCategories, categoryComparisonRows } from '../../lib/comparison.mjs';
 import { getExtendedProducts, getExtendedComparisons } from '../../lib/extended-catalog.mjs';
+import { COMPARISON_PAIRS } from '../../lib/comparison-pairs.mjs';
+import { formatCatalogForDisplay } from '../../lib/catalog-display.mjs';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
@@ -10,6 +12,44 @@ import SocialMeta from '../../components/SocialMeta.astro';
 const categories = comparisonCategories(products);
 const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
+
+// Build 20-tool catalog for the dynamic compare picker
+const displayCatalog = formatCatalogForDisplay(products, extendedProducts);
+const extProductMap = Object.fromEntries(extendedProducts.map((p) => [p.id, p]));
+
+const compareCatalogProducts = displayCatalog.map((item) => {
+  const extP = extProductMap[item.id];
+  const legP = products.find((p) => p.id === item.id);
+  return {
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    description: item.description,
+    officialUrl: extP?.officialUrls?.[0] ?? legP?.website ?? null,
+    docSummary: extP?.verifiedDocs?.[0]?.summary ?? null,
+    workflowTags: legP?.bestFor ?? [],
+  };
+});
+
+const legacyComparisonRoutes = COMPARISON_PAIRS.map((p) => ({
+  slug: p.slug,
+  firstId: p.firstId,
+  secondId: p.secondId,
+  title: p.title,
+  category: p.category,
+}));
+const extComparisonRoutes = extendedComparisons.map((c) => ({
+  slug: c.slug,
+  firstId: c.first?.id || '',
+  secondId: c.second?.id || '',
+  title: c.title,
+  category: c.category === 'sales' ? 'CRM' : c.category === 'seo' ? 'SEO' : 'Managed Hosting',
+}));
+const compareCatalogData = {
+  products: compareCatalogProducts,
+  comparisons: [...legacyComparisonRoutes, ...extComparisonRoutes],
+};
+
 // This page deliberately serializes only the already-reviewed candidate fields.
 const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({id,name,category,workflowTags:bestFor,suitabilityStatus:'CANDIDATE_UNVERIFIED'}))};
 ---
@@ -64,7 +104,7 @@ const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({
       <form id="compare-form" data-catalog={JSON.stringify(publicCatalog.products)}>
         <div class="compare-controls">
           <label for="compare-search">Search tools
-            <input id="compare-search" name="search" type="search" autocomplete="off" />
+            <input id="compare-search" name="search" type="search" autocomplete="off" placeholder="Filter tools in this category..." />
           </label>
           <label for="compare-category">Category
             <select id="compare-category" name="category">
@@ -119,6 +159,7 @@ const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({
     <p>Product pages include links to official documentation for independent follow-up. A deeper feature-by-feature comparison will require approved claim-level evidence.</p>
   </main>
   <PublicFooter />
+<div id="compare-catalog-data" hidden>{JSON.stringify(compareCatalogData)}</div>
 <script type="module" src="/scripts/compare-picker.js"></script>
 </body>
 </html>

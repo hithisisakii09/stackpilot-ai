@@ -59,6 +59,14 @@ const categories = ['CRM', 'SEO', 'Managed Hosting'];
             <span class="badge-pill">{p.category}</span>
             <p>{p.description}</p>
             <a href={`/software/${p.id}/`} class="hub-card-link">View profile →</a>
+            <button
+              type="button"
+              class="compare-toggle-btn"
+              data-compare-pick={p.id}
+              data-compare-cat={p.category}
+              data-compare-name={p.name}
+              aria-pressed="false"
+            >+ Compare</button>
           </article>
         ))}
       </div>
@@ -68,6 +76,12 @@ const categories = ['CRM', 'SEO', 'Managed Hosting'];
         <button id="software-reset" type="button" class="button">Reset filters</button>
       </div>
     </section>
+    <div id="compare-tray" class="compare-tray" hidden aria-live="polite" aria-label="Compare tray">
+      <span id="tray-names"></span>
+      <a id="tray-compare-link" class="button" href="/compare/" hidden>Compare selected →</a>
+      <span id="tray-note" aria-live="polite"></span>
+      <button id="tray-clear" type="button">Clear</button>
+    </div>
   </main>
   <PublicFooter />
   <script type="module" src="/scripts/luminous-bento.js"></script>
