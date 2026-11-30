@@ -27,7 +27,7 @@ const compareCatalogProducts = displayCatalog.map((item) => {
     description: item.description,
     officialUrl: extP?.officialUrls?.[0] ?? legP?.website ?? null,
     docSummary: extP?.verifiedDocs?.[0]?.summary ?? null,
-    workflowTags: [],
+    workflowTags: legP?.bestFor ?? [],
   };
 });
 

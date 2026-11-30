@@ -13,6 +13,13 @@ const download = byId('download-comparison-csv');
 const downloadStatus = byId('comparison-download-status');
 
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DEFAULT_PAIRS = {
+  CRM: ['hubspot', 'pipedrive'],
+  SEO: ['ahrefs', 'semrush'],
+  Hosting: ['cloudways', 'kinsta'],
+  'Managed Hosting': ['cloudways', 'kinsta']
+};
+const normCat = (c) => (c === 'Hosting' ? 'Managed Hosting' : c);
 let latestCsv = '';
 
 /* Load catalog from inline JSON script element first; fall back to form dataset (VM test compat). */
@@ -49,10 +56,11 @@ function clear() {
 
 function candidates() {
   const query = (search ? search.value : '').trim().toLowerCase();
+  const activeCat = normCat(category ? category.value : '');
   return catalog.filter((item) => {
     const tags = Array.isArray(item.workflowTags) ? item.workflowTags : [];
     return (
-      item.category === (category ? category.value : '') &&
+      normCat(item.category) === activeCat &&
       (!workflow || !workflow.value || tags.includes(workflow.value)) &&
       (!query ||
         item.name.toLowerCase().includes(query) ||
@@ -86,10 +94,11 @@ function syncUrl() {
 }
 
 function renderSelections(preserve = []) {
+  const activeCat = normCat(category ? category.value : '');
   const tags = [
     ...new Set(
       catalog
-        .filter((item) => item.category === (category ? category.value : ''))
+        .filter((item) => normCat(item.category) === activeCat)
         .flatMap((item) => (Array.isArray(item.workflowTags) ? item.workflowTags : []))
     )
   ].sort();
@@ -103,10 +112,16 @@ function renderSelections(preserve = []) {
     if (workflow.dataset) workflow.dataset.selected = workflow.value;
   }
   const pool = candidates();
+  const poolIds = new Set(pool.map((item) => item.id));
+  const defaults = DEFAULT_PAIRS[category ? category.value : ''] || DEFAULT_PAIRS[activeCat] || [];
+  const defaultFirst = defaults[0] && poolIds.has(defaults[0]) ? defaults[0] : (pool[0]?.id || '');
+  const defaultSecond = defaults[1] && poolIds.has(defaults[1]) ? defaults[1] : (pool.find((item) => item.id !== defaultFirst)?.id || '');
+  const fallbackDefaults = [defaultFirst, defaultSecond];
   for (const [select, index] of [[first, 0], [second, 1]]) {
     if (!select) continue;
     select.replaceChildren();
-    for (const item of pool) option(select, item, preserve[index] || pool[index]?.id || '');
+    const target = preserve[index] && poolIds.has(preserve[index]) ? preserve[index] : fallbackDefaults[index];
+    for (const item of pool) option(select, item, target);
   }
   if (third) {
     third.replaceChildren();
@@ -116,14 +131,19 @@ function renderSelections(preserve = []) {
     third.append(none);
     for (const item of pool) option(third, item, preserve[2] || '');
   }
+  if (first && second && first.value && first.value === second.value) dedupeSelections(first);
   clear();
 }
 
 function safeState() {
   const params = new URLSearchParams(location.search);
   const requestedCategory = params.get('category');
-  if (requestedCategory && category && [...category.options].some((o) => o.value === requestedCategory)) {
-    category.value = requestedCategory;
+  if (requestedCategory && category) {
+    const opts = [...category.options];
+    const direct = opts.find((o) => o.value === requestedCategory);
+    const mapped = !direct && requestedCategory === 'Managed Hosting' ? opts.find((o) => o.value === 'Hosting') : null;
+    if (direct) category.value = direct.value;
+    else if (mapped) category.value = mapped.value;
   }
   const ids = (params.get('tools') || '').split(',').filter((id) => safeId.test(id)).slice(0, 3);
   renderSelections(ids);
@@ -320,7 +340,6 @@ if (search) search.addEventListener('input', () => renderSelections([
 ]));
 for (const select of [first, second, third].filter(Boolean)) {
   select.addEventListener('change', () => {
-    dedupeSelections(select);
     clear();
     syncUrl();
   });

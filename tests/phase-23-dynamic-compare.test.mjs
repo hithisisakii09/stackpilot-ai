@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import vm from 'node:vm';
 
 const ROOT = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
 const compareAstro = readFileSync(join(ROOT, 'src/pages/compare/index.astro'), 'utf8');
@@ -81,4 +82,81 @@ test('built dist/compare/index.html embeds all 20 tools (8 CRM, 6 SEO, 6 Managed
   }
   assert.deepEqual(counts, { CRM: 8, SEO: 6, 'Managed Hosting': 6 });
   assert.equal(payload.comparisons.length, 16, 'Expected 16 comparison routes in compare-catalog-data');
+});
+
+test('compare-picker.js defaults CRM to HubSpot vs Pipedrive while keeping all 8 CRM options alphabetically sorted', () => {
+  const makeEl = (tag, initial = {}) => {
+    const children = [];
+    const listeners = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      value: initial.value ?? '',
+      disabled: Boolean(initial.disabled),
+      dataset: { ...(initial.dataset ?? {}) },
+      selected: false,
+      textContent: '',
+      children,
+      options: children,
+      append(...nodes) {
+        for (const n of nodes) {
+          children.push(n);
+          if (tag === 'select' && (n.selected || children.length === 1)) {
+            el.value = n.value;
+          }
+        }
+      },
+      replaceChildren(...nodes) {
+        children.length = 0;
+        el.value = '';
+        el.append(...nodes);
+      },
+      addEventListener(type, fn) { listeners.set(type, fn); },
+      setAttribute() {}
+    };
+    return el;
+  };
+  const payload = JSON.stringify({
+    products: [
+      { id: 'activecampaign', name: 'ActiveCampaign', category: 'CRM', workflowTags: [] },
+      { id: 'close', name: 'Close', category: 'CRM', workflowTags: [] },
+      { id: 'freshsales', name: 'Freshsales', category: 'CRM', workflowTags: [] },
+      { id: 'hubspot', name: 'HubSpot', category: 'CRM', workflowTags: ['sales'] },
+      { id: 'monday-crm', name: 'monday CRM', category: 'CRM', workflowTags: [] },
+      { id: 'pipedrive', name: 'Pipedrive', category: 'CRM', workflowTags: ['sales'] },
+      { id: 'salesforce-starter', name: 'Salesforce Starter', category: 'CRM', workflowTags: [] },
+      { id: 'zoho-crm', name: 'Zoho CRM', category: 'CRM', workflowTags: [] },
+      { id: 'cloudways', name: 'Cloudways', category: 'Managed Hosting', workflowTags: [] },
+      { id: 'kinsta', name: 'Kinsta', category: 'Managed Hosting', workflowTags: [] }
+    ],
+    comparisons: []
+  });
+  const elements = new Map([
+    ['#compare-catalog-data', Object.assign(makeEl('div'), { textContent: payload })],
+    ['#compare-form', makeEl('form')],
+    ['#compare-search', makeEl('input', { value: '' })],
+    ['#compare-category', makeEl('select', { value: 'CRM' })],
+    ['#compare-workflow', makeEl('select', { value: '' })],
+    ['#compare-first', makeEl('select')],
+    ['#compare-second', makeEl('select')],
+    ['#compare-third', makeEl('select')],
+    ['#comparison-result', makeEl('div')],
+    ['#comparison-error', makeEl('p')],
+    ['#download-comparison-csv', makeEl('button', { disabled: true })],
+    ['#comparison-download-status', makeEl('p')]
+  ]);
+  elements.get('#compare-category').append(Object.assign(makeEl('option', { value: 'CRM' }), { selected: true }));
+  elements.get('#compare-category').append(makeEl('option', { value: 'Hosting' }));
+  vm.runInNewContext(compareJs, {
+    URLSearchParams,
+    location: { pathname: '/compare/', search: '' },
+    history: { replaceState() {} },
+    document: {
+      querySelector(sel) { return elements.get(sel) ?? null; },
+      createElement(tag) { return makeEl(tag); }
+    }
+  });
+  assert.equal(elements.get('#compare-first').children.length, 8);
+  assert.equal(elements.get('#compare-first').children[0].value, 'activecampaign');
+  assert.equal(elements.get('#compare-first').value, 'hubspot');
+  assert.equal(elements.get('#compare-second').value, 'pipedrive');
 });
