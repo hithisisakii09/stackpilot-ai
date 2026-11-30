@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    { "vendorSlug": "ahrefs", "status": "portal_only", "touchCount": 0, "lastSentAt": null },
+    { "vendorSlug": "cloudways", "status": "not_contacted", "touchCount": 0, "lastSentAt": null },
+    { "vendorSlug": "hubspot", "status": "not_contacted", "touchCount": 0, "lastSentAt": null },
+    { "vendorSlug": "kinsta", "status": "not_contacted", "touchCount": 0, "lastSentAt": null },
+    { "vendorSlug": "pipedrive", "status": "not_contacted", "touchCount": 0, "lastSentAt": null },
+    { "vendorSlug": "semrush", "status": "not_contacted", "touchCount": 0, "lastSentAt": null }
+  ]
+}

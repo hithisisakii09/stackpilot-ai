@@ -77,10 +77,12 @@ jobs:
           EXISTING=$(gh pr list --head "$BRANCH" --base main --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING" ]; then
             gh pr edit "$EXISTING" --body-file /tmp/ceo-briefing-report.md
+            PR_URL=$(gh pr view "$EXISTING" --json url --jq '.url')
           else
-            gh pr create \
+            PR_URL=$(gh pr create \
               --base main \
               --head "$BRANCH" \
               --title "Agent 5: Weekly CEO Briefing [${DATE}]" \
-              --body-file /tmp/ceo-briefing-report.md
+              --body-file /tmp/ceo-briefing-report.md)
           fi
+          gh pr merge --auto --squash --delete-branch "$PR_URL" || echo "Auto-merge not enabled on repo settings yet; PR ready for manual merge."

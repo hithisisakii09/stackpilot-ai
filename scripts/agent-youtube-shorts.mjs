@@ -38,8 +38,6 @@ const reportOutPath = reportOutIdx !== -1 && args[reportOutIdx + 1] ? args[repor
 const allowLiveYouTube = process.env.STACKPILOT_ALLOW_LIVE_YOUTUBE === 'true';
 const allowLiveAi = process.env.STACKPILOT_ALLOW_LIVE_AI === 'true';
 
-const rawPrivacy = process.env.YOUTUBE_PRIVACY_STATUS || 'private';
-const privacyStatus = ['private', 'unlisted', 'public'].includes(rawPrivacy) ? rawPrivacy : 'private';
 
 // ── Load data ──────────────────────────────────────────────────────────────
 
@@ -55,11 +53,20 @@ const {
   renderSlideHtml,
   exchangeYouTubeRefreshToken,
   uploadYouTubeShort,
+  resolveYouTubePrivacyStatus,
   runYouTubeShortsAgent,
   formatShortsReportMarkdown,
   generateTranceWavBuffer,
   buildFfmpegShortsArgs,
 } = await import('../src/platform/agents/youtube-shorts.mjs');
+
+let privacyStatus;
+try {
+  privacyStatus = resolveYouTubePrivacyStatus();
+} catch {
+  process.stderr.write('[agent-youtube-shorts] Invalid STACKPILOT_YOUTUBE_PRIVACY_STATUS; expected private, unlisted, or public.\n');
+  process.exit(1);
+}
 
 const { routeAiRequest, redactSecrets } = await import('../src/platform/ai/router.mjs');
 const {

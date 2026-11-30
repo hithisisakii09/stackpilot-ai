@@ -14,7 +14,16 @@ import { redactSecrets } from '../ai/router.mjs';
 
 const ALLOWED_OAUTH_URL = 'https://oauth2.googleapis.com/token';
 const ALLOWED_UPLOAD_INIT_URL = 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status';
-const ALLOWED_PRIVACY_STATUSES = new Set(['private', 'unlisted', 'public']);
+const ALLOWED_PRIVACY_STATUSES = Object.freeze(['private', 'unlisted', 'public']);
+const ALLOWED_PRIVACY_STATUS_SET = new Set(ALLOWED_PRIVACY_STATUSES);
+
+export function resolveYouTubePrivacyStatus(value = process.env.STACKPILOT_YOUTUBE_PRIVACY_STATUS) {
+  if (value === undefined) return 'private';
+  if (typeof value !== 'string' || !ALLOWED_PRIVACY_STATUS_SET.has(value)) {
+    throw new TypeError('Invalid YouTube privacyStatus');
+  }
+  return value;
+}
 const TRACKING_PARAMS = new Set(['ref', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'aff', 'affiliate', 'partner', 'click_id']);
 const FABRICATED_CLAIM_RE = /\b(guaranteed\s+roi|100%\s+free\s+forever|#1\s+best|million\s+users|verified\s+traffic|monthly\s+visitors)\b/i;
 
@@ -520,7 +529,7 @@ export async function uploadYouTubeShort({
   accessToken,
   videoBuffer,
   metadata,
-  privacyStatus = 'private',
+  privacyStatus,
   fetchImpl = globalThis.fetch,
   timeoutMs = 60000,
 }) {
@@ -528,7 +537,8 @@ export async function uploadYouTubeShort({
   if (!videoBuffer || !Number.isFinite(videoBuffer.byteLength) || videoBuffer.byteLength <= 0) {
     throw new Error('videoBuffer must be a non-empty Buffer or Uint8Array');
   }
-  if (!ALLOWED_PRIVACY_STATUSES.has(privacyStatus)) {
+  privacyStatus = resolveYouTubePrivacyStatus(privacyStatus);
+  if (!ALLOWED_PRIVACY_STATUS_SET.has(privacyStatus)) {
     throw new Error(`Invalid privacyStatus: ${privacyStatus}`);
   }
   if (typeof fetchImpl !== 'function') throw new Error('fetchImpl must be a function');
@@ -660,7 +670,7 @@ export function validateShortsUploads(data, allowedCanonicalUrls = null) {
     if (item.shortsUrl !== `https://youtube.com/shorts/${item.videoId}`) {
       violations.push(`${prefix}: shortsUrl mismatch`);
     }
-    if (!ALLOWED_PRIVACY_STATUSES.has(item.privacyStatus)) {
+    if (!ALLOWED_PRIVACY_STATUS_SET.has(item.privacyStatus)) {
       violations.push(`${prefix}: invalid privacyStatus`);
     }
     if (typeof item.uploadedAt !== 'string' || isNaN(Date.parse(item.uploadedAt))) {
