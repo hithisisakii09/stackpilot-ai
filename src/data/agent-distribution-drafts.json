@@ -27,6 +27,34 @@
         "https://knowledge.hubspot.com/import-and-export/export-records",
         "https://support.pipedrive.com/en/article/how-can-i-free-up-space"
       ]
+    },
+    {
+      "id": "dist-16af5073381e",
+      "targetSlug": "seo-tool-team-seat-pricing-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/seo-tool-team-seat-pricing-guide/",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-11-30T16:40:09.750Z",
+      "ownerApprovalRequired": true,
+      "channels": {
+        "linkedin": "Choosing between Semrush and Ahrefs involves understanding how team seats and user management impact your budget. Our latest guide breaks down the hidden costs of additional users, workspace sharing, and credit-based plans so you can scale your marketing team efficiently. Read the full comparison on StackPilot AI: https://stackpilotai.app/guides/seo-tool-team-seat-pricing-guide/.",
+        "xThread": [
+          "Evaluating SEO software for your growing team? Semrush and Ahrefs handle user seats, permissions, and billing quite differently. Let's break down what you need to know before upgrading.",
+          "Semrush structures user management around specific plan tiers and add-on user fees (details: https://www.semrush.com/kb/1409-user-management), while Ahrefs utilizes shared workspaces and credit limits (details: https://help.ahrefs.com/en/articles/3945807-about-shared-workspaces).",
+          "To help teams choose the right subscription tier without overpaying for unused seats, we analyzed the pricing structures, user limits, and feature access of both platforms. Read our complete guide here: https://stackpilotai.app/guides/seo-tool-team-seat-pricing-guide/"
+        ],
+        "reddit": {
+          "title": "SEO Tool Team Seat Pricing Guide: Semrush vs Ahrefs",
+          "body": "When scaling an SEO team, user seat pricing and workspace permissions can significantly affect your software budget. Semrush and Ahrefs use different models for managing users, additional seats, and resource limits.\n\nWe put together a factual breakdown comparing how both platforms handle team access. You can review the full guide here: https://stackpilotai.app/guides/seo-tool-team-seat-pricing-guide/\n\nOfficial vendor documentation for reference:\n- Semrush Pricing: https://www.semrush.com/pricing/seo-ai-search/\n- Semrush User Management: https://www.semrush.com/kb/1409-user-management\n- Ahrefs Shared Workspaces: https://help.ahrefs.com/en/articles/3945807-about-shared-workspaces\n- Ahrefs Credits vs Unlimited: https://help.ahrefs.com/en/articles/9734884-what-is-the-difference-between-credit-based-plans-and-unlimited-credit-plans"
+        },
+        "newsletterBlurb": "Navigating team seat pricing for major SEO platforms can be complex. Our new guide compares how Semrush and Ahrefs handle user management, shared workspaces, and extra seat costs to help you optimize your software stack. Read the full analysis at https://stackpilotai.app/guides/seo-tool-team-seat-pricing-guide/."
+      },
+      "referencedOfficialUrls": [
+        "https://www.semrush.com/pricing/seo-ai-search/",
+        "https://www.semrush.com/kb/1409-user-management",
+        "https://help.ahrefs.com/en/articles/9734884-what-is-the-difference-between-credit-based-plans-and-unlimited-credit-plans",
+        "https://help.ahrefs.com/en/articles/3945807-about-shared-workspaces"
+      ]
     }
   ]
 }
