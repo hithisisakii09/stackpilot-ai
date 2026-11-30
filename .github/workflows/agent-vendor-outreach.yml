@@ -38,11 +38,13 @@ jobs:
       - name: Run Agent 4 vendor outreach drafter
         env:
           STACKPILOT_ALLOW_LIVE_OUTREACH: 'true'
+          STACKPILOT_ALLOW_LIVE_OUTREACH_SEND: ${{ vars.STACKPILOT_ALLOW_LIVE_OUTREACH_SEND || 'false' }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           STACKPILOT_ALLOW_LIVE_AI: 'true'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OUTREACH_VENDOR: ${{ github.event.inputs.vendor }}
-        run: node scripts/agent-vendor-outreach.mjs --live --write --report-out /tmp/vendor-outreach-report.md
+        run: node scripts/agent-vendor-outreach.mjs --live --write --send-live --report-out /tmp/vendor-outreach-report.md
 
       - name: Append report to GitHub Step Summary
         if: always()
@@ -54,7 +56,7 @@ jobs:
       - name: Check for generated outreach draft changes
         id: diff
         run: |
-          if git diff --quiet src/data/agent-vendor-outreach-drafts.json; then
+          if git diff --quiet src/data/agent-vendor-outreach-drafts.json src/data/agent-vendor-outreach-state.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No new outreach draft changes detected"
           else
@@ -79,12 +81,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add src/data/agent-vendor-outreach-drafts.json
+          git add src/data/agent-vendor-outreach-drafts.json src/data/agent-vendor-outreach-state.json
           git commit -m "feat(agent-4): draft vendor partnership outreach (${DATE})"
           git push -u origin "${BRANCH}"
           EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
           if [ -n "$EXISTING_PR" ]; then
             gh pr edit "$EXISTING_PR" --body-file /tmp/vendor-outreach-report.md
+            PR_URL=$(gh pr view "$EXISTING_PR" --json url --jq '.url')
           else
-            gh pr create --base main --head "$BRANCH" --title "feat(agent-4): vendor partnership outreach draft (${DATE})" --body-file /tmp/vendor-outreach-report.md
+            PR_URL=$(gh pr create --base main --head "$BRANCH" --title "feat(agent-4): vendor partnership outreach draft (${DATE})" --body-file /tmp/vendor-outreach-report.md)
           fi
+          gh pr merge --auto --squash --delete-branch "$PR_URL" || echo "Auto-merge not enabled on repo settings yet; PR ready for manual merge."

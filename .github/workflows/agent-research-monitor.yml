@@ -78,6 +78,8 @@ jobs:
           EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
           if [ -n "$EXISTING_PR" ]; then
             gh pr edit "$EXISTING_PR" --body-file /tmp/vendor-monitor-report.md
+            PR_URL=$(gh pr view "$EXISTING_PR" --json url --jq '.url')
           else
-            gh pr create --base main --head "$BRANCH" --title "chore(agent-1): vendor documentation & pricing monitor (${DATE})" --body-file /tmp/vendor-monitor-report.md
+            PR_URL=$(gh pr create --base main --head "$BRANCH" --title "chore(agent-1): vendor documentation & pricing monitor (${DATE})" --body-file /tmp/vendor-monitor-report.md)
           fi
+          gh pr merge --auto --squash --delete-branch "$PR_URL" || echo "Auto-merge not enabled on repo settings yet; PR ready for manual merge."

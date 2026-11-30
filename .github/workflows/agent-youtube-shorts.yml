@@ -9,6 +9,12 @@ on:
         description: 'Optional: target slug to render and upload (guide or comparison slug)'
         required: false
         default: ''
+      privacy_status:
+        description: 'YouTube visibility for this upload'
+        type: choice
+        options: ['public', 'private', 'unlisted']
+        required: false
+        default: public
 
 permissions:
   contents: write
@@ -25,6 +31,7 @@ jobs:
     env:
       STACKPILOT_ALLOW_LIVE_YOUTUBE: 'true'
       STACKPILOT_ALLOW_LIVE_AI: 'true'
+      STACKPILOT_YOUTUBE_PRIVACY_STATUS: ${{ inputs.privacy_status || 'public' }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -64,12 +71,14 @@ jobs:
 
       - name: Run YouTube Shorts Publisher
         id: agent
+        env:
+          INPUT_SLUG: ${{ inputs.slug || '' }}
         run: |
-          SLUG_ARG=""
-          if [ -n "${{ github.event.inputs.slug }}" ]; then
-            SLUG_ARG="--slug ${{ github.event.inputs.slug }}"
+          if [ -n "$INPUT_SLUG" ]; then
+            node scripts/agent-youtube-shorts.mjs --live --write --report-out /tmp/youtube-shorts-report.md --slug "$INPUT_SLUG"
+          else
+            node scripts/agent-youtube-shorts.mjs --live --write --report-out /tmp/youtube-shorts-report.md
           fi
-          node scripts/agent-youtube-shorts.mjs --live --write --report-out /tmp/youtube-shorts-report.md $SLUG_ARG
           cat /tmp/youtube-shorts-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check for changes to agent-youtube-shorts.json
@@ -100,10 +109,11 @@ jobs:
           git add src/data/agent-youtube-shorts.json
           git commit -m "feat(agent-3b): publish YouTube Short [${DATE}] [skip ci]"
           git push -u origin "${BRANCH}"
-          gh pr create \
+          PR_URL=$(gh pr create \
             --base main \
             --head "$BRANCH" \
             --title "Agent 3B: YouTube Short published [${DATE}]" \
-            --body-file /tmp/youtube-shorts-report.md
+            --body-file /tmp/youtube-shorts-report.md)
+          gh pr merge --auto --squash --delete-branch "$PR_URL" || echo "Auto-merge not enabled on repo settings yet; PR ready for manual merge."
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
