@@ -686,6 +686,28 @@ export function validateShortsUploads(data, allowedCanonicalUrls = null) {
 
 // ── 8. runYouTubeShortsAgent ────────────────────────────────────────────────
 
+function appendCanonicalUrlToDescription(storyboard, canonicalUrl) {
+  if (!isPlainObject(storyboard) || typeof storyboard.description !== 'string' ||
+      typeof canonicalUrl !== 'string' || !canonicalUrl || hasHtml(canonicalUrl)) {
+    return storyboard;
+  }
+  if (storyboard.description.includes(canonicalUrl)) return storyboard;
+
+  let canonical;
+  try {
+    canonical = new URL(canonicalUrl);
+  } catch {
+    return storyboard;
+  }
+  if (canonical.protocol !== 'https:' || canonical.username || canonical.password) return storyboard;
+
+  const suffix = `\n\nRead the full breakdown: ${canonicalUrl}`;
+  const maxPrefixLength = 2500 - suffix.length;
+  if (maxPrefixLength < 0) return storyboard;
+  const description = trimToWordBoundary(storyboard.description, maxPrefixLength).trimEnd() + suffix;
+  return { ...storyboard, description };
+}
+
 export async function runYouTubeShortsAgent({
   guides,
   verifiedVendorFacts,
@@ -762,6 +784,8 @@ export async function runYouTubeShortsAgent({
       error: `JSON parse error: ${err.message}`,
     };
   }
+
+  parsed = appendCanonicalUrlToDescription(parsed, target.canonicalUrl);
 
   const validation = validateShortsStoryboard(parsed, target.canonicalUrl);
   if (!validation.ok) {

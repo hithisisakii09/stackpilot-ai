@@ -35,6 +35,8 @@ test('six agent workflows arm auto-merge and push only unique run branches', () 
     assert.match(source, /node-version:\s*['"]22\.23\.4['"]/);
     assert.match(source, /GH_TOKEN:\s*\$\{\{\s*secrets\.GH_AGENT_PAT\s*\|\|\s*github\.token\s*\}\}/,
       workflow + ' must use the optional agent PAT for PR API calls so CI can run on bot-opened PRs');
+    assert.match(source, /uses:\s*actions\/checkout@[^\r\n]+[\s\S]{0,180}?token:\s*\$\{\{\s*secrets\.GH_AGENT_PAT\s*\|\|\s*github\.token\s*\}\}/,
+      workflow + ' must use the agent PAT for checkout and authenticated pushes');
   }
 });
 
