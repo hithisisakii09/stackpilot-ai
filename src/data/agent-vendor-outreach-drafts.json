@@ -59,6 +59,26 @@
         "https://stackpilotai.app/compare/hubspot-vs-pipedrive/"
       ],
       "ownerApprovalRequired": true
+    },
+    {
+      "id": "outreach-kinsta-2026-12-05",
+      "vendorSlug": "kinsta",
+      "outreachType": "partner_program_inquiry",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-05",
+      "recipientTarget": "Official Partner Program Portal / Vendor Partnerships Team",
+      "subject": "StackPilot AI Directory Listing & Partner Program Inquiry for Kinsta",
+      "body": "Hello Kinsta Partnerships Team,\n\nI am reaching out from StackPilot AI regarding our live software directory and comparison resources. We recently published our vendor profile and competitive evaluation pages:\n- https://stackpilotai.app/software/kinsta/\n- https://stackpilotai.app/compare/kinsta-vs-cloudways/\n\nTo ensure our technical details remain fully accurate for professionals evaluating managed hosting platforms, we have documented your managed WordPress hosting model (billed via monthly visits or server bandwidth, such as the standard Single plan at $35/mo and WP 2 at $70/mo) alongside your standard stack features like staging environments, Cloudflare Enterprise DDoS protection, automated backups, and free migrations as outlined in your official documentation (https://kinsta.com/docs/billing/wordpress-hosting-plans/ and https://kinsta.com/wordpress-hosting/).\n\nAdditionally, we would like to confirm the official terms and onboarding steps for your publisher network via https://kinsta.com/affiliates/. Could you please point us to the right contact or portal to verify our integration details?\n\nThank you for your time and assistance.",
+      "referencedOfficialUrls": [
+        "https://kinsta.com/affiliates/",
+        "https://kinsta.com/docs/billing/wordpress-hosting-plans/",
+        "https://kinsta.com/wordpress-hosting/"
+      ],
+      "liveSiteUrls": [
+        "https://stackpilotai.app/software/kinsta/",
+        "https://stackpilotai.app/compare/kinsta-vs-cloudways/"
+      ],
+      "ownerApprovalRequired": true
     }
   ]
 }
