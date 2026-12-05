@@ -54,7 +54,14 @@ test('pull-request validation and Chromium acceptance stay enabled for main PRs'
 test('YouTube privacy defaults to private, accepts the allowlist, and rejects unknown values', () => {
   assert.equal(typeof youtube.resolveYouTubePrivacyStatus, 'function', 'privacy resolver must exist');
   const { resolveYouTubePrivacyStatus } = youtube;
-  assert.equal(resolveYouTubePrivacyStatus(), 'private');
+  const previousPrivacyStatus = process.env.STACKPILOT_YOUTUBE_PRIVACY_STATUS;
+  try {
+    delete process.env.STACKPILOT_YOUTUBE_PRIVACY_STATUS;
+    assert.equal(resolveYouTubePrivacyStatus(), 'private');
+  } finally {
+    if (previousPrivacyStatus === undefined) delete process.env.STACKPILOT_YOUTUBE_PRIVACY_STATUS;
+    else process.env.STACKPILOT_YOUTUBE_PRIVACY_STATUS = previousPrivacyStatus;
+  }
   for (const value of ['private', 'unlisted', 'public']) {
     assert.equal(resolveYouTubePrivacyStatus(value), value);
   }
@@ -62,6 +69,14 @@ test('YouTube privacy defaults to private, accepts the allowlist, and rejects un
     assert.throws(() => resolveYouTubePrivacyStatus(value), /privacyStatus/i);
   }
   const workflow = read('.github/workflows/agent-youtube-shorts.yml');
+  const jobEnv = workflow.match(/    env:\s*\r?\n([\s\S]*?)(?=\r?\n    steps:)/)?.[1] || '';
+  assert.doesNotMatch(jobEnv, /STACKPILOT_YOUTUBE_PRIVACY_STATUS:/,
+    'YouTube privacy status must not be inherited by verification steps');
+  assert.equal((workflow.match(/STACKPILOT_YOUTUBE_PRIVACY_STATUS:/g) || []).length, 1,
+    'YouTube privacy status must be configured exactly once');
+  const publisherStep = workflow.match(/      - name: Run YouTube Shorts Publisher([\s\S]*?)(?=\r?\n      - (?:name|uses):|$)/)?.[1] || '';
+  assert.match(publisherStep, /^          STACKPILOT_YOUTUBE_PRIVACY_STATUS:/m,
+    'YouTube privacy status must be scoped to the publisher step');
   assert.match(workflow, /privacy_status:[\s\S]*type:\s*choice/);
   assert.match(workflow, /options:\s*\['public',\s*'private',\s*'unlisted'\]/);
   assert.match(workflow, /default:\s*public/);
