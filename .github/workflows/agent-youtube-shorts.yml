@@ -31,7 +31,6 @@ jobs:
     env:
       STACKPILOT_ALLOW_LIVE_YOUTUBE: 'true'
       STACKPILOT_ALLOW_LIVE_AI: 'true'
-      STACKPILOT_YOUTUBE_PRIVACY_STATUS: ${{ inputs.privacy_status || 'public' }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -73,6 +72,7 @@ jobs:
         id: agent
         env:
           INPUT_SLUG: ${{ inputs.slug || '' }}
+          STACKPILOT_YOUTUBE_PRIVACY_STATUS: ${{ inputs.privacy_status || 'public' }}
         run: |
           if [ -n "$INPUT_SLUG" ]; then
             node scripts/agent-youtube-shorts.mjs --live --write --report-out /tmp/youtube-shorts-report.md --slug "$INPUT_SLUG"
