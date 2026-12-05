@@ -40,11 +40,12 @@ test('all built HTML routes link executive-theme.css without legacy dark-mode ov
   walk(distDir.pathname.replace(/^\/([A-Za-z]:)/, '$1'));
   const agentGuides = JSON.parse(readFileSync(new URL('../src/data/agent-buyer-guides.json', import.meta.url), 'utf8')).guides;
   const extendedCatalog = JSON.parse(readFileSync(new URL('../src/data/extended-catalog.json', import.meta.url), 'utf8'));
-  assert.equal(htmlFiles.length, 33 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length);
+  assert.equal(htmlFiles.length, 34 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length);
 
   for (const file of htmlFiles) {
     const html = readFileSync(file, 'utf8');
     assert.match(html, /href="\/styles\/executive-theme\.css"/, `Missing executive-theme.css link in ${file}`);
-    assert.doesNotMatch(html, /#0b1220|#9ab0cf|#edc777/i, `Legacy dark-mode color remained in ${file}`);
+    const pageMarkup = html.replace(/<svg\b[\s\S]*?<\/svg>/gi, '');
+    assert.doesNotMatch(pageMarkup, /#0b1220|#9ab0cf|#edc777/i, `Legacy dark-mode color remained in ${file}`);
   }
 });

@@ -101,6 +101,13 @@ test('auditStaticRoutes recognizes 404.html as an expected noindex error route',
   assert.ok(auditStaticRoutes([{ path: '404.html', html: indexed404 }]).violations.length > 0);
 });
 
+test('Wrangler serves Astro static assets 404 page for missing paths', () => {
+  const config = JSON.parse(read('wrangler.jsonc'));
+  assert.equal(config.assets.directory, './dist');
+  assert.equal(config.assets.not_found_handling, '404-page');
+  assert.ok(existsSync(join(root, 'src/pages/404.astro')));
+});
+
 test('Built dist/ outputs (when dist exists) include 404.html and compare widget across all 16 comparison pages', () => {
   const distDir = join(root, 'dist');
   if (!existsSync(distDir)) return;
