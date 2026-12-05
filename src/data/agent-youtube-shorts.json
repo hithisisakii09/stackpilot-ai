@@ -38,6 +38,25 @@
       "privacyStatus": "private",
       "uploadedAt": "2026-11-28T16:45:43.755Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-f2cfc9e6be84",
+      "targetSlug": "managed-wordpress-hosting-billing-models-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/managed-wordpress-hosting-billing-models-guide/",
+      "title": "Kinsta vs Cloudways Billing Guide #Shorts",
+      "hashtags": [
+        "#WordPress",
+        "#WebHosting",
+        "#Cloudways",
+        "#Kinsta",
+        "#Shorts"
+      ],
+      "videoId": "FTouWFJw-Is",
+      "shortsUrl": "https://youtube.com/shorts/FTouWFJw-Is",
+      "privacyStatus": "public",
+      "uploadedAt": "2026-12-05T17:22:05.551Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
