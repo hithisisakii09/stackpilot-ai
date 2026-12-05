@@ -116,4 +116,4 @@ jobs:
             --body-file /tmp/youtube-shorts-report.md)
           gh pr merge --auto --squash --delete-branch "$PR_URL" || echo "Auto-merge not enabled on repo settings yet; PR ready for manual merge."
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_AGENT_PAT || github.token }}

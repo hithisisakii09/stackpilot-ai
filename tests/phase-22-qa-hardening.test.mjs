@@ -69,11 +69,15 @@ test('public/scripts/luminous-bento.js has zero innerHTML, handles A=B swap, $0 
   execFileSync(process.execPath, ['--check', scriptPath]);
 });
 
-test('public/sitemap.xml stays at 59 public URLs with zero 404 or private routes', () => {
+test('public/sitemap.xml allows additive public routes with zero 404, private, or workers.dev routes', () => {
   const xml = read('public/sitemap.xml');
   const locs = xml.match(/<loc>/g) || [];
-  assert.equal(locs.length, 59, `Expected 59 sitemap URLs, got ${locs.length}`);
+  assert.ok(locs.length >= 59, `Expected at least 59 sitemap URLs, got ${locs.length}`);
+  assert.doesNotMatch(xml, /workers\.dev/i, 'sitemap.xml must not contain workers.dev URLs');
   assert.equal(/404/.test(xml), false, 'sitemap.xml must not include 404');
+  for (const route of ['/', '/software/', '/guides/', '/tools/', '/about/', '/contact/', '/compare/', '/methodology/', '/privacy/', '/disclosure/']) {
+    assert.match(xml, new RegExp(`<loc>https://stackpilotai\\.app${route.replaceAll('/', '\\/')}</loc>`), `Missing baseline route ${route}`);
+  }
   for (const priv of ['/research/', '/preview-build/', '/tools/private-uat-worksheet/']) {
     assert.equal(xml.includes(priv), false, `Private route leaked into sitemap.xml: ${priv}`);
   }

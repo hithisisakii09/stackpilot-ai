@@ -74,7 +74,7 @@ jobs:
       - name: Create or update Pull Request with new outreach draft
         if: steps.diff.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_AGENT_PAT || github.token }}
         run: |
           DATE=$(date -u +%Y-%m-%d)
           BRANCH="agent/vendor-outreach-${DATE}-${GITHUB_RUN_ID}"
