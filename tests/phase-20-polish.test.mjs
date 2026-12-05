@@ -74,6 +74,27 @@ test('public navigation and footer components do not expose private routes', () 
   assert.match(footer, /hello@stackpilotai\.app/, 'PublicFooter must include hello@stackpilotai.app');
 });
 
+test('footer and About page link to the official YouTube channel safely', () => {
+  const footer = readFileSync(join(root, 'src/components/PublicFooter.astro'), 'utf8');
+  const about = readFileSync(join(root, 'src/pages/about.astro'), 'utf8');
+  const channelLink = /<a href="https:\/\/www\.youtube\.com\/@StackpilotAI" target="_blank" rel="noopener noreferrer">YouTube \(@StackpilotAI\)<\/a>/;
+
+  assert.equal((footer.match(/<div class="footer-col">/g) || []).length, 3, 'Footer must retain its three-column structure');
+  assert.match(footer, channelLink, 'Footer must link to the official YouTube channel with safe external-link attributes');
+  for (const href of ['/privacy/', '/disclosure/']) {
+    assert.ok(footer.includes(`href="${href}"`), `Footer must retain ${href}`);
+  }
+  assert.match(footer, /href="mailto:hello@stackpilotai\.app"/, 'Footer must retain the hello@stackpilotai.app link');
+  for (const priv of ['/research/', '/preview-build/', '/tools/private-uat-worksheet/']) {
+    assert.ok(!footer.includes(priv), `Footer must not link to private route ${priv}`);
+  }
+
+  assert.match(about, /official StackPilot AI YouTube channel/i, 'About page must explain the channel reference');
+  assert.match(about, channelLink, 'About page must link to the official channel with safe external-link attributes');
+  assert.doesNotMatch(footer, /<script\b|\binnerHTML\b/i);
+  assert.doesNotMatch(about, /<script\b|\binnerHTML\b/i);
+});
+
 test('public/robots.txt disallows 3 private routes and sitemap points to stackpilotai.app', () => {
   const robots = readFileSync(join(root, 'public/robots.txt'), 'utf8');
   assert.match(robots, /Disallow: \/tools\/private-uat-worksheet\//);
@@ -96,6 +117,11 @@ test('built dist/ output (when present) preserves sitemap, assets, OG meta, and 
   assert.match(indexHtml, /rel="icon"/);
   assert.match(indexHtml, /https:\/\/stackpilotai\.app\/og-default\.png/);
   assert.match(indexHtml, /pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM/);
+  assert.match(indexHtml, /href="https:\/\/www\.youtube\.com\/@StackpilotAI"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+
+  const aboutHtml = readFileSync(join(root, 'dist/about/index.html'), 'utf8');
+  assert.match(aboutHtml, /official StackPilot AI YouTube channel/i);
+  assert.match(aboutHtml, /href="https:\/\/www\.youtube\.com\/@StackpilotAI"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
 
   const contactHtml = readFileSync(join(root, 'dist/contact/index.html'), 'utf8');
   assert.match(contactHtml, /hello@stackpilotai\.app/);
