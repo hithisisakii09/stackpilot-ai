@@ -86,4 +86,4 @@ jobs:
             --body "Automated distribution pack draft from Agent 3. Status: pending_owner_review. ownerApprovalRequired: true. Requires owner review before any content is posted.")
           gh pr merge --auto --squash --delete-branch "$PR_URL" || echo "Auto-merge not enabled on repo settings yet; PR ready for manual merge."
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_AGENT_PAT || github.token }}

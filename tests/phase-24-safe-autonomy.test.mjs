@@ -33,7 +33,20 @@ test('six agent workflows arm auto-merge and push only unique run branches', () 
       workflow + ' must never push directly to main');
     assert.match(source, /pull-requests:\s*write/);
     assert.match(source, /node-version:\s*['"]22\.23\.4['"]/);
+    assert.match(source, /GH_TOKEN:\s*\$\{\{\s*secrets\.GH_AGENT_PAT\s*\|\|\s*github\.token\s*\}\}/,
+      workflow + ' must use the optional agent PAT for PR API calls so CI can run on bot-opened PRs');
   }
+});
+
+test('pull-request validation and Chromium acceptance stay enabled for main PRs', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const browser = read('.github/workflows/browser-qa.yml');
+  assert.match(ci, /pull_request:\s*\r?\n\s+branches:\s*\[main\]/,
+    'Validate and build must run for PRs targeting main');
+  assert.match(browser, /pull_request:\s*\r?\n\s+branches:\s*\[main\]/,
+    'Browser acceptance must run for PRs targeting main');
+  assert.match(ci, /name: Validate and build/);
+  assert.match(browser, /name: Browser acceptance \(Chromium\)/);
 });
 
 test('YouTube privacy defaults to private, accepts the allowlist, and rejects unknown values', () => {

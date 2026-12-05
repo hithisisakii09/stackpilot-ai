@@ -7,6 +7,25 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 
+const REQUIRED_BASELINE_SITEMAP_ROUTES = [
+  '/', '/software/', '/guides/', '/tools/', '/about/', '/contact/', '/compare/',
+  '/compare/hubspot-vs-pipedrive/', '/compare/semrush-vs-ahrefs/',
+  '/compare/kinsta-vs-cloudways/', '/methodology/', '/privacy/', '/disclosure/'
+];
+
+function assertPublicSitemapPolicy(xml, label) {
+  const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
+  assert.ok(urls.length >= 59, `Expected at least 59 ${label} URLs, got ${urls.length}`);
+  assert.ok(urls.every(url => url.startsWith('https://stackpilotai.app/')), `${label} URLs must use stackpilotai.app`);
+  assert.ok(urls.every(url => !/workers\.dev/i.test(url)), `${label} must not include workers.dev URLs`);
+  for (const route of REQUIRED_BASELINE_SITEMAP_ROUTES) {
+    assert.ok(urls.includes(`https://stackpilotai.app${route}`), `${label} is missing baseline route ${route}`);
+  }
+  for (const route of ['/tools/private-uat-worksheet/', '/preview-build/', '/research/']) {
+    assert.ok(!urls.some(url => url.endsWith(route)), `${label} must not include private route ${route}`);
+  }
+}
+
 test('hub pages /software/, /guides/, /tools/ exist as Astro files', () => {
   assert.ok(existsSync(join(root, 'src/pages/software/index.astro')));
   assert.ok(existsSync(join(root, 'src/pages/guides/index.astro')));
@@ -18,17 +37,9 @@ test('/about/ and /contact/ pages exist', () => {
   assert.ok(existsSync(join(root, 'src/pages/contact.astro')));
 });
 
-test('public/sitemap.xml contains exactly 59 public stackpilotai.app URLs and 0 private routes', () => {
+test('public/sitemap.xml keeps baseline routes and allows additive public routes only', () => {
   const sm = readFileSync(join(root, 'public/sitemap.xml'), 'utf8');
-  const urls = [...sm.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-  assert.equal(urls.length, 59, `Expected 59 sitemap URLs, got ${urls.length}`);
-  assert.ok(urls.every(u => u.startsWith('https://stackpilotai.app/')), 'All URLs must be stackpilotai.app');
-  assert.ok(!sm.includes('/tools/private-uat-worksheet/'), 'private-uat-worksheet must not be in sitemap');
-  assert.ok(!sm.includes('/preview-build/'), 'preview-build must not be in sitemap');
-  assert.ok(!sm.includes('/research/'), 'research must not be in sitemap');
-  for (const route of ['/software/', '/guides/', '/tools/', '/about/', '/contact/']) {
-    assert.ok(sm.includes(`https://stackpilotai.app${route}`), `${route} must be in sitemap`);
-  }
+  assertPublicSitemapPolicy(sm, 'sitemap.xml');
 });
 
 test('public/favicon.svg and public/og-default.png exist in static assets', () => {
@@ -79,8 +90,7 @@ test('built dist/ output (when present) preserves sitemap, assets, OG meta, and 
   assert.ok(existsSync(join(root, 'dist/og-default.png')));
 
   const sm = readFileSync(join(root, 'dist/sitemap.xml'), 'utf8');
-  const urls = [...sm.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-  assert.equal(urls.length, 59, `Expected 59 dist/sitemap.xml URLs, got ${urls.length}`);
+  assertPublicSitemapPolicy(sm, 'dist/sitemap.xml');
 
   const indexHtml = readFileSync(join(root, 'dist/index.html'), 'utf8');
   assert.match(indexHtml, /rel="icon"/);

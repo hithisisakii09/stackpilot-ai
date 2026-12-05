@@ -61,7 +61,7 @@ test('JSON-LD generators use live SITE_ORIGIN with zero stackpilot.invalid place
   assert.doesNotMatch(JSON.stringify(crumbs), /stackpilot\.invalid/i);
 });
 
-test('public/sitemap.xml lists all public routes and zero private routes', () => {
+test('public/sitemap.xml lists all required public routes and excludes private and workers.dev URLs', () => {
   const expectedCount = 30 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length;
   assert.equal(PUBLIC_ROUTES.length, expectedCount);
   const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
@@ -73,11 +73,12 @@ test('public/sitemap.xml lists all public routes and zero private routes', () =>
   for (const route of PRIVATE_ROUTES) {
     assert.equal(locs.includes(canonicalUrl(route)), false, `Private route leaked into sitemap.xml: ${route}`);
   }
+  assert.ok(locs.every(url => !/workers\.dev/i.test(url)), 'workers.dev URLs must not appear in sitemap.xml');
   const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
   assert.match(robots, new RegExp(`^Sitemap:\\s*${SITE_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/sitemap\\.xml$`, 'm'));
 });
 
-test('all 25 built public pages have matching canonical tags and zero stackpilot.invalid', () => {
+test('all built public pages have matching canonical tags and zero stackpilot.invalid', () => {
   if (!existsSync(new URL('../dist/index.html', import.meta.url))) {
     return;
   }

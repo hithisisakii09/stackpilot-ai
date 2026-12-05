@@ -65,7 +65,7 @@ jobs:
       - name: Create or update Pull Request with updated baselines
         if: steps.diff.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_AGENT_PAT || github.token }}
         run: |
           DATE=$(date -u +%Y-%m-%d)
           BRANCH="agent/research-monitor-${DATE}-${GITHUB_RUN_ID}"
