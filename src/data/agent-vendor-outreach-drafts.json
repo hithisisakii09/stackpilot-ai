@@ -38,6 +38,27 @@
         "https://stackpilotai.app/compare/kinsta-vs-cloudways/"
       ],
       "ownerApprovalRequired": true
+    },
+    {
+      "id": "outreach-hubspot-2026-12-05",
+      "vendorSlug": "hubspot",
+      "outreachType": "partner_program_inquiry",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-05",
+      "recipientTarget": "Official Partner Program Portal / Vendor Partnerships Team",
+      "subject": "Inquiry regarding HubSpot partner program terms and StackPilot AI directory listing",
+      "body": "Hello HubSpot Partnerships Team,\n\nWe are reaching out from StackPilot AI to inquire about your official partner and affiliate terms. We publish structured vendor profiles and comparison data to help B2B buyers evaluate SaaS solutions accurately.\n\nTo ensure our directory remains completely accurate for our users, we have documented your current platform details based on official resources. For your review, our live coverage includes your main profile at https://stackpilotai.app/software/hubspot/ as well as our direct comparison analysis at https://stackpilotai.app/compare/hubspot-vs-pipedrive/.\n\nOur current documentation reflects verified product specifications sourced directly from official channels, including your tier structure detailed at https://legal.hubspot.com/hubspot-product-and-services-catalog, data portability guidelines found at https://knowledge.hubspot.com/import-and-export/export-records, and platform scope outlined at https://knowledge.hubspot.com/.\n\nWe would appreciate any guidance on your official partner program requirements and affiliate terms, which can be reviewed at https://www.hubspot.com/partners/affiliates. Please let us know if any updates are needed to keep our platform data fully aligned with your current standards.\n\nThank you for your time and assistance.\n\nBest regards,\nStackPilot AI Directory Editorial Team",
+      "referencedOfficialUrls": [
+        "https://www.hubspot.com/partners/affiliates",
+        "https://legal.hubspot.com/hubspot-product-and-services-catalog",
+        "https://knowledge.hubspot.com/import-and-export/export-records",
+        "https://knowledge.hubspot.com/"
+      ],
+      "liveSiteUrls": [
+        "https://stackpilotai.app/software/hubspot/",
+        "https://stackpilotai.app/compare/hubspot-vs-pipedrive/"
+      ],
+      "ownerApprovalRequired": true
     }
   ]
 }
