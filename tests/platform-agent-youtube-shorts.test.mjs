@@ -168,6 +168,13 @@ test('validateShortsStoryboard enforces 4 slides, #Shorts title <= 100 chars, ca
   assert.match(res.storyboard.title, /#Shorts$/);
   assert.ok(res.storyboard.title.length <= 100);
   assert.equal(res.storyboard.slides.length, 4);
+
+  const missingUrl = validateShortsStoryboard(
+    makeValidStoryboard({ description: 'Compare CRM export formats, row limits, and admin controls using official vendor documentation before migration.' }),
+    CANONICAL_GUIDE_URL,
+  );
+  assert.equal(missingUrl.ok, false);
+  assert.match(missingUrl.error, /description must contain canonical URL/);
 });
 
 test('validateShortsStoryboard rejects raw HTML, affiliate/UTM params, and Proxy payloads', () => {
@@ -189,6 +196,57 @@ test('validateShortsStoryboard rejects raw HTML, affiliate/UTM params, and Proxy
   assert.throws(() => validateShortsStoryboard(proxyPayload, CANONICAL_GUIDE_URL), /plain object|Proxy/i);
 });
 
+test('runYouTubeShortsAgent appends a missing canonical URL before strict storyboard validation', async () => {
+  const description = 'Compare CRM export formats, row limits, and admin controls using official vendor documentation before migration.';
+  const result = await runYouTubeShortsAgent({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: SYNTHETIC_VENDOR_FACTS,
+    extendedCatalog: SYNTHETIC_EXTENDED_CATALOG,
+    existingUploads: { schemaVersion: 1, uploads: [] },
+    siteOrigin: SITE_ORIGIN,
+    allowLiveYouTube: true,
+    allowLiveAi: true,
+    runAiPrompt: async () => JSON.stringify(makeValidStoryboard({ description })),
+  });
+
+  assert.equal(result.status, 'storyboard_ready');
+  assert.ok(result.storyboard.description.includes(CANONICAL_GUIDE_URL));
+  assert.match(result.storyboard.description, /Read the full breakdown: https:\/\/stackpilotai\.app\/guides\/crm-data-export-and-portability-guide\/$/);
+  assert.ok(result.storyboard.description.length <= 2500);
+  assert.equal(validateShortsStoryboard(result.storyboard, result.target.canonicalUrl).ok, true);
+
+  const tooLong = await runYouTubeShortsAgent({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: SYNTHETIC_VENDOR_FACTS,
+    extendedCatalog: SYNTHETIC_EXTENDED_CATALOG,
+    existingUploads: { schemaVersion: 1, uploads: [] },
+    siteOrigin: SITE_ORIGIN,
+    allowLiveYouTube: true,
+    allowLiveAi: true,
+    runAiPrompt: async () => JSON.stringify(makeValidStoryboard({
+      description: 'Compare CRM export formats and admin controls from official vendor documentation. '.repeat(60),
+    })),
+  });
+  assert.equal(tooLong.status, 'storyboard_ready');
+  assert.ok(tooLong.storyboard.description.length <= 2500);
+  assert.ok(tooLong.storyboard.description.includes(tooLong.target.canonicalUrl));
+  assert.equal(validateShortsStoryboard(tooLong.storyboard, tooLong.target.canonicalUrl).ok, true);
+
+  const rawHtml = await runYouTubeShortsAgent({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: SYNTHETIC_VENDOR_FACTS,
+    extendedCatalog: SYNTHETIC_EXTENDED_CATALOG,
+    existingUploads: { schemaVersion: 1, uploads: [] },
+    siteOrigin: SITE_ORIGIN,
+    allowLiveYouTube: true,
+    allowLiveAi: true,
+    runAiPrompt: async () => JSON.stringify(makeValidStoryboard({
+      description: 'Compare CRM exports from official documentation. <script>alert(1)</script>',
+    })),
+  });
+  assert.equal(rawHtml.status, 'invalid_ai_response');
+  assert.match(rawHtml.error, /description contains HTML/);
+});
 test('renderSlideHtml escapes HTML injection and renders 1080x1920 Executive Slate layout', () => {
   const html = renderSlideHtml({
     slide: { kicker: '01 <script>', headline: 'Test & "Quote"', body: 'Body <img src=x onerror=alert(1)>' },

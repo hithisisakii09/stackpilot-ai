@@ -33,7 +33,7 @@ Allow bot-created pull requests from the six autonomous agent workflows to trigg
 - Superpowers `test-driven-development`: https://github.com/obra/superpowers/blob/main/skills/test-driven-development/SKILL.md
 - Superpowers `verification-before-completion`: https://github.com/obra/superpowers/blob/main/skills/verification-before-completion/SKILL.md
 
-## Session verification record
+## Initial workspace verification record (superseded)
 
 - RED: the new six-workflow `GH_AGENT_PAT` contract failed first on `agent-research-monitor.yml`, which still used `secrets.GITHUB_TOKEN`.
 - GREEN: focused regression set passed 59/59 after the token and sitemap changes, both before and after a fresh 63-page Astro build.
@@ -42,3 +42,34 @@ Allow bot-created pull requests from the six autonomous agent workflows to trigg
 - `node scripts/create-private-preview-package.mjs`: cannot produce a valid package because `PREVIEW_SOURCE_COMMIT` requires the exact 40-character source SHA and the workspace has no Git metadata.
 - Migrations: all 11 SQL migrations `0001`–`0011` were left untouched; scanned CRLF count is 0. No dependency files were edited.
 - Live GitHub runs, exact failure logs, branch/commit/push, and exact-SHA CI remain unverified because `gh` is unavailable and `git rev-parse` reports this workspace is not a repository.
+
+## Agent 3B canonical URL normalization
+
+### Goal and interfaces
+
+- In `src/platform/agents/youtube-shorts.mjs`, normalize only parsed AI storyboard descriptions before strict validation: when the string omits the selected target URL, append a bounded `Read the full breakdown: <canonical URL>` suffix. Leave raw-HTML, URL, length, tracking, and claim checks in `validateShortsStoryboard` unchanged.
+- In `tests/platform-agent-youtube-shorts.test.mjs`, cover both strict validator rejection without a canonical URL and `runYouTubeShortsAgent` normalization followed by successful validation.
+- The Agent 2 dynamic sitemap assertions and six GH_TOKEN PR API settings are already present in current main from PR #83. Add the GH_AGENT_PAT checkout input in all six workflows as explicitly requested.
+
+### TDD and verification
+
+1. Add the URL-omission regression test first; run it and record RED.
+2. Add the minimal description normalizer immediately before `validateShortsStoryboard`; run the focused test and record GREEN, including overlength truncation and HTML rejection.
+3. Run focused SEO/Shorts tests and full `npm.cmd test` from a cold `dist` state; generate the private preview package only with the exact commit SHA.
+4. Verify 11 migrations unchanged with zero CRLF pairs, no dependency changes, and clean diff; inspect the exact SHA checks before push.
+
+### Risks and release gates
+
+- Keep `validateShortsStoryboard` strict. Only strings returned by `JSON.parse` are eligible for description normalization; malformed structures continue through existing fail-closed validation.
+- The canonical URL must survive any description truncation; the combined string must remain within the existing 2,500-character YouTube bound. Do not strip or accept HTML; existing checks reject it.
+- No publish, spend, production unlock, or affiliate changes are in scope.
+- The old `fix/agent-ci-and-automerge` commit was already merged in PR #83. Its branch was reset to current `origin/main` in this new LF worktree; latest changes will be pushed as a new commit on that branch.
+
+## Verification in the real Git worktree
+
+- Current main base after fetch: `07a0d1d978f235fb725ce20da3838b5ab4c7bb83`. Prior CI/sitemap commit `5064ee9` is already in main via merged PR #83. Agent 2 run `47522629752` succeeded on `c26a390`; prior failing run `47347418864` reached repository validation and failed on Dec 4. Latest Agent 3B run `47533784817` failed at the Shorts publisher step on `07a0d1d`. GitHub returned HTTP 403 for archived job-log requests; the user supplied the observed canonical-URL rejection and the new local regression reproduces it.
+- TDD RED: parser test returned `invalid_ai_response` when the generated description omitted the target URL. Checkout-token assertion failed on Agent 1 while checkout still used the default token. GREEN: focused Shorts/autonomy suite passed 29/29 after fixes.
+- Cold `npm.cmd test`: 1,039 Node tests, 1,035 passed, 0 failed, 4 skipped. The overall command stopped at `test:persistence` because approved PostgreSQL 16/18 binaries are not installed on this Windows host (`Approved PostgreSQL binaries unavailable`).
+- `npm.cmd run build`: PASS, 64 pages. `node scripts/check-build.mjs`: PASS, 36-page smoke. `node scripts/release-preflight.mjs --json`: PASS, 64 routes, 1,811 links, 159 assets, zero violations; remote access and release gates remain unverified/closed.
+- `npm ci` installed only the locked dependencies; package manifests were unchanged. All 11 migrations remain untouched; `migration-crlf=0`. Changed text files are LF and `git diff --check` is clean.
+- The private preview package and push/PR remain pending until a commit supplies the exact source SHA and the final package check completes.

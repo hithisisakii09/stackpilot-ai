@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GH_AGENT_PAT || github.token }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
