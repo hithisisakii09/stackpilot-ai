@@ -84,6 +84,48 @@
       ],
       "aiSynthesized": true,
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "ceo-briefing-2026-12-05",
+      "generatedAt": "2026-12-05",
+      "snapshot": {
+        "researchMonitor": {
+          "monitoredUrlCount": 12,
+          "baselinedUrlCount": 12,
+          "lastUpdatedAt": "2026-11-30T12:06:34.067Z"
+        },
+        "seoBuilder": {
+          "publishedGuidesCount": 4,
+          "pendingTopicsCount": 14,
+          "publicSitemapUrlCount": 61
+        },
+        "trafficDistribution": {
+          "pendingPacksCount": 1,
+          "uncoveredPublishedCount": 6
+        },
+        "vendorOutreach": {
+          "totalCatalogVendors": 6,
+          "pendingDraftsCount": 3,
+          "remainingVendorsCount": 3,
+          "activeAffiliateLinksCount": 0
+        },
+        "governanceAndRevenue": {
+          "monthlyBudgetINR": 0,
+          "affiliateActivationApproved": false,
+          "verifiedRevenueMinorUnits": 0,
+          "externalClicksLast7d": null,
+          "externalImpressionsLast7d": null,
+          "estimatedAiSpendMinor": 0
+        }
+      },
+      "executiveSummary": "StackPilot AI currently monitors twelve baselined URLs with four published guides and fourteen pending topics in the pipeline. Vendor outreach tracks six total catalog vendors with three pending drafts and zero active affiliate links. Governance and revenue metrics indicate affiliate activation remains unapproved, verified revenue stands at zero minor units, and external analytics data for clicks and impressions is currently uncollected.",
+      "topPriorities": [
+        "Address the fourteen pending topics in the SEO builder pipeline to increase published guide coverage.",
+        "Complete the three pending drafts in vendor outreach to advance catalog integration.",
+        "Review governance and compliance requirements to evaluate affiliate activation status."
+      ],
+      "aiSynthesized": true,
+      "estimatedCostMinor": 0
     }
   ]
 }
