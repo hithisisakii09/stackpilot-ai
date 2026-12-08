@@ -79,6 +79,27 @@
         "https://stackpilotai.app/compare/kinsta-vs-cloudways/"
       ],
       "ownerApprovalRequired": true
+    },
+    {
+      "id": "outreach-pipedrive-2026-12-08",
+      "vendorSlug": "pipedrive",
+      "outreachType": "partner_program_inquiry",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-08",
+      "recipientTarget": "Official Partner Program Portal / Vendor Partnerships Team",
+      "subject": "Pipedrive partnership program inquiry and directory accuracy review",
+      "body": "Hello Pipedrive Partnerships Team,\n\nWe are currently updating our B2B software vendor directory at StackPilot AI to ensure our profiles and comparative analyses provide accurate, up-to-date guidance for enterprise software buyers.\n\nTo ensure our published data aligns with your current terms, we would like to confirm our documentation details regarding Pipedrive's offerings, such as your tiered per-seat monthly pricing, 400+ marketplace integrations, and data export specifications.\n\nYou can review our current baseline profile and comparative data directly on our platform:\n- https://stackpilotai.app/software/pipedrive/\n- https://stackpilotai.app/compare/hubspot-vs-pipedrive/\n\nAdditionally, we are interested in learning more about official partner and affiliate terms. Could you please direct us to the appropriate onboarding resources or confirm details via your official portal at https://www.pipedrive.com/en/affiliate-partnership? Additional technical documentation regarding features and configuration can be found at https://support.pipedrive.com/en/article/visibility-and-permissions-overview and https://support.pipedrive.com/en/article/how-can-i-free-up-space, alongside alternative solutions info at https://www.pipedrive.com/en/crm/solutions/nimble-alternative.\n\nThank you for your time and assistance in maintaining accurate vendor information.\n\nBest regards,\nStackPilot AI Directory Editorial Team",
+      "referencedOfficialUrls": [
+        "https://www.pipedrive.com/en/affiliate-partnership",
+        "https://www.pipedrive.com/en/crm/solutions/nimble-alternative",
+        "https://support.pipedrive.com/en/article/how-can-i-free-up-space",
+        "https://support.pipedrive.com/en/article/visibility-and-permissions-overview"
+      ],
+      "liveSiteUrls": [
+        "https://stackpilotai.app/software/pipedrive/",
+        "https://stackpilotai.app/compare/hubspot-vs-pipedrive/"
+      ],
+      "ownerApprovalRequired": true
     }
   ]
 }
