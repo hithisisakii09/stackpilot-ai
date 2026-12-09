@@ -143,7 +143,7 @@ async function runAiPrompt(request) {
     now: now.toISOString(),
   });
   if (!res.ok) {
-    throw new Error(res.reason || 'live_ai_failed');
+    throw new Error(res.errorMessage || res.reason || 'live_ai_failed');
   }
   return res.text;
 }

@@ -169,13 +169,13 @@ test('runner falls back from Gemini 3.5 Flash-Lite -> Gemini 3.8 Flash -> OpenAI
   assert.equal(res.provider, 'openai');
   assert.equal(res.selectedModel, 'gpt-4o-mini');
   assert.equal(res.estimatedCostMinor, 0);
-  assert.equal(res.attemptedModels.length, 3);
+  assert.equal(res.attemptedModels.length, 7);
   assert.equal(res.attemptedModels[0].modelId, 'gemini-3-5-flash-lite');
   assert.equal(res.attemptedModels[0].code, 'rate_limited');
-  assert.equal(res.attemptedModels[1].modelId, 'gemini-3-8-flash');
-  assert.equal(res.attemptedModels[1].code, 'rate_limited');
-  assert.equal(res.attemptedModels[2].provider, 'openai');
-  assert.equal(res.attemptedModels[2].ok, true);
+  assert.equal(res.attemptedModels[3].modelId, 'gemini-3-8-flash');
+  assert.equal(res.attemptedModels[3].code, 'rate_limited');
+  assert.equal(res.attemptedModels[6].provider, 'openai');
+  assert.equal(res.attemptedModels[6].ok, true);
 
   const serialized = JSON.stringify(res);
   assert.equal(serialized.includes(DUMMY_GEMINI_KEY), false);
@@ -210,14 +210,49 @@ test('runner falls back on timeout/503 and fails closed when all 3 models fail w
   assert.equal(res.ok, false);
   assert.equal(res.reason, 'all_free_providers_failed');
   assert.equal(res.estimatedCostMinor, 0);
-  assert.equal(res.attemptedModels.length, 3);
+  assert.equal(res.attemptedModels.length, 5);
   assert.equal(res.attemptedModels[0].code, 'timeout');
   assert.equal(res.attemptedModels[1].code, 'timeout');
   assert.equal(res.attemptedModels[2].code, 'provider_unavailable');
+  assert.deepEqual(res.attemptedModels.slice(2).map(attempt => attempt.httpStatus), [503, 503, 503]);
+  assert.match(res.errorMessage, /gemini.*timeout/i);
+  assert.match(res.errorMessage, /openai.*HTTP 503.*provider_unavailable/i);
+  assert.doesNotMatch(res.errorMessage, /AIza|sk-proj|DUMMY123/);
 
   const serialized = JSON.stringify(res);
   assert.equal(serialized.includes(DUMMY_GEMINI_KEY), false);
   assert.equal(serialized.includes(DUMMY_OPENAI_KEY), false);
+});
+
+test('runner retries HTTP 429 and 503 twice with bounded backoff before model fallback', async () => {
+  const statuses = [429, 503, 200];
+  let calls = 0;
+  const geminiAdapter = createGeminiFreeAdapter({
+    apiKey: DUMMY_GEMINI_KEY,
+    fetchImpl: async () => {
+      const status = statuses[calls++];
+      return status === 200
+        ? jsonResponse(200, { candidates: [{ content: { parts: [{ text: 'Recovered' }] } }] })
+        : jsonResponse(status, `failure ${DUMMY_GEMINI_KEY}`);
+    }
+  });
+
+  const res = await executeLiveRoutedPrompt({
+    router: { routeAiRequest },
+    adapters: { gemini: geminiAdapter },
+    request: { taskClass: 'summarization', prompt: 'Summarize', requestedTokens: 128 },
+    allowLiveNetwork: true,
+    now: NOW
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.text, 'Recovered');
+  assert.equal(calls, 3);
+  assert.deepEqual(res.attemptedModels.slice(0, 2).map(({ httpStatus, code }) => ({ httpStatus, code })), [
+    { httpStatus: 429, code: 'rate_limited' },
+    { httpStatus: 503, code: 'provider_unavailable' }
+  ]);
+  assert.equal(res.estimatedCostMinor, 0);
 });
 
 test('rejects SSRF hosts, non-HTTPS remote URLs, paid tiers, Proxy payloads, and secret-bearing prompts', async () => {
