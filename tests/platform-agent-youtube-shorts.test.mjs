@@ -14,6 +14,7 @@ import {
   uploadYouTubeShort,
   validateShortsUploads,
   runYouTubeShortsAgent,
+  formatShortsReportMarkdown,
   generateTranceWavBuffer,
   buildFfmpegShortsArgs,
 } from '../src/platform/agents/youtube-shorts.mjs';
@@ -28,6 +29,17 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 
 const CANONICAL_GUIDE_URL = `${SITE_ORIGIN}/guides/crm-data-export-and-portability-guide/`;
+
+test('Shorts report exposes sanitized provider failure details', () => {
+  const report = formatShortsReportMarkdown({
+    status: 'ai_error',
+    error: 'all_free_providers_failed: gemini/gemini-3-5-flash-lite HTTP 429 rate_limited: rate limited; openai/gpt-4o-mini HTTP 503 provider_unavailable: provider unavailable with [REDACTED]'
+  });
+
+  assert.match(report, /gemini.*HTTP 429.*rate_limited/);
+  assert.match(report, /openai.*HTTP 503.*provider_unavailable/);
+  assert.doesNotMatch(report, /AIza|sk-proj|DUMMY123/);
+});
 
 const SYNTHETIC_GUIDES = {
   schemaVersion: 1,

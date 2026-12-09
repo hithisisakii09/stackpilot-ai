@@ -43,6 +43,37 @@ function hasSecretLikeContent(text) {
   return typeof text === 'string' && SECRET_CHECK_PATTERNS.some(pattern => pattern.test(text));
 }
 
+const SAFE_FAILURE_MESSAGES = Object.freeze({
+  rate_limited: 'rate limited',
+  provider_auth_failed: 'provider authentication failed',
+  model_not_found: 'model not found',
+  provider_unavailable: 'provider unavailable',
+  invalid_provider_response: 'invalid provider response',
+  timeout: 'request timed out',
+  adapter_unavailable: 'adapter unavailable'
+});
+
+function safeFailureDetails(error) {
+  const code = typeof error?.code === 'string' && /^[a-z0-9_-]{1,48}$/i.test(error.code)
+    ? error.code
+    : 'provider_call_failed';
+  const status = Number.isInteger(error?.httpStatus) ? error.httpStatus : null;
+  return Object.freeze({
+    code,
+    httpStatus: status,
+    message: SAFE_FAILURE_MESSAGES[code] ?? 'provider call failed'
+  });
+}
+
+function formatFailureSummary(attempts) {
+  const failures = attempts.filter(attempt => !attempt.ok);
+  if (failures.length === 0) return 'all_free_providers_failed';
+  return `all_free_providers_failed: ${failures.map(attempt => {
+    const status = attempt.httpStatus === null ? 'HTTP status unavailable' : `HTTP ${attempt.httpStatus}`;
+    return `${attempt.provider}/${attempt.modelId} ${status} ${attempt.code}: ${attempt.message}`;
+  }).join('; ')}`;
+}
+
 /**
  * Executes a routed prompt across free-tier live LLM adapters with fail-closed gates and fallback.
  */
@@ -94,6 +125,7 @@ export async function executeLiveRoutedPrompt(input) {
       return Object.freeze({
         ok: false,
         reason: attemptedModels.length > 0 ? 'all_free_providers_failed' : decision.denialReason,
+        errorMessage: attemptedModels.length > 0 ? formatFailureSummary(attemptedModels) : null,
         requestDigest: lastRequestDigest,
         taskClass: request.taskClass,
         selectedModel: null,
@@ -113,73 +145,83 @@ export async function executeLiveRoutedPrompt(input) {
         ok: false,
         code: 'adapter_unavailable',
         httpStatus: null,
+        message: SAFE_FAILURE_MESSAGES.adapter_unavailable,
         retryable: true
       }));
       if (model) model.circuitOpen = true;
       continue;
     }
 
-    try {
-      const result = await adapter.generate({
-        modelId: model.id,
-        prompt: request.prompt,
-        systemPrompt: request.systemPrompt,
-        maxOutputTokens: request.maxOutputTokens,
-        temperature: request.temperature
-      });
-
-      attemptedModels.push(Object.freeze({
-        modelId: model.id,
-        provider: model.provider,
-        ok: true,
-        code: null,
-        httpStatus: 200,
-        retryable: false
-      }));
-
-      return Object.freeze({
-        ok: true,
-        reason: null,
-        requestDigest: lastRequestDigest,
-        taskClass: request.taskClass,
-        selectedModel: model.id,
-        provider: result.provider,
-        text: result.text,
-        finishReason: result.finishReason,
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-        latencyMs: result.latencyMs,
-        estimatedCostMinor: 0,
-        attemptedModels: Object.freeze(attemptedModels),
-        timestamp
-      });
-    } catch (err) {
-      const providerErr = err instanceof ProviderCallError
-        ? err
-        : new ProviderCallError({
-          code: 'provider_unavailable',
-          retryable: true,
-          provider: model.provider,
-          message: redactSecrets(err instanceof Error ? err.message : 'Provider call failed')
+    let retry = 0;
+    while (true) {
+      try {
+        const result = await adapter.generate({
+          modelId: model.id,
+          prompt: request.prompt,
+          systemPrompt: request.systemPrompt,
+          maxOutputTokens: request.maxOutputTokens,
+          temperature: request.temperature
         });
 
-      attemptedModels.push(Object.freeze({
-        modelId: model.id,
-        provider: model.provider,
-        ok: false,
-        code: providerErr.code,
-        httpStatus: providerErr.httpStatus ?? null,
-        retryable: providerErr.retryable
-      }));
+        attemptedModels.push(Object.freeze({
+          modelId: model.id,
+          provider: model.provider,
+          ok: true,
+          code: null,
+          httpStatus: 200,
+          message: 'request succeeded',
+          retryable: false
+        }));
 
-      model.circuitOpen = true;
-      if (providerErr.code === 'rate_limited') {
-        model.rateLimited = true;
-      }
-      const canFallback = providerErr.retryable ||
-        providerErr.code === 'invalid_provider_response' ||
-        providerErr.code === 'model_not_found';
-      if (!canFallback) {
+        return Object.freeze({
+          ok: true,
+          reason: null,
+          requestDigest: lastRequestDigest,
+          taskClass: request.taskClass,
+          selectedModel: model.id,
+          provider: result.provider,
+          text: result.text,
+          finishReason: result.finishReason,
+          inputTokens: result.inputTokens,
+          outputTokens: result.outputTokens,
+          latencyMs: result.latencyMs,
+          estimatedCostMinor: 0,
+          attemptedModels: Object.freeze(attemptedModels),
+          timestamp
+        });
+      } catch (err) {
+        const providerErr = err instanceof ProviderCallError
+          ? err
+          : new ProviderCallError({
+            code: 'provider_unavailable',
+            retryable: true,
+            provider: model.provider,
+            message: 'Provider call failed'
+          });
+        const details = safeFailureDetails(providerErr);
+        attemptedModels.push(Object.freeze({
+          modelId: model.id,
+          provider: model.provider,
+          ok: false,
+          ...details,
+          retryable: providerErr.retryable
+        }));
+
+        const shouldRetry = retry < 2 && [429, 503].includes(details.httpStatus);
+        if (shouldRetry) {
+          await new Promise(resolve => setTimeout(resolve, 100 * (2 ** retry)));
+          retry++;
+          continue;
+        }
+
+        model.circuitOpen = true;
+        if (details.httpStatus === 429 || providerErr.code === 'rate_limited') {
+          model.rateLimited = true;
+        }
+        const canFallback = providerErr.retryable ||
+          providerErr.code === 'invalid_provider_response' ||
+          providerErr.code === 'model_not_found';
+        if (!canFallback) break;
         break;
       }
     }
@@ -188,6 +230,7 @@ export async function executeLiveRoutedPrompt(input) {
   return Object.freeze({
     ok: false,
     reason: 'all_free_providers_failed',
+    errorMessage: formatFailureSummary(attemptedModels),
     requestDigest: lastRequestDigest,
     taskClass: request.taskClass,
     selectedModel: null,

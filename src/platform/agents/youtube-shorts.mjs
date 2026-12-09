@@ -1075,7 +1075,7 @@ export function formatShortsReportMarkdown(result) {
   }
 
   if (result.error) {
-    lines.push(`**Error:** ${result.error}`);
+    lines.push(`**Error:** ${scrubSecrets(String(result.error))}`);
   }
 
   return lines.join('\n');
