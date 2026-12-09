@@ -38,6 +38,25 @@
       "privacyStatus": "private",
       "uploadedAt": "2026-11-28T16:45:43.755Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-d5bace640935",
+      "targetSlug": "hubspot-vs-pipedrive-seat-scaling-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/",
+      "title": "HubSpot vs Pipedrive Seat Scaling Guide #Shorts",
+      "hashtags": [
+        "#HubSpot",
+        "#Pipedrive",
+        "#CRM",
+        "#SaaS",
+        "#Shorts"
+      ],
+      "videoId": "0biGBiG5X8c",
+      "shortsUrl": "https://youtube.com/shorts/0biGBiG5X8c",
+      "privacyStatus": "public",
+      "uploadedAt": "2026-12-09T12:03:19.715Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
