@@ -27,6 +27,36 @@
         "https://knowledge.hubspot.com/import-and-export/export-records",
         "https://support.pipedrive.com/en/article/how-can-i-free-up-space"
       ]
+    },
+    {
+      "id": "dist-d0cca5bf3a45",
+      "targetSlug": "hubspot-vs-pipedrive-seat-scaling-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-09T12:01:58.460Z",
+      "ownerApprovalRequired": true,
+      "channels": {
+        "linkedin": "Evaluating CRM seat scaling and licensing can be complex as teams grow. Our latest guide compares HubSpot and Pipedrive seat models, hub licensing structures, permissions, and data export considerations to help technical leaders make informed decisions. Read the full guide here: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/ For more details on product catalogs and support resources, check the official documentation at https://legal.hubspot.com/hubspot-product-and-services-catalog and https://support.pipedrive.com/en/article/visibility-and-permissions-overview.",
+        "xThread": [
+          "Choosing between HubSpot and Pipedrive as your team scales involves understanding more than just per-user pricing. You also have to weigh hub structures and feature tiers.",
+          "HubSpot ties advanced features to specific hub levels and tiers, whereas Pipedrive utilizes distinct plan structures and visibility settings to manage user access.",
+          "Our seat scaling guide breaks down licensing rules, data management, and permissions for both platforms. Read the full comparison here: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/"
+        ],
+        "reddit": {
+          "title": "HubSpot vs Pipedrive Seat Scaling and Licensing Guide",
+          "body": "When scaling a sales or operations team, understanding how CRM platforms handle seat licensing, tier structures, and user permissions is critical for budgeting.\n\nWe put together a technical breakdown comparing HubSpot and Pipedrive seat scaling models, feature access boundaries, and data management considerations. You can read the full guide here: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/\n\nOfficial vendor documentation and product catalogs can also be referenced directly for specific tier limits: https://legal.hubspot.com/hubspot-product-and-services-catalog and https://support.pipedrive.com/en/article/visibility-and-permissions-overview."
+        },
+        "newsletterBlurb": "Planning CRM growth? Our new guide analyzes HubSpot versus Pipedrive seat scaling, hub licensing tiers, data export rules, and user permissions to help you evaluate total cost of ownership as your team expands. Read the complete breakdown at https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/"
+      },
+      "referencedOfficialUrls": [
+        "https://legal.hubspot.com/hubspot-product-and-services-catalog",
+        "https://www.pipedrive.com/en/crm/solutions/nimble-alternative",
+        "https://knowledge.hubspot.com/import-and-export/export-records",
+        "https://support.pipedrive.com/en/article/how-can-i-free-up-space",
+        "https://knowledge.hubspot.com/",
+        "https://support.pipedrive.com/en/article/visibility-and-permissions-overview"
+      ]
     }
   ]
 }
