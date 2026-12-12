@@ -159,8 +159,9 @@ try {
   await page.locator('#compare-form button').click();
   const panel = page.locator('#comparison-result');
   assert.equal(await page.locator('#comparison-table').count(), 1);
-  assert.equal(await page.locator('#comparison-table thead th').count(), 3);
-  assert.match(await panel.innerText(), /HubSpot vs Pipedrive/);
+  assert.equal(await page.locator('#comparison-table thead th').count(), 4,
+    'Three selected tools render the Field column plus one header per tool');
+  assert.match(await panel.innerText(), /HubSpot vs Pipedrive vs Close/);
   assert.match(await panel.innerText(), /product suitability is not assessed/i);
   assert.ok(await page.locator('#comparison-cost-estimate').isVisible());
   assert.match(await page.locator('#comparison-cost-estimate').innerText(), /12-month estimate/i);
@@ -801,7 +802,7 @@ try {
   assert.equal(await mobileSeoButton.getAttribute('aria-pressed'),'true');
   assert.deepEqual(await page.locator('#shortlist-items a').evaluateAll(links =>
     links.map(link => link.lastElementChild?.textContent?.trim()).sort()),
-    ['Ahrefs','Mangools','Moz Pro','Screaming Frog SEO Spider','SE Ranking','Semrush']);
+    ['Ahrefs','Mangools','Moz Pro','SE Ranking','Screaming Frog SEO Spider','Semrush']);
   await page.screenshot({ path: output + '/home-mobile.png', fullPage: true });
   await checkAccessibility(page, 'homepage category browsing mobile');
   const bodyWidth = await page.evaluate(() => document.documentElement.scrollWidth);

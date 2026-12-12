@@ -7,7 +7,7 @@ Repair browser acceptance after the homepage advisor and calculator textarea wer
 ## Scope and files
 
 - `scripts/browser-acceptance.mjs`: replace removed homepage advisor steps, exercise `/software/` category filters and Compare Tray `a/b/c` URL handoff, validate `/compare/` query hydration and rendering, and assert the current calculator summary/copy interactions.
-- `tests/browser-acceptance-contract.test.mjs`: guard the acceptance script against the removed selectors and require coverage of the current interactions.
+- `tests/browser-acceptance-current-dom.test.mjs`: guard the acceptance script against the removed selectors and require coverage of the current interactions, including three-tool versus two-tool table header counts.
 
 ## Risks and constraints
 
