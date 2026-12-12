@@ -82,63 +82,23 @@ try {
   await page.screenshot({ path: output + '/home-desktop.png', fullPage: true });
   await checkAccessibility(page, 'homepage desktop');
 
-  const scenarios = [
-    { goal: 'sales', expected: ['HubSpot', 'Pipedrive'], peerSlug: 'hubspot-vs-pipedrive', productIds: ['hubspot','pipedrive'] },
-    { goal: 'seo', expected: ['Ahrefs', 'Semrush'], peerSlug: 'semrush-vs-ahrefs', productIds: ['ahrefs','semrush'] },
-    { goal: 'hosting', expected: ['Cloudways', 'Kinsta'], peerSlug: 'kinsta-vs-cloudways', productIds: ['cloudways','kinsta'] }
-  ];
-  for (const item of scenarios) {
-    await page.locator('#goal').selectOption(item.goal);
-    await page.locator('#team').selectOption('2–20');
-    await page.locator('#budget').selectOption('Moderate');
-    await page.locator('#recommend').click();
-    const names = (await page.locator('#result h4').allTextContents()).sort();
-    assert.deepEqual(names, item.expected, 'Unexpected recommendations for ' + item.goal);
-    const result = await page.locator('#result').innerText();
-    assert.match(result, /Team-size suitability has not been verified/);
-    assert.match(result, /Current pricing and budget suitability are not verified/);
-    assert.match(result, /No affiliate links are active/);
-    // Three public-safe categories must link to real static comparison routes
-    // and profiles without exposing unreviewed vendor matrix assertions.
-    const peerLinks = await page.locator('#result a').filter({hasText:'Review questions for category peer'}).all();
-    assert.equal(peerLinks.length,2,'Exactly two neutral category-peer links');
-    for (const peerLink of peerLinks){
-      assert.equal(await peerLink.getAttribute('href'),'/compare/'+item.peerSlug+'/');
-      assert.equal(await peerLink.getAttribute('target'),null,'Internal links remain first-party');
-    }
-    assert.equal((await page.request.get(base+'/compare/'+item.peerSlug+'/')).status(),200,
-      'Canonical peer route must exist for '+item.goal);
-    const profileLinks = await page.locator('#result a').filter({hasText:'View product profile'}).all();
-    assert.equal(profileLinks.length,2,'Exactly two individual profile links');
-    const profileHrefs = await Promise.all(profileLinks.map(link=>link.getAttribute('href')));
-    assert.deepEqual(profileHrefs.sort(),item.productIds.map(id=>'/software/'+id+'/').sort());
-    for (const link of await page.locator('#result a[target="_blank"]').all()) {
-      const href = await link.getAttribute('href');
-      assert.ok(href?.startsWith('https://'), 'Outbound link must be HTTPS');
-      assert.ok(!/[?&](ref|aff|utm_)/i.test(href), 'Unexpected tracking parameter');
-      assert.match(await link.getAttribute('rel'), /noopener noreferrer/);
-    }
-    assert.equal(await page.locator('#result a[target="_blank"]').count(),2);
-  }
-
-  // All priority/team/budget combinations must behave honestly in the rendered browser.
-  for (const scenario of scenarios) {
-    for (const team of ['Solo', '2–20', '21+']) {
-      for (const budget of ['Minimal', 'Moderate', 'Premium']) {
-        await page.locator('#goal').selectOption(scenario.goal);
-        await page.locator('#team').selectOption(team);
-        await page.locator('#budget').selectOption(budget);
-        await page.locator('#recommend').click();
-        assert.equal(await page.locator('#result h3').innerText(),
-          'Category matches (alphabetical, unranked)');
-        assert.deepEqual(await page.locator('#result h4').allTextContents(), scenario.expected,
-          'Unranked alphabetical browser display for ' + scenario.goal + '/' + team + '/' + budget);
-        const outputText = await page.locator('#result').innerText();
-        assert.match(outputText, /not suitability rankings or endorsements/);
-        assert.match(outputText, /Team-size suitability has not been verified/);
-        assert.match(outputText, /Current pricing and budget suitability are not verified/);
-      }
-    }
+  const intentLinks = page.locator('nav[aria-label="Choose your next step"] a');
+  assert.equal(await intentLinks.count(), 3, 'Homepage presents three direct next steps');
+  assert.deepEqual(await intentLinks.evaluateAll(links => links.map(link => link.getAttribute('href'))),
+    ['/compare/', '/tools/', '/guides/']);
+  const shortlistItems = page.locator('#shortlist-items');
+  for (const category of [
+    { label: 'SEO', names: ['Ahrefs', 'Mangools', 'Moz Pro', 'Screaming Frog SEO Spider', 'SE Ranking', 'Semrush'] },
+    { label: 'Managed Hosting', names: ['Cloudways', 'Flywheel', 'Kinsta', 'Pressable', 'SiteGround', 'WP Engine'] },
+    { label: 'CRM', names: ['ActiveCampaign', 'Close', 'Freshsales', 'HubSpot', 'monday CRM', 'Pipedrive', 'Salesforce Starter', 'Zoho CRM'] }
+  ]) {
+    const categoryButton = page.locator(`[data-shortlist-cat="${category.label}"]`);
+    await categoryButton.click();
+    assert.equal(await categoryButton.getAttribute('aria-pressed'), 'true');
+    const names = await shortlistItems.locator('a').evaluateAll(links =>
+      links.map(link => link.lastElementChild?.textContent?.trim()).sort()
+    );
+    assert.deepEqual(names, category.names, 'Homepage shortlist should browse ' + category.label);
   }
 
   await page.goto(base + '/compare/', { waitUntil: 'networkidle' });
@@ -146,34 +106,65 @@ try {
   for (const name of ['HubSpot', 'Pipedrive', 'Semrush', 'Ahrefs', 'Kinsta', 'Cloudways']) {
     assert.ok((await page.locator('main').innerText()).includes(name), 'Comparison missing ' + name);
   }
-  // Static category tables must not disclose unapproved team fit or false editorial approval.
+  // Static category tables show source dates while leaving product fit unassessed.
   const staticCandidateRows=page.locator('main section[aria-label$=" candidates"] tbody tr');
   assert.equal(await staticCandidateRows.count(),6);
   for (const row of await staticCandidateRows.all()) {
     const text=await row.innerText();
-    assert.match(text,/Unverified catalog overview:/);
-    assert.match(text,/Unverified/);
-    assert.match(text,/Editorial review pending/);
-    assert.doesNotMatch(text,/Editorial review completed/);
+    assert.match(text,/Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)/);
+    assert.match(text,/Not assessed from this documentation snapshot/);
+    assert.match(text,/See vendor-doc snapshot checked \d{4}-\d{2}-\d{2}/);
   }
   assert.deepEqual(await page.locator('section[aria-label="CRM candidates"] tbody th').allTextContents(),['HubSpot','Pipedrive']);
   assert.deepEqual(await page.locator('section[aria-label="SEO candidates"] tbody th').allTextContents(),['Ahrefs','Semrush']);
   assert.deepEqual(await page.locator('section[aria-label="Hosting candidates"] tbody th').allTextContents(),['Cloudways','Kinsta']);
   await page.screenshot({ path: output + '/compare-desktop.png', fullPage: true });
   await checkAccessibility(page, 'category comparison desktop');
+
+  // The directory Compare Tray hands two or three slugs to /compare/ as a/b/c.
+  await page.goto(base + '/software/', { waitUntil: 'networkidle' });
+  await page.locator('[data-filter-cat="SEO"]').click();
+  assert.equal(await page.locator('[data-software-card]:visible').count(), 6, 'SEO filter shows only SEO profiles');
+  await page.locator('[data-filter-cat="CRM"]').click();
+  for (const id of ['hubspot', 'pipedrive', 'close']) {
+    await page.locator(`[data-compare-pick="${id}"]`).click();
+  }
+  const tray = page.locator('#compare-tray');
+  assert.equal(await tray.isVisible(), true);
+  assert.match(await page.locator('#tray-names').innerText(), /HubSpot, Pipedrive, Close/);
+  const trayLink = page.locator('#tray-compare-link');
+  assert.equal(await trayLink.isVisible(), true);
+  const trayUrl = new URL(await trayLink.getAttribute('href'), base);
+  assert.equal(trayUrl.pathname, '/compare/');
+  assert.deepEqual(['a', 'b', 'c'].map(key => trayUrl.searchParams.get(key)), ['hubspot', 'pipedrive', 'close']);
+  await Promise.all([
+    page.waitForURL(url => url.pathname === '/compare/' && url.searchParams.get('a') === 'hubspot' &&
+      url.searchParams.get('b') === 'pipedrive' && url.searchParams.get('c') === 'close'),
+    trayLink.click()
+  ]);
+  assert.equal(await page.locator('#compare-category').inputValue(), 'CRM');
+  await page.locator('#comparison-table thead th').first().waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#comparison-table thead th').count(), 4, 'Three tray selections auto-render on arrival');
+  assert.match(await page.locator('#comparison-result').innerText(), /HubSpot vs Pipedrive vs Close/);
+  assert.ok(await page.locator('#comparison-cost-estimate').isVisible());
+  assert.match(await page.locator('#comparison-cost-estimate').innerText(), /HubSpot|Pipedrive/);
+  await checkAccessibility(page, 'Compare Tray a/b/c handoff and auto-rendered comparison');
+
   // External-only, local comparison picker cannot leak claims or execute URL input.
   assert.equal(await page.locator('script:not([src])').count(), 0, 'Compare page must have zero inline scripts');
   assert.equal(await page.locator('script[src="/scripts/compare-picker.js"]').count(), 1);
   assert.match(await page.locator('meta[http-equiv="Content-Security-Policy"]').count() ? await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content') : 'script-src self', /script-src/);
   assert.equal(await page.locator('#compare-category').inputValue(), 'CRM');
   const downloadQuestions = page.locator('#download-comparison-csv');
-  assert.ok(await downloadQuestions.isDisabled(), 'Download disabled until a valid comparison');
   await page.locator('#compare-form button').click();
   const panel = page.locator('#comparison-result');
   assert.equal(await page.locator('#comparison-table').count(), 1);
   assert.equal(await page.locator('#comparison-table thead th').count(), 3);
   assert.match(await panel.innerText(), /HubSpot vs Pipedrive/);
-  assert.match(await panel.innerText(), /Candidate.*unverified/);
+  assert.match(await panel.innerText(), /product suitability is not assessed/i);
+  assert.ok(await page.locator('#comparison-cost-estimate').isVisible());
+  assert.match(await page.locator('#comparison-cost-estimate').innerText(), /12-month estimate/i);
+  assert.match(await page.locator('#comparison-cost-estimate').innerText(), /USD /);
   assert.ok(await downloadQuestions.isEnabled());
   const comparisonCsvPromise = page.waitForEvent('download');
   await downloadQuestions.click();
@@ -183,7 +174,8 @@ try {
   const questionChunks = [];
   for await (const chunk of comparisonCsvStream) questionChunks.push(Buffer.from(chunk));
   const questionCsvText = Buffer.concat(questionChunks).toString('utf8');
-  assert.match(questionCsvText, /"HubSpot"/);
+  assert.match(questionCsvText, /"category","candidate","workflow_tags","evidence_status"/);
+  assert.match(questionCsvText, /"CRM","HubSpot"/);
   assert.match(questionCsvText, /CANDIDATE_UNVERIFIED/);
   assert.doesNotMatch(questionCsvText, /affiliate|winner|recommended/i);
   assert.match(await page.locator('#comparison-download-status').innerText(), /saved on your device/);
@@ -191,39 +183,44 @@ try {
   await page.locator('#compare-second').selectOption('hubspot');
   await page.locator('#compare-form button').click();
   assert.match(await page.locator('#comparison-error').innerText(), /Select two or three different tools/);
-  assert.equal(await page.locator('#comparison-table').count(), 0);
-  assert.ok(await downloadQuestions.isDisabled(), 'Invalid comparison must invalidate CSV');
+  assert.equal(await page.locator('#comparison-table').count(), 0, 'Duplicate pair must not render');
   await page.locator('#compare-category').selectOption('SEO');
-  assert.ok(await downloadQuestions.isDisabled(), 'Category change invalidates previous CSV');
   assert.deepEqual((await page.locator('#compare-first option').allTextContents()), ['Ahrefs', 'Mangools', 'Moz Pro', 'Screaming Frog SEO Spider', 'SE Ranking', 'Semrush']);
   await page.locator('#compare-form button').click();
   assert.match(await panel.innerText(), /Ahrefs vs Semrush/);
   assert.ok(await downloadQuestions.isEnabled());
   await page.locator('#compare-category').selectOption('Hosting');
-  assert.ok(await downloadQuestions.isDisabled(), 'Hosting change clears stale SEO CSV');
+  assert.ok(await downloadQuestions.isEnabled(), 'New category defaults provide a current candidate CSV');
   await page.locator('#compare-form button').click();
   assert.match(await panel.innerText(), /Cloudways vs Kinsta/);
   assert.ok(await downloadQuestions.isEnabled());
   assert.ok(!(await panel.innerText()).includes('HubSpot'), 'Category change must not leak stale product comparisons');
   await page.locator('#compare-category').selectOption('CRM');
-  await page.locator('#compare-third').selectOption('pipedrive');
+  await page.locator('#compare-third').selectOption('hubspot');
   await page.locator('#compare-form button').click();
-  assert.equal(await page.locator('#comparison-table').count(), 0, 'Duplicate third tool must not render comparison');
   assert.match(await page.locator('#comparison-error').innerText(), /Select two or three different tools/);
-  await page.goto(base+'/compare/?category=CRM&tools=hubspot,pipedrive,%3Cimg%3E',{waitUntil:'networkidle'});
+  assert.equal(await page.locator('#comparison-table').count(), 0, 'Duplicate third tool must not render comparison');
+  await page.goto(base+'/compare/?category=CRM&a=hubspot&b=pipedrive&c=%3Cimg%3E&seats=22&traffic=45000',{waitUntil:'networkidle'});
   assert.equal(await page.locator('#compare-third').inputValue(),'','Unsafe URL tool id is discarded');
+  assert.equal(await page.locator('#compare-seats').inputValue(),'22');
+  assert.equal(await page.locator('#compare-traffic').inputValue(),'45000');
+  assert.equal(await page.locator('#comparison-table thead th').count(),3,'Valid a/b URL selections auto-render');
+  assert.match(await page.locator('#comparison-result').innerText(),/HubSpot vs Pipedrive/);
   await page.locator('#compare-search').fill('pipe');
   assert.deepEqual(await page.locator('#compare-first option').allTextContents(),['Pipedrive']);
   await page.locator('#compare-search').fill('');
   await page.locator('#compare-workflow').selectOption('sales');
   assert.deepEqual(await page.locator('#compare-first option').allTextContents(),['HubSpot','Pipedrive']);
-  await checkAccessibility(page, 'interactive Hosting comparison');
+  await checkAccessibility(page, 'interactive CRM comparison after URL hydration');
 
 
   for (const slug of ['hubspot', 'pipedrive', 'semrush', 'ahrefs', 'kinsta', 'cloudways']) {
     const resp = await page.goto(base + '/software/' + slug + '/', { waitUntil: 'domcontentloaded' });
     assert.equal(resp?.status(), 200, 'Missing profile ' + slug);
-    assert.match(await page.locator('main').innerText(), /pricing.*not verified|pricing.*current plans/i);
+    const profileText = await page.locator('main').innerText();
+    assert.match(profileText, /At-a-Glance Snapshot/);
+    assert.match(profileText, /Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)/);
+    assert.match(profileText, /Source-dated documentation is not a quote or product-fit assessment/);
     if (slug === 'hubspot') await checkAccessibility(page, 'software profile');
     assert.match(await page.locator('meta[name="robots"]').getAttribute('content'), /\bindex\b/);
   }
@@ -322,36 +319,53 @@ try {
   await page.locator('#cost-b-extrasMonthly').fill('5');
   await page.locator('#cost-b-oneTimeFee').fill('0');
   await page.locator('#cost-calculate').click();
-  const estimate=await page.locator('#cost-report').inputValue();
+  assert.equal(await page.locator('#cost-summary').isVisible(), true);
+  const estimate=await page.locator('#cost-summary-text').innerText();
+  assert.match(estimate,/Option A.*monthly INR 21\.60, 12 months INR 309\.20/);
+  assert.match(estimate,/36 months INR 827\.60/);
   assert.match(estimate,/INR 309.20/);
   assert.match(estimate,/INR 276.00/);
+  assert.equal(await page.locator('#cost-monthly-a').innerText(),'INR 21.60');
+  assert.equal(await page.locator('#cost-year-a').innerText(),'INR 309.20');
+  assert.equal(await page.locator('#cost-three-year-a').innerText(),'INR 827.60');
+  assert.equal(await page.locator('#cost-three-year-b').innerText(),'INR 828.00');
   assert.match(estimate,/Option B has the lower entered-cost estimate/);
-  assert.match(estimate,/not vendor-verified pricing/);
+  assert.match(estimate,/not vendor-verified pricing/i);
+  const costCopy=page.locator('#cost-copy');
+  assert.equal(await costCopy.innerText(),'Copy Summary');
+  assert.ok(await costCopy.isEnabled());
   assert.match(await page.locator('#cost-status').innerText(),/calculated locally/);
+  await costCopy.click();
+  assert.match(await page.locator('#cost-status').innerText(),/Estimate copied|Clipboard unavailable/);
   await checkAccessibility(page,'cost calculator desktop');
   await page.screenshot({path:output+'/cost-calculator-desktop.png',fullPage:true});
   // Changing an entered-cost estimate must invalidate the old displayed and copyable report.
   await page.locator('#cost-a-flatMonthly').fill('11.10');
-  assert.equal(await page.locator('#cost-report').inputValue(),'','Editing a cost must clear the stale estimate');
+  assert.equal(await page.locator('#cost-summary').isVisible(),false,'Editing a cost hides the stale summary');
+  assert.equal(await page.locator('#cost-summary-text').innerText(),'','Editing a cost clears stale summary text');
   assert.ok(await page.locator('#cost-copy').isDisabled(),'Editing a cost must disable copying the old estimate');
   assert.match(await page.locator('#cost-status').innerText(),/Inputs changed/i);
   await page.locator('#cost-calculate').click();
   assert.ok(await page.locator('#cost-copy').isEnabled());
   await page.locator('#cost-currency').selectOption('USD');
-  assert.equal(await page.locator('#cost-report').inputValue(),'','Currency change must invalidate the estimate');
+  assert.equal(await page.locator('#cost-summary').isVisible(),false,'Currency change hides the stale estimate');
+  assert.equal(await page.locator('#cost-summary-text').innerText(),'');
   assert.ok(await page.locator('#cost-copy').isDisabled());
   await page.locator('#cost-calculate').click();
   await page.locator('#cost-months').selectOption('6');
-  assert.equal(await page.locator('#cost-report').inputValue(),'','Horizon change must invalidate the estimate');
+  assert.equal(await page.locator('#cost-summary').isVisible(),false,'Horizon change hides the stale estimate');
+  assert.equal(await page.locator('#cost-summary-text').innerText(),'');
   assert.ok(await page.locator('#cost-copy').isDisabled());
   await page.locator('#cost-a-flatMonthly').fill('-1');
   await page.locator('#cost-calculate').click();
   assert.match(await page.locator('#cost-status').innerText(),/Invalid .*amount/i);
-  assert.equal(await page.locator('#cost-report').inputValue(),'');
+  assert.equal(await page.locator('#cost-summary').isVisible(),false);
+  assert.equal(await page.locator('#cost-summary-text').innerText(),'');
   assert.ok(await page.locator('#cost-copy').isDisabled());
   await page.locator('#cost-reset').click();
   assert.equal(await page.locator('#cost-a-flatMonthly').inputValue(),'0');
-  assert.equal(await page.locator('#cost-report').inputValue(),'');
+  assert.equal(await page.locator('#cost-summary').isVisible(),false);
+  assert.equal(await page.locator('#cost-summary-text').innerText(),'');
 
 
   page.off('request',captureCalculatorRequest);
@@ -780,12 +794,16 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + '/', { waitUntil: 'networkidle' });
-  assert.ok(await page.locator('#recommend').isVisible(), 'Advisor button hidden on mobile');
-  await page.locator('#goal').selectOption('sales');
-  await page.locator('#recommend').click();
-  assert.equal(await page.locator('#result h4').count(), 2);
+  assert.equal(await page.locator('nav[aria-label="Choose your next step"] a').count(),3,
+    'Homepage intent links remain available on mobile');
+  const mobileSeoButton=page.locator('[data-shortlist-cat="SEO"]');
+  await mobileSeoButton.click();
+  assert.equal(await mobileSeoButton.getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await page.locator('#shortlist-items a').evaluateAll(links =>
+    links.map(link => link.lastElementChild?.textContent?.trim()).sort()),
+    ['Ahrefs','Mangools','Moz Pro','Screaming Frog SEO Spider','SE Ranking','Semrush']);
   await page.screenshot({ path: output + '/home-mobile.png', fullPage: true });
-  await checkAccessibility(page, 'homepage mobile results');
+  await checkAccessibility(page, 'homepage category browsing mobile');
   const bodyWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   if (bodyWidth > 395) {
     const offenders = await page.evaluate(() =>
@@ -859,8 +877,12 @@ try {
   await page.locator('#cost-a-flatMonthly').fill('2');
   await page.locator('#cost-b-flatMonthly').fill('3');
   await page.locator('#cost-calculate').click();
-  assert.match(await page.locator('#cost-report').inputValue(),/INR 24.00/);
-  assert.match(await page.locator('#cost-report').inputValue(),/INR 36.00/);
+  const mobileEstimate=await page.locator('#cost-summary-text').innerText();
+  assert.match(mobileEstimate,/12 months INR 24\.00/);
+  assert.match(mobileEstimate,/36 months INR 72\.00/);
+  assert.ok(await page.locator('#cost-copy').isEnabled());
+  await page.locator('#cost-copy').click();
+  assert.match(await page.locator('#cost-status').innerText(),/Estimate copied|Clipboard unavailable/);
   await checkAccessibility(page,'cost calculator mobile');
   await page.screenshot({path:output+'/cost-calculator-mobile.png',fullPage:true});
   const calculatorWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
@@ -977,7 +999,7 @@ try {
   }
 
   assert.deepEqual(errors, [], 'Browser JavaScript or local resource failures');
-  console.log('Browser QA passed: desktop/mobile, 3 advisor scenarios, 6 profiles, interactive category comparisons, private requirements worksheet, cost calculator and SaaS TCO guide, 3 trust pages.');
+  console.log('Browser QA passed: desktop/mobile, homepage category browsing, 6 profiles, Compare Tray a/b/c handoff, auto-rendered comparison, private requirements worksheet, structured cost summary and SaaS TCO guide, 3 trust pages.');
 } finally {
   await browser?.close();
   server.kill('SIGTERM');
