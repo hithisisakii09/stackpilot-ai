@@ -8,6 +8,7 @@ import { formatCatalogForDisplay } from '../../lib/catalog-display.mjs';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
+import ShortPreview from '../../components/ShortPreview.astro';
 
 const categories = comparisonCategories(products);
 const extendedProducts = getExtendedProducts();
@@ -69,6 +70,7 @@ const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({
   <PublicNav />
   <main id="main">
     <h1>Compare software candidates</h1>
+    <ShortPreview targetSlug="compare" targetType="compare" />
     <p>Compare preliminary entries <strong>within the same category</strong>. These tables show catalog descriptions, not tested feature parity or verified buyer suitability.</p>
     <p class="notice">All product claims, team fit, and current pricing remain unverified. These products are not ranked or endorsed, and there are no affiliate links.</p>
 
@@ -124,9 +126,24 @@ const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({
             <select id="compare-third" name="third"><option value="">No third tool</option></select>
           </label>
         </div>
+        <fieldset class="compare-planning-context">
+          <legend>Optional planning context</legend>
+          <label for="compare-seats">Team seats <output id="compare-seats-value" for="compare-seats">10</output>
+            <input id="compare-seats" type="range" min="1" max="100" value="10" />
+          </label>
+          <label for="compare-traffic">Monthly visits <output id="compare-traffic-value" for="compare-traffic">10,000</output>
+            <input id="compare-traffic" type="range" min="0" max="100000" step="1000" value="10000" />
+          </label>
+          <p class="helper">Context for your own vendor questions only; these values do not estimate prices or suitability.</p>
+        </fieldset>
         <button type="submit">Compare selected tools</button>
         <p id="comparison-error" role="alert"></p>
       </form>
+      <div class="compare-share-actions">
+        <button id="copy-share-link" type="button">Copy Share Link</button>
+        <p id="share-link-status" role="status" aria-live="polite"></p>
+        <a id="pricing-change-notice" href="mailto:hello@stackpilotai.app">Get notified if these vendors change pricing</a>
+      </div>
       <noscript><p>Enable JavaScript to use the interactive comparison, or review the category tables below.</p></noscript>
       <div id="comparison-result" aria-live="polite" aria-atomic="true"></div>
       <p class="helper">After comparing two candidates, download neutral questions to ask each vendor. Answers start unverified; evidence stays on your device.</p>

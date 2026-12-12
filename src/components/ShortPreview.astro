@@ -1,0 +1,33 @@
+---
+import shortHistory from '../data/agent-youtube-shorts.json';
+
+interface Props {
+  targetSlug: string;
+  targetType: 'guide' | 'compare';
+}
+
+const { targetSlug, targetType } = Astro.props;
+const matched = shortHistory.uploads.find((upload) =>
+  upload.targetSlug === targetSlug &&
+  upload.targetType === targetType &&
+  upload.privacyStatus === 'public' &&
+  /^https:\/\/(?:www\.)?youtube\.com\/shorts\/[A-Za-z0-9_-]+$/.test(upload.shortsUrl)
+);
+const href = matched?.shortsUrl || 'https://www.youtube.com/@StackpilotAI';
+const title = matched?.title || 'Watch StackPilot AI Shorts';
+const description = matched
+  ? 'A verified StackPilot AI Short about this guide.'
+  : 'Visit the StackPilot AI channel for short, practical software research videos.';
+---
+<aside class="short-preview" aria-label="StackPilot AI video preview">
+  <a href={href} target="_blank" rel="noopener noreferrer">
+    <span class="short-preview-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="34" height="34" focusable="false">
+        <rect x="2" y="2" width="44" height="44" rx="14" fill="#F8FAFC" stroke="#E2E8F0" />
+        <path d="M20 15.5v17l14-8.5-14-8.5Z" fill="#0F766E" />
+      </svg>
+    </span>
+    <span class="short-preview-copy"><strong>{title}</strong><span>{description}</span></span>
+    <span class="short-preview-action">Watch <span aria-hidden="true">↗</span></span>
+  </a>
+</aside>

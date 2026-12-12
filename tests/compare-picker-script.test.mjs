@@ -18,6 +18,8 @@ test('compare-picker.js executes safeState() without TypeError and populates too
       tagName: tag.toUpperCase(),
       value: initial.value ?? '',
       disabled: Boolean(initial.disabled),
+      min: initial.min ?? '',
+      max: initial.max ?? '',
       dataset: { ...(initial.dataset ?? {}) },
       selected: false,
       textContent: '',
@@ -63,13 +65,15 @@ test('compare-picker.js executes safeState() without TypeError and populates too
     ['#comparison-result', makeEl('div')],
     ['#comparison-error', makeEl('p')],
     ['#download-comparison-csv', makeEl('button', { disabled: true })],
-    ['#comparison-download-status', makeEl('p')]
+    ['#comparison-download-status', makeEl('p')],
+    ['#compare-seats', makeEl('input', { value: '10', min: '1', max: '100' })],
+    ['#compare-traffic', makeEl('input', { value: '10000', min: '0', max: '100000' })]
   ]);
   elements.get('#compare-category').append(Object.assign(makeEl('option', { value: 'CRM' }), { selected: true }));
 
   const context = {
     URLSearchParams,
-    location: { pathname: '/compare/', search: '?category=CRM&tools=hubspot,pipedrive,%3Cimg%3E' },
+    location: { pathname: '/compare/', search: '?category=CRM&a=hubspot&b=pipedrive&c=%3Cimg%3E&seats=22&traffic=45000', hash: '' },
     history: { replaceState() {} },
     document: {
       querySelector(sel) { return elements.get(sel) ?? null; },
@@ -83,6 +87,8 @@ test('compare-picker.js executes safeState() without TypeError and populates too
   assert.equal(elements.get('#compare-first').value, 'hubspot');
   assert.equal(elements.get('#compare-second').value, 'pipedrive');
   assert.equal(elements.get('#compare-third').value, '');
+  assert.equal(elements.get('#compare-seats').value, '22');
+  assert.equal(elements.get('#compare-traffic').value, '45000');
 
   elements.get('#compare-form').dispatchEvent({ type: 'submit', preventDefault() {} });
   assert.equal(elements.get('#comparison-result').children.length, 3);
@@ -103,4 +109,19 @@ test('compare-picker.js executes safeState() without TypeError and populates too
   elements.get('#compare-form').dispatchEvent({ type: 'submit', preventDefault() {} });
   const table = elements.get('#comparison-result').children[2].children[0];
   assert.equal(table.children[1].children[0].children.length, 4);
+});
+
+test('compare picker hydrates validated a/b/c slugs and bounded planning values', () => {
+  const html = readFileSync(new URL('../src/pages/compare/index.astro', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../public/scripts/compare-picker.js', import.meta.url), 'utf8');
+  assert.match(html, /id="compare-seats"/);
+  assert.match(html, /id="compare-traffic"/);
+  assert.match(html, /id="copy-share-link"/);
+  assert.match(source, /\['a', 'b', 'c'\]/);
+  assert.match(source, /navigator\.clipboard\.writeText/);
+  assert.doesNotMatch(source, /\.innerHTML\b/);
+  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  assert.match(headers, /default-src 'none'; script-src 'self';/);
+  assert.match(headers, /img-src 'self' data:;.*frame-src 'none'/s);
+  assert.doesNotMatch(html, /<script(?! type="application\/ld\+json")[^>]*>(?!\s*<\/script>)/i);
 });

@@ -1,5 +1,6 @@
 ---
 // SocialMeta — OG / Twitter card + favicon link
+import { canonicalUrl } from '../lib/site-origin.mjs';
 interface Props {
   title?: string;
   description?: string;
@@ -12,7 +13,7 @@ const {
 } = Astro.props;
 const siteOrigin = 'https://stackpilotai.app';
 const ogImage = `${siteOrigin}/og-default.png`;
-const canonicalHref = `${siteOrigin}${canonicalPath}`;
+const canonicalHref = canonicalUrl(canonicalPath);
 ---
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta property="og:type" content="website" />

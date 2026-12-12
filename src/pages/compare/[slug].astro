@@ -12,6 +12,7 @@ import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
 import CompareCostWidget from '../../components/CompareCostWidget.astro';
+import ShortPreview from '../../components/ShortPreview.astro';
 
 export function getStaticPaths() {
   const legacyPaths = getAllComparisonPairs().map(pair => ({
@@ -87,6 +88,7 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
   <main id="main">
     <p>Unverified buyer research worksheet</p>
     <h1>{pair.title}</h1>
+    <ShortPreview targetSlug={pair.slug} targetType="compare" />
     <p class="notice">
       <strong>Research-only boundary:</strong> This is not a verified feature comparison. The matrix contains unverified prompts rather than authenticated vendor specifications. It does not establish a better vendor, fit, or savings. No affiliate links or commercial rankings are active. Confirm all material details directly with each vendor before signing contracts.
     </p>
