@@ -90,7 +90,7 @@ try {
   for (const category of [
     { label: 'SEO', names: ['Ahrefs', 'Mangools', 'Moz Pro', 'SE Ranking', 'Screaming Frog SEO Spider', 'Semrush'] },
     { label: 'Managed Hosting', names: ['Cloudways', 'Flywheel', 'Kinsta', 'Pressable', 'SiteGround', 'WP Engine'] },
-    { label: 'CRM', names: ['ActiveCampaign', 'Close', 'Freshsales', 'HubSpot', 'Pipedrive', 'Salesforce Starter', 'monday CRM', 'Zoho CRM'] }
+    { label: 'CRM', names: ['ActiveCampaign', 'Close', 'Freshsales', 'HubSpot', 'Pipedrive', 'Salesforce Starter', 'Zoho CRM', 'monday CRM'] }
   ]) {
     const categoryButton = page.locator(`[data-shortlist-cat="${category.label}"]`);
     await categoryButton.click();

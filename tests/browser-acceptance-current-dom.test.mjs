@@ -13,7 +13,7 @@ test('browser acceptance follows homepage category browsing instead of the remov
 
 test('category expectations match homepage code-point sort and comparison locale sort', () => {
   assert.match(script, /label: 'SEO', names: \['Ahrefs', 'Mangools', 'Moz Pro', 'SE Ranking', 'Screaming Frog SEO Spider', 'Semrush'\]/);
-  assert.match(script, /label: 'CRM', names: \['ActiveCampaign', 'Close', 'Freshsales', 'HubSpot', 'Pipedrive', 'Salesforce Starter', 'monday CRM', 'Zoho CRM'\]/);
+  assert.match(script, /label: 'CRM', names: \['ActiveCampaign', 'Close', 'Freshsales', 'HubSpot', 'Pipedrive', 'Salesforce Starter', 'Zoho CRM', 'monday CRM'\]/);
   assert.match(script, /\['Ahrefs', 'Mangools', 'Moz Pro', 'Screaming Frog SEO Spider', 'SE Ranking', 'Semrush'\]/);
 });
 
