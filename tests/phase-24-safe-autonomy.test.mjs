@@ -33,8 +33,16 @@ test('six agent workflows arm auto-merge and push only unique run branches', () 
       workflow + ' must never push directly to main');
     assert.match(source, /pull-requests:\s*write/);
     assert.match(source, /node-version:\s*['"]22\.23\.4['"]/);
-    assert.match(source, /GH_TOKEN:\s*\$\{\{\s*secrets\.GH_AGENT_PAT\s*\|\|\s*github\.token\s*\}\}/,
-      workflow + ' must use the optional agent PAT for PR API calls so CI can run on bot-opened PRs');
+    if (workflow === 'agent-youtube-shorts.yml') {
+      assert.match(source, /GH_TOKEN:\s*\$\{\{\s*secrets\.GH_AGENT_PAT\s*\}\}/,
+        'Agent 3B must use the PAT so its PR starts required checks');
+      assert.match(source, /Verify PR automation token[\s\S]*GH_AGENT_PAT is required/,
+        'Agent 3B must refuse to upload if it cannot open a CI-triggering PR');
+      assert.match(source, /0 6 \* \* \*/, 'Agent 3B schedule must be daily');
+    } else {
+      assert.match(source, /GH_TOKEN:\s*\$\{\{\s*secrets\.GH_AGENT_PAT\s*\|\|\s*github\.token\s*\}\}/,
+        workflow + ' must use the optional agent PAT for PR API calls so CI can run on bot-opened PRs');
+    }
     assert.match(source, /uses:\s*actions\/checkout@[^\r\n]+[\s\S]{0,180}?token:\s*\$\{\{\s*secrets\.GH_AGENT_PAT\s*\|\|\s*github\.token\s*\}\}/,
       workflow + ' must use the agent PAT for checkout and authenticated pushes');
   }
@@ -81,7 +89,7 @@ test('YouTube privacy defaults to private, accepts the allowlist, and rejects un
   assert.match(workflow, /options:\s*\['public',\s*'private',\s*'unlisted'\]/);
   assert.match(workflow, /default:\s*public/);
   assert.match(workflow, /STACKPILOT_YOUTUBE_PRIVACY_STATUS:\s*\$\{\{\s*inputs\.privacy_status\s*\|\|\s*'public'\s*\}\}/);
-  assert.match(workflow, /0 6 \* \* 2,5/, 'scheduled uploads run Tuesday and Friday');
+  assert.match(workflow, /0 6 \* \* \*/, 'scheduled uploads run daily');
   assert.doesNotMatch(workflow, /github\.event\.inputs\.slug/, 'dispatch slug must not be shell-interpolated');
   const outreachWorkflow = read('.github/workflows/agent-vendor-outreach.yml');
   assert.match(outreachWorkflow, /STACKPILOT_ALLOW_LIVE_OUTREACH_SEND:\s*\$\{\{\s*vars\.STACKPILOT_ALLOW_LIVE_OUTREACH_SEND \|\| 'false' \}\}/);

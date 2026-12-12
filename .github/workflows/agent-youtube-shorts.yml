@@ -2,7 +2,7 @@ name: Agent 3B — YouTube Shorts Publisher
 
 on:
   schedule:
-    - cron: '0 6 * * 2,5'
+    - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
       slug:
@@ -50,6 +50,15 @@ jobs:
           node-version: '22.23.4'
           cache: 'npm'
 
+      - name: Verify PR automation token
+        env:
+          GH_AGENT_PAT: ${{ secrets.GH_AGENT_PAT }}
+        run: |
+          if [ -z "$GH_AGENT_PAT" ]; then
+            echo "GH_AGENT_PAT is required so the upload-history PR triggers required checks. Refusing to upload without it."
+            exit 1
+          fi
+
       - name: Install dependencies
         run: npm ci
 
@@ -95,15 +104,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Validate, test, build, and preflight
-        if: steps.diff.outputs.changed == 'true'
-        run: |
-          node --test tests/*.test.mjs
-          npm run build
-          node scripts/check-build.mjs
-          node scripts/release-preflight.mjs --json
-
-      - name: Commit and open PR
+      - name: Commit and open PR for required checks
         if: steps.diff.outputs.changed == 'true'
         run: |
           DATE=$(date -u +%Y-%m-%d)
@@ -121,4 +122,4 @@ jobs:
             --body-file /tmp/youtube-shorts-report.md)
           gh pr merge --auto --squash --delete-branch "$PR_URL" || echo "Auto-merge not enabled on repo settings yet; PR ready for manual merge."
         env:
-          GH_TOKEN: ${{ secrets.GH_AGENT_PAT || github.token }}
+          GH_TOKEN: ${{ secrets.GH_AGENT_PAT }}

@@ -195,6 +195,7 @@ export function selectNextTargetForShort({
   verifiedVendorFacts,
   extendedCatalog,
   existingUploads,
+  liveUploads = [],
   preferredSlug,
   siteOrigin = SITE_ORIGIN,
 } = {}) {
@@ -202,6 +203,9 @@ export function selectNextTargetForShort({
     ? existingUploads
     : (existingUploads?.uploads || []);
   const uploadedSlugs = new Set(uploadArray.map(u => u.targetSlug).filter(Boolean));
+  for (const upload of liveUploads) {
+    if (typeof upload?.targetSlug === 'string') uploadedSlugs.add(upload.targetSlug);
+  }
 
   const targets = buildTargetList({
     guides,
@@ -216,7 +220,6 @@ export function selectNextTargetForShort({
     if (preferred && !uploadedSlugs.has(preferredSlug)) {
       return preferred;
     }
-    return null;
   }
 
   return targets.find(t => !uploadedSlugs.has(t.targetSlug)) || null;
@@ -629,6 +632,158 @@ export async function exchangeYouTubeRefreshToken({
   };
 }
 
+async function youtubeApiGetJson(url, accessToken, fetchImpl, timeoutMs) {
+  const endpoint = validateGoogleApisUrl(url.href, 'www.googleapis.com');
+  let response;
+  try {
+    response = await fetchImpl(endpoint, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    throw new Error(`YouTube read request failed: ${scrubSecrets(error?.message || 'network failure', [accessToken]).slice(0, 160)}`);
+  }
+
+  const raw = await response.text();
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+  if (!response.ok) {
+    const errorCode = parsed?.error?.status || parsed?.error?.errors?.[0]?.reason || 'youtube_api_error';
+    const detail = typeof parsed?.error?.message === 'string' ? parsed.error.message : 'request rejected';
+    const safeDetail = scrubSecrets(detail.replace(/[\r\n\t]+/g, ' '), [accessToken]).slice(0, 120);
+    throw new Error(`YouTube read request failed: HTTP ${response.status} ${String(errorCode).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 48)}: ${safeDetail}`);
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`YouTube read request failed: HTTP ${response.status} invalid_json`);
+  }
+  return parsed;
+}
+
+/** Reads a bounded number of recent videos from the authenticated channel's uploads playlist. */
+export async function fetchRecentYouTubeUploads({
+  accessToken,
+  fetchImpl = globalThis.fetch,
+  maxPages = 10,
+  timeoutMs = 15000,
+} = {}) {
+  if (typeof accessToken !== 'string' || !accessToken.trim()) throw new Error('Missing YouTube access token');
+  if (typeof fetchImpl !== 'function') throw new Error('fetchImpl must be a function');
+  if (!Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > 10) throw new Error('maxPages must be between 1 and 10');
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000) throw new Error('timeoutMs must be between 1 and 30000');
+
+  const channelUrl = new URL('https://www.googleapis.com/youtube/v3/channels');
+  channelUrl.search = new URLSearchParams({ part: 'contentDetails', mine: 'true', maxResults: '1' });
+  const channel = await youtubeApiGetJson(channelUrl, accessToken, fetchImpl, timeoutMs);
+  const uploadsPlaylist = channel.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (typeof uploadsPlaylist !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uploadsPlaylist)) {
+    throw new Error('YouTube channel response did not include an uploads playlist');
+  }
+
+  const videoIds = [];
+  let pageToken;
+  for (let page = 0; page < maxPages; page++) {
+    const playlistUrl = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
+    playlistUrl.search = new URLSearchParams({
+      part: 'contentDetails',
+      playlistId: uploadsPlaylist,
+      maxResults: '50',
+      ...(pageToken ? { pageToken } : {}),
+    });
+    const pageData = await youtubeApiGetJson(playlistUrl, accessToken, fetchImpl, timeoutMs);
+    for (const item of pageData.items || []) {
+      const videoId = item?.contentDetails?.videoId;
+      if (typeof videoId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(videoId)) videoIds.push(videoId);
+    }
+    pageToken = typeof pageData.nextPageToken === 'string' ? pageData.nextPageToken : undefined;
+    if (!pageToken || !Array.isArray(pageData.items) || pageData.items.length === 0) break;
+  }
+
+  const videos = [];
+  for (let offset = 0; offset < videoIds.length; offset += 50) {
+    const videosUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+    videosUrl.search = new URLSearchParams({ part: 'snippet', id: videoIds.slice(offset, offset + 50).join(','), maxResults: '50' });
+    const videoData = await youtubeApiGetJson(videosUrl, accessToken, fetchImpl, timeoutMs);
+    for (const video of videoData.items || []) {
+      if (typeof video?.id !== 'string') continue;
+      videos.push(Object.freeze({
+        id: video.id,
+        title: typeof video.snippet?.title === 'string' ? video.snippet.title : '',
+        description: typeof video.snippet?.description === 'string' ? video.snippet.description : '',
+        publishedAt: typeof video.snippet?.publishedAt === 'string' ? video.snippet.publishedAt : null,
+      }));
+    }
+  }
+  return Object.freeze(videos);
+}
+
+function normalizeTitleForMatch(value) {
+  return String(value || '')
+    .replace(/#shorts\b/gi, ' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+/** Maps live video canonical links or exact target titles/slugs to known guide and comparison targets. */
+export function findLiveUploadedTargets({
+  guides,
+  verifiedVendorFacts,
+  extendedCatalog,
+  comparisons,
+  videos = [],
+  siteOrigin = SITE_ORIGIN,
+} = {}) {
+  const targets = buildTargetList({ guides, verifiedVendorFacts, extendedCatalog, comparisons, siteOrigin });
+  const targetBySlug = new Map(targets.map(target => [target.targetSlug, target]));
+  const matches = new Map();
+  const expectedHost = new URL(siteOrigin).hostname.toLowerCase();
+
+  for (const video of videos) {
+    if (!video || typeof video !== 'object') continue;
+    const texts = [video.description, video.title].filter(value => typeof value === 'string');
+    const matchedSlugs = new Set();
+    for (const text of texts) {
+      for (const rawUrl of text.match(/https?:\/\/[^\s<>"')]+/gi) || []) {
+        try {
+          const url = new URL(rawUrl.replace(/[.,!?;:]+$/, ''));
+          if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== expectedHost) continue;
+          const pageMatch = url.pathname.match(/^\/(?:guides|compare)\/([A-Za-z0-9_-]{1,128})(?:\/|$)/);
+          if (pageMatch && targetBySlug.has(pageMatch[1])) matchedSlugs.add(pageMatch[1]);
+        } catch {
+          // Ignore malformed URLs from untrusted video metadata.
+        }
+      }
+    }
+    const normalizedLiveTitle = normalizeTitleForMatch(video.title);
+    if (normalizedLiveTitle) {
+      for (const target of targets) {
+        const title = normalizeTitleForMatch(target.title);
+        const slug = normalizeTitleForMatch(target.targetSlug);
+        if (normalizedLiveTitle === title || (slug.length >= 8 && normalizedLiveTitle.includes(slug))) {
+          matchedSlugs.add(target.targetSlug);
+        }
+      }
+    }
+    for (const slug of matchedSlugs) {
+      if (!matches.has(slug)) {
+        matches.set(slug, Object.freeze({
+          targetSlug: slug,
+          canonicalUrl: targetBySlug.get(slug).canonicalUrl,
+          videoId: typeof video.id === 'string' ? video.id : null,
+        }));
+      }
+    }
+  }
+  return Object.freeze([...matches.values()]);
+}
+
 // ── 6. uploadYouTubeShort ───────────────────────────────────────────────────
 
 export async function uploadYouTubeShort({
@@ -826,6 +981,7 @@ export async function runYouTubeShortsAgent({
   verifiedVendorFacts,
   extendedCatalog = null,
   existingUploads,
+  liveUploads = [],
   siteOrigin = SITE_ORIGIN,
   preferredSlug,
   runAiPrompt,
@@ -838,6 +994,9 @@ export async function runYouTubeShortsAgent({
     ? existingUploads
     : (existingUploads?.uploads || []);
   const uploadedSlugs = new Set(uploadArray.map(u => u.targetSlug).filter(Boolean));
+  for (const upload of liveUploads) {
+    if (typeof upload?.targetSlug === 'string') uploadedSlugs.add(upload.targetSlug);
+  }
   const targets = buildTargetList({ guides, verifiedVendorFacts, extendedCatalog, siteOrigin });
   const eligibleTargets = targets.map(t => t.targetSlug).filter(s => !uploadedSlugs.has(s));
 
@@ -845,6 +1004,7 @@ export async function runYouTubeShortsAgent({
     eligibleTargets,
     eligibleCount: eligibleTargets.length,
     uploadedCount: uploadArray.length,
+    liveDuplicateCount: liveUploads.length,
     nextTargetSlug: eligibleTargets[0] || null,
     estimatedCostMinor: 0,
   };
@@ -861,6 +1021,7 @@ export async function runYouTubeShortsAgent({
     verifiedVendorFacts,
     extendedCatalog,
     existingUploads,
+    liveUploads,
     preferredSlug,
     siteOrigin,
   });
@@ -909,7 +1070,10 @@ export async function runYouTubeShortsAgent({
     };
   }
 
-  const currentUploadedSlugs = new Set(uploadArray.map(upload => upload?.targetSlug).filter(Boolean));
+  const currentUploadedSlugs = new Set([
+    ...uploadArray.map(upload => upload?.targetSlug).filter(Boolean),
+    ...liveUploads.map(upload => upload?.targetSlug).filter(Boolean),
+  ]);
   if (currentUploadedSlugs.has(target.targetSlug)) {
     const stillEligible = targets.map(item => item.targetSlug).filter(slug => !currentUploadedSlugs.has(slug));
     return {
@@ -1184,6 +1348,7 @@ export function formatShortsReportMarkdown(result) {
     `**Status:** \`${result.status}\``,
     `**Eligible targets:** ${result.eligibleCount ?? (result.eligibleTargets || []).length}`,
     `**Uploaded Shorts:** ${result.uploadedCount ?? 0}`,
+    `**Already live on YouTube (matched topics):** ${result.liveDuplicateCount ?? 0}`,
     `**Next target:** ${result.nextTargetSlug || 'none'}`,
     `**Estimated cost:** ${result.estimatedCostMinor ?? 0} minor units`,
     '',
