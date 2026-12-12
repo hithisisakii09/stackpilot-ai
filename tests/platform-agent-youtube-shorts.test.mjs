@@ -172,6 +172,55 @@ test('selectNextTargetForShort collects guides and both legacy + extended compar
   assert.equal(pickedExt.canonicalUrl, `${SITE_ORIGIN}/compare/hubspot-vs-salesforce-starter/`);
 });
 
+test('already-uploaded slugs are skipped for automatic and explicitly requested targets', () => {
+  const uploaded = {
+    schemaVersion: 1,
+    uploads: [{ targetSlug: 'crm-data-export-and-portability-guide' }],
+  };
+
+  const automatic = selectNextTargetForShort({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: SYNTHETIC_VENDOR_FACTS,
+    extendedCatalog: SYNTHETIC_EXTENDED_CATALOG,
+    existingUploads: uploaded,
+  });
+  const explicitlyRepeated = selectNextTargetForShort({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: SYNTHETIC_VENDOR_FACTS,
+    extendedCatalog: SYNTHETIC_EXTENDED_CATALOG,
+    existingUploads: uploaded,
+    preferredSlug: 'crm-data-export-and-portability-guide',
+  });
+
+  assert.notEqual(automatic?.targetSlug, 'crm-data-export-and-portability-guide');
+  assert.equal(explicitlyRepeated, null);
+});
+
+test('rechecks upload history after AI generation and skips a target uploaded during the call', async () => {
+  const existingUploads = { schemaVersion: 1, uploads: [] };
+  let uploadCalls = 0;
+  const result = await runYouTubeShortsAgent({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: SYNTHETIC_VENDOR_FACTS,
+    extendedCatalog: SYNTHETIC_EXTENDED_CATALOG,
+    existingUploads,
+    allowLiveYouTube: true,
+    allowLiveAi: true,
+    runAiPrompt: async () => {
+      existingUploads.uploads.push({ targetSlug: 'crm-data-export-and-portability-guide' });
+      return JSON.stringify(makeValidStoryboard());
+    },
+    renderAndUpload: async () => {
+      uploadCalls++;
+      return { videoId: 'video-1', shortsUrl: 'https://youtube.com/shorts/video-1', privacyStatus: 'private' };
+    },
+  });
+
+  assert.equal(result.status, 'duplicate_target_skipped');
+  assert.ok(result.eligibleCount > 0);
+  assert.equal(uploadCalls, 0);
+});
+
 // ── 3. Storyboard validation & HTML escaping ────────────────────────────────
 
 test('validateShortsStoryboard enforces 4 slides, #Shorts title <= 100 chars, canonical URL, and clean hashtags', () => {
@@ -259,7 +308,7 @@ test('runYouTubeShortsAgent appends a missing canonical URL before strict storyb
   assert.equal(rawHtml.status, 'invalid_ai_response');
   assert.match(rawHtml.error, /description contains HTML/);
 });
-test('renderSlideHtml escapes HTML injection and renders 1080x1920 Executive Slate layout', () => {
+test('renderSlideHtml escapes HTML injection and renders the 1080x1920 Luminous Bento brand palette', () => {
   const html = renderSlideHtml({
     slide: { kicker: '01 <script>', headline: 'Test & "Quote"', body: 'Body <img src=x onerror=alert(1)>' },
     slideIndex: 0,
@@ -267,13 +316,26 @@ test('renderSlideHtml escapes HTML injection and renders 1080x1920 Executive Sla
     brandName: 'StackPilot AI',
     siteHost: 'stackpilotai.app',
   });
+  assert.ok(html.includes('#FFFFFF'));
+  assert.ok(html.includes('#F8FAFC'));
+  assert.ok(html.includes('#E2E8F0'));
   assert.ok(html.includes('#0F172A'));
-  assert.ok(html.includes('#34D399'));
+  assert.ok(html.includes('#0F766E'));
+  assert.ok(html.includes('#14B8A6'));
   assert.ok(html.includes('1080px'));
   assert.ok(html.includes('1920px'));
+  assert.ok(html.includes('StackPilot AI · stackpilotai.app'));
   assert.ok(!html.includes('<script>'));
   assert.ok(!html.includes('<img '));
   assert.ok(html.includes('&lt;script&gt;'));
+
+  const hostileProgress = renderSlideHtml({
+    slide: { kicker: 'SAFE', headline: 'Safe', body: 'Safe' },
+    slideIndex: '<script>alert(1)</script>',
+    totalSlides: '<img src=x>',
+  });
+  assert.ok(!hostileProgress.includes('<script>'));
+  assert.ok(!hostileProgress.includes('<img '));
 });
 
 // ── 4. OAuth & YouTube Data API v3 Resumable Uploader + SSRF + Scrubbing ─────
@@ -414,12 +476,28 @@ test('scripts/agent-youtube-shorts.mjs --dry-run exits 0 offline and matches age
   assert.equal(parsed.status, 'dry_run');
   assert.equal(parsed.estimatedCostMinor, 0);
   assert.equal(parsed.uploadedCount, store.uploads.length);
+  const loggedSlugs = store.uploads.map(upload => upload.targetSlug);
+  assert.equal(new Set(loggedSlugs).size, loggedSlugs.length);
   assert.equal(typeof parsed.youtubeCredentialsConfigured, 'boolean');
   assert.equal(typeof parsed.geminiKeyConfigured, 'boolean');
   assert.ok((parsed.eligibleCount + parsed.uploadedCount) >= 18);
 
   const validation = validateShortsUploads(store);
   assert.deepEqual(validation.violations, []);
+});
+
+test('upload history rejects repeated target slugs', () => {
+  const store = JSON.parse(readFileSync(join(root, 'src/data/agent-youtube-shorts.json'), 'utf8'));
+  const duplicated = structuredClone(store);
+  duplicated.uploads.push({
+    ...duplicated.uploads[0],
+    id: 'short-duplicate-test',
+    videoId: 'duplicate-video',
+    shortsUrl: 'https://youtube.com/shorts/duplicate-video',
+  });
+
+  const validation = validateShortsUploads(duplicated);
+  assert.ok(validation.violations.some(violation => /duplicate targetSlug/.test(violation)));
 });
 
 test('.github/workflows/agent-youtube-shorts.yml uses node 22.23.4, unique GITHUB_RUN_ID branch, live flags, and never pushes to main', () => {
@@ -429,6 +507,8 @@ test('.github/workflows/agent-youtube-shorts.yml uses node 22.23.4, unique GITHU
   assert.match(wf, /STACKPILOT_ALLOW_LIVE_AI:\s*'true'/);
   assert.match(wf, /agent\/youtube-shorts-\$\{?DATE\}?-\$\{?GITHUB_RUN_ID\}?/);
   assert.ok(!/git push[^\n]*\bmain\b/.test(wf));
+  assert.match(wf, /set \+e[\s\S]*PUBLISHER_EXIT=\$\?[\s\S]*cat \/tmp\/youtube-shorts-report\.md >> "\$GITHUB_STEP_SUMMARY"[\s\S]*exit "\$PUBLISHER_EXIT"/);
+  assert.match(wf, /gh pr merge --auto --squash --delete-branch/);
 });
 
 // ── 7. generateTranceWavBuffer & buildFfmpegShortsArgs unit tests ────────────

@@ -74,12 +74,17 @@ jobs:
           INPUT_SLUG: ${{ inputs.slug || '' }}
           STACKPILOT_YOUTUBE_PRIVACY_STATUS: ${{ inputs.privacy_status || 'public' }}
         run: |
+          set +e
           if [ -n "$INPUT_SLUG" ]; then
             node scripts/agent-youtube-shorts.mjs --live --write --report-out /tmp/youtube-shorts-report.md --slug "$INPUT_SLUG"
           else
             node scripts/agent-youtube-shorts.mjs --live --write --report-out /tmp/youtube-shorts-report.md
           fi
-          cat /tmp/youtube-shorts-report.md >> "$GITHUB_STEP_SUMMARY"
+          PUBLISHER_EXIT=$?
+          if [ -f /tmp/youtube-shorts-report.md ]; then
+            cat /tmp/youtube-shorts-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$PUBLISHER_EXIT"
 
       - name: Check for changes to agent-youtube-shorts.json
         id: diff

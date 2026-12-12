@@ -1,7 +1,7 @@
 /**
  * Phase 19 — Autonomous YouTube Shorts Generator & Uploader
  *
- * Offline-first, fail-closed storyboard builder, Executive Slate 1080x1920
+ * Offline-first, fail-closed storyboard builder, Luminous Bento 1080x1920
  * slide renderer, and zero-dependency YouTube Data API v3 resumable uploader.
  * Zero new npm dependencies.
  */
@@ -346,7 +346,11 @@ export function renderSlideHtml({
   const safeBody = escapeHtml(slide?.body || '');
   const safeBrand = escapeHtml(brandName);
   const safeHost = escapeHtml(siteHost);
-  const progressPct = Math.round(((slideIndex + 1) / Math.max(totalSlides, 1)) * 100);
+  const slideCount = Number.isSafeInteger(totalSlides) ? Math.max(totalSlides, 1) : 1;
+  const currentSlide = Number.isSafeInteger(slideIndex)
+    ? Math.min(Math.max(slideIndex + 1, 1), slideCount)
+    : 1;
+  const progressPct = Math.round((currentSlide / slideCount) * 100);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -357,88 +361,178 @@ export function renderSlideHtml({
   html, body {
     width: 1080px;
     height: 1920px;
-    background: #0F172A;
-    color: #FFFFFF;
+    background: #F8FAFC;
+    color: #0F172A;
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
     overflow: hidden;
   }
   .frame {
     width: 1080px;
     height: 1920px;
-    padding: 120px 88px;
+    padding: 72px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    background: linear-gradient(165deg, #0F172A 0%, #1E293B 100%);
+    gap: 28px;
+    background: #F8FAFC;
   }
   .top-bar {
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 20px;
   }
   .brand-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 28px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #94A3B8;
+    gap: 18px;
+    padding: 28px 32px;
+    border: 2px solid #E2E8F0;
+    border-radius: 28px;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-size: 27px;
   }
   .brand-name {
-    color: #34D399;
+    color: #0F172A;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .brand-host {
+    color: #0F766E;
+    font-weight: 600;
+  }
+  .step-count {
+    flex: 0 0 auto;
+    padding: 12px 18px;
+    border: 1px solid #CCFBF1;
+    border-radius: 999px;
+    background: #F0FDFA;
+    color: #0F766E;
+    font-size: 22px;
     font-weight: 700;
   }
   .progress-track {
     width: 100%;
-    height: 10px;
-    background: rgba(255, 255, 255, 0.12);
+    height: 12px;
+    background: #E2E8F0;
     border-radius: 999px;
     overflow: hidden;
   }
   .progress-fill {
     width: ${progressPct}%;
     height: 100%;
-    background: #34D399;
+    background: linear-gradient(90deg, #0F766E, #14B8A6);
   }
   .content {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: 1.15fr 0.85fr;
+    gap: 24px;
+  }
+  .headline-card {
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 44px;
-    border-left: 6px solid #34D399;
-    padding-left: 44px;
+    justify-content: center;
+    gap: 36px;
+    padding: 56px;
+    border: 2px solid #E2E8F0;
+    border-radius: 40px;
+    background: #FFFFFF;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.055);
+  }
+  .detail-grid {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(230px, 0.75fr);
+    gap: 24px;
+  }
+  .body-card, .slide-card {
+    min-width: 0;
+    border: 2px solid #E2E8F0;
+    border-radius: 36px;
+    background: #FFFFFF;
+  }
+  .body-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 42px;
+  }
+  .body-accent {
+    flex: 0 0 12px;
+    min-height: 88px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #14B8A6, #0F766E);
+  }
+  .slide-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 38px;
+    background: #F8FAFC;
+  }
+  .slide-label {
+    color: #0F766E;
+    font-size: 23px;
+    font-weight: 750;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .slide-number {
+    color: #0F172A;
+    font-size: 92px;
+    font-weight: 750;
+    letter-spacing: -0.08em;
+    line-height: 0.95;
+  }
+  .slide-total {
+    color: #475569;
+    font-size: 25px;
+    font-weight: 600;
   }
   .kicker {
-    font-size: 32px;
+    align-self: flex-start;
+    padding: 13px 20px;
+    border: 1px solid #CCFBF1;
+    border-radius: 999px;
+    background: #F0FDFA;
+    font-size: 25px;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #34D399;
+    color: #0F766E;
   }
   .headline {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 84px;
-    line-height: 1.12;
+    font-size: 78px;
+    line-height: 1.08;
     font-weight: 700;
-    color: #FFFFFF;
+    letter-spacing: -0.055em;
+    color: #0F172A;
   }
   .body {
-    font-size: 46px;
-    line-height: 1.45;
-    color: #E2E8F0;
+    font-size: 39px;
+    line-height: 1.38;
+    color: #334155;
   }
   .footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-top: 36px;
-    border-top: 2px solid rgba(52, 211, 153, 0.35);
-    font-size: 28px;
-    color: #94A3B8;
+    gap: 16px;
+    padding: 24px 30px;
+    border: 2px solid #E2E8F0;
+    border-radius: 26px;
+    background: #FFFFFF;
+    font-size: 23px;
+    color: #475569;
   }
   .cta {
-    color: #34D399;
+    color: #0F766E;
     font-weight: 600;
+    text-align: right;
   }
 </style>
 </head>
@@ -446,19 +540,31 @@ export function renderSlideHtml({
   <main class="frame">
     <header class="top-bar">
       <div class="brand-row">
-        <span class="brand-name">${safeBrand}</span>
-        <span>${slideIndex + 1} / ${totalSlides}</span>
+        <span><span class="brand-name">${safeBrand}</span><span> · </span><span class="brand-host">${safeHost}</span></span>
+        <span class="step-count">${currentSlide} / ${slideCount}</span>
       </div>
       <div class="progress-track"><div class="progress-fill"></div></div>
     </header>
     <section class="content">
-      <div class="kicker">${safeKicker}</div>
-      <h1 class="headline">${safeHeadline}</h1>
-      <p class="body">${safeBody}</p>
+      <article class="headline-card">
+        <div class="kicker">${safeKicker}</div>
+        <h1 class="headline">${safeHeadline}</h1>
+      </article>
+      <div class="detail-grid">
+        <article class="body-card">
+          <span class="body-accent" aria-hidden="true"></span>
+          <p class="body">${safeBody}</p>
+        </article>
+        <aside class="slide-card" aria-label="Slide ${currentSlide} of ${slideCount}">
+          <span class="slide-label">Editorial brief</span>
+          <strong class="slide-number">${String(currentSlide).padStart(2, '0')}</strong>
+          <span class="slide-total">SLIDE / ${String(slideCount).padStart(2, '0')}</span>
+        </aside>
+      </div>
     </section>
     <footer class="footer">
       <span>Official Vendor Docs Only</span>
-      <span class="cta">${safeHost}</span>
+      <span class="cta">${safeBrand} · ${safeHost}</span>
     </footer>
   </main>
 </body>
@@ -642,6 +748,7 @@ export function validateShortsUploads(data, allowedCanonicalUrls = null) {
   }
 
   const allowedCanon = allowedCanonicalUrls ? new Set(allowedCanonicalUrls) : null;
+  const seenTargetSlugs = new Set();
 
   for (let i = 0; i < data.uploads.length; i++) {
     const item = data.uploads[i];
@@ -649,7 +756,13 @@ export function validateShortsUploads(data, allowedCanonicalUrls = null) {
     const prefix = `uploads[${i}] (${item.id || 'unknown'})`;
 
     if (typeof item.id !== 'string' || !item.id) violations.push(`${prefix}: missing id`);
-    if (typeof item.targetSlug !== 'string' || !item.targetSlug) violations.push(`${prefix}: missing targetSlug`);
+    if (typeof item.targetSlug !== 'string' || !item.targetSlug) {
+      violations.push(`${prefix}: missing targetSlug`);
+    } else if (seenTargetSlugs.has(item.targetSlug)) {
+      violations.push(`${prefix}: duplicate targetSlug`);
+    } else {
+      seenTargetSlugs.add(item.targetSlug);
+    }
     if (!['guide', 'comparison'].includes(item.targetType)) violations.push(`${prefix}: invalid targetType`);
 
     if (typeof item.canonicalUrl !== 'string' || !item.canonicalUrl.startsWith('https://')) {
@@ -793,6 +906,19 @@ export async function runYouTubeShortsAgent({
       ...baseResult,
       status: 'invalid_ai_response',
       error: validation.error,
+    };
+  }
+
+  const currentUploadedSlugs = new Set(uploadArray.map(upload => upload?.targetSlug).filter(Boolean));
+  if (currentUploadedSlugs.has(target.targetSlug)) {
+    const stillEligible = targets.map(item => item.targetSlug).filter(slug => !currentUploadedSlugs.has(slug));
+    return {
+      ...baseResult,
+      status: 'duplicate_target_skipped',
+      eligibleTargets: stillEligible,
+      eligibleCount: stillEligible.length,
+      uploadedCount: uploadArray.length,
+      nextTargetSlug: stillEligible[0] || null,
     };
   }
 
