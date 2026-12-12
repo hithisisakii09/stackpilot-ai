@@ -330,7 +330,7 @@ try {
   assert.equal(await page.locator('#cost-year-a').innerText(),'INR 309.20');
   assert.equal(await page.locator('#cost-three-year-a').innerText(),'INR 827.60');
   assert.equal(await page.locator('#cost-three-year-b').innerText(),'INR 828.00');
-  assert.match(estimate,/Option B has the lower entered-cost estimate/);
+  assert.match(estimate,/Option B is lower by INR \d+\.\d{2} over 12 months/);
   assert.match(estimate,/not vendor-verified pricing/i);
   const costCopy=page.locator('#cost-copy');
   assert.equal(await costCopy.innerText(),'Copy Summary');
