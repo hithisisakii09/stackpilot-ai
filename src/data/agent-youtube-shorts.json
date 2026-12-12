@@ -38,6 +38,25 @@
       "privacyStatus": "private",
       "uploadedAt": "2026-11-28T16:45:43.755Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-c0a71152e683",
+      "targetSlug": "hubspot-vs-pipedrive-seat-scaling-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/",
+      "title": "HubSpot vs Pipedrive Seat Scaling & Hub Licensing Guide #Shorts",
+      "hashtags": [
+        "#HubSpot",
+        "#Pipedrive",
+        "#CRM",
+        "#SaaS",
+        "#Shorts"
+      ],
+      "videoId": "0qUTLCa4RJI",
+      "shortsUrl": "https://youtube.com/shorts/0qUTLCa4RJI",
+      "privacyStatus": "public",
+      "uploadedAt": "2026-12-12T13:48:11.438Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
