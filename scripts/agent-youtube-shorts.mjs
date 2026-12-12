@@ -52,6 +52,8 @@ const {
   selectNextTargetForShort,
   renderSlideHtml,
   exchangeYouTubeRefreshToken,
+  fetchRecentYouTubeUploads,
+  findLiveUploadedTargets,
   uploadYouTubeShort,
   resolveYouTubePrivacyStatus,
   runYouTubeShortsAgent,
@@ -125,6 +127,32 @@ const adapters = {
   openai: createOpenAIFallbackAdapter({ apiKey: process.env.OPENAI_API_KEY ?? '' }),
 };
 const registry = createFreeTierModelRegistry();
+
+let youtubeAccessToken;
+let liveUploads = [];
+if (allowLiveYouTube && allowLiveAi) {
+  try {
+    const auth = await exchangeYouTubeRefreshToken({
+      clientId: process.env.YOUTUBE_CLIENT_ID ?? '',
+      clientSecret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
+      refreshToken: process.env.YOUTUBE_REFRESH_TOKEN ?? '',
+    });
+    youtubeAccessToken = auth.accessToken;
+    const channelVideos = await fetchRecentYouTubeUploads({ accessToken: youtubeAccessToken });
+    liveUploads = findLiveUploadedTargets({
+      guides,
+      verifiedVendorFacts,
+      extendedCatalog,
+      videos: channelVideos,
+      siteOrigin: SITE_ORIGIN,
+    });
+    process.stderr.write(`[agent-youtube-shorts] Live channel scan matched ${liveUploads.length} existing target(s).\n`);
+  } catch (err) {
+    const safeErr = redactSecrets(err.message || String(err));
+    process.stderr.write(`[agent-youtube-shorts] Live channel duplicate check failed closed: ${safeErr}\n`);
+    process.exit(1);
+  }
+}
 
 async function runAiPrompt(request) {
   const res = await executeLiveRoutedPrompt({
@@ -211,14 +239,12 @@ async function renderAndUpload({ storyboard }) {
   execFileSync('ffmpeg', ffmpegArgs, { stdio: 'pipe' });
 
   const videoBuffer = readFileSync(mp4Path);
-  const { accessToken } = await exchangeYouTubeRefreshToken({
-    clientId: process.env.YOUTUBE_CLIENT_ID ?? '',
-    clientSecret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
-    refreshToken: process.env.YOUTUBE_REFRESH_TOKEN ?? '',
-  });
+  if (typeof youtubeAccessToken !== 'string' || !youtubeAccessToken) {
+    throw new Error('YouTube OAuth token unavailable after live channel check');
+  }
 
   return uploadYouTubeShort({
-    accessToken,
+    accessToken: youtubeAccessToken,
     videoBuffer,
     metadata: {
       title: storyboard.title,
@@ -234,6 +260,7 @@ try {
   result = await runYouTubeShortsAgent({
     guides,
     existingUploads,
+    liveUploads,
     verifiedVendorFacts,
     extendedCatalog,
     siteOrigin: SITE_ORIGIN,

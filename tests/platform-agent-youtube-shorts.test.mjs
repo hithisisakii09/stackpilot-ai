@@ -11,6 +11,8 @@ import {
   validateShortsStoryboard,
   renderSlideHtml,
   exchangeYouTubeRefreshToken,
+  fetchRecentYouTubeUploads,
+  findLiveUploadedTargets,
   uploadYouTubeShort,
   validateShortsUploads,
   runYouTubeShortsAgent,
@@ -193,7 +195,110 @@ test('already-uploaded slugs are skipped for automatic and explicitly requested 
   });
 
   assert.notEqual(automatic?.targetSlug, 'crm-data-export-and-portability-guide');
-  assert.equal(explicitlyRepeated, null);
+  assert.ok(explicitlyRepeated);
+  assert.notEqual(explicitlyRepeated.targetSlug, 'crm-data-export-and-portability-guide');
+});
+
+test('live YouTube canonical URLs and exact titles prevent repeats across guides and comparisons', () => {
+  const videos = [
+    {
+      id: 'live-guide',
+      title: 'Another title #Shorts',
+      description: `Watch: ${CANONICAL_GUIDE_URL}`,
+    },
+    {
+      id: 'live-comparison',
+      title: 'hubspot-vs-zoho-crm #Shorts',
+      description: 'Research summary without a page link.',
+    },
+  ];
+  const matches = findLiveUploadedTargets({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: SYNTHETIC_VENDOR_FACTS,
+    extendedCatalog: SYNTHETIC_EXTENDED_CATALOG,
+    videos,
+  });
+
+  assert.deepEqual(matches.map(item => item.targetSlug), [
+    'crm-data-export-and-portability-guide',
+    'hubspot-vs-zoho-crm',
+  ]);
+});
+
+test('Agent 3B skips channel-live topics before AI and selects the next target', async () => {
+  let promptedTarget;
+  const result = await runYouTubeShortsAgent({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: SYNTHETIC_VENDOR_FACTS,
+    extendedCatalog: SYNTHETIC_EXTENDED_CATALOG,
+    existingUploads: { schemaVersion: 1, uploads: [] },
+    liveUploads: [{ targetSlug: 'crm-data-export-and-portability-guide' }],
+    allowLiveYouTube: true,
+    allowLiveAi: true,
+    runAiPrompt: async request => {
+      promptedTarget = request.prompt.match(/Canonical URL: (\S+)/)?.[1];
+      return JSON.stringify(makeValidStoryboard());
+    },
+  });
+
+  assert.equal(result.status, 'storyboard_ready');
+  assert.notEqual(result.target.targetSlug, 'crm-data-export-and-portability-guide');
+  assert.equal(promptedTarget, result.target.canonicalUrl);
+});
+
+test('YouTube uploads scanner follows the channel uploads playlist and reads video descriptions', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const parsed = new URL(url);
+    calls.push({ url: parsed, authorization: init.headers.Authorization });
+    if (parsed.pathname.endsWith('/channels')) {
+      return new Response(JSON.stringify({
+        items: [{ contentDetails: { relatedPlaylists: { uploads: 'uploads-list' } } }],
+      }), { status: 200 });
+    }
+    if (parsed.pathname.endsWith('/playlistItems')) {
+      return new Response(JSON.stringify({
+        items: [{ contentDetails: { videoId: 'video-from-playlist' } }],
+      }), { status: 200 });
+    }
+    if (parsed.pathname.endsWith('/videos')) {
+      return new Response(JSON.stringify({
+        items: [{
+          id: 'video-from-playlist',
+          snippet: {
+            title: 'Published research #Shorts',
+            description: `Read more: ${CANONICAL_GUIDE_URL}`,
+            publishedAt: '2026-12-10T06:00:00Z',
+          },
+        }],
+      }), { status: 200 });
+    }
+    throw new Error('Unexpected YouTube endpoint');
+  };
+
+  const videos = await fetchRecentYouTubeUploads({ accessToken: 'ya29.test-token', fetchImpl });
+  assert.equal(videos.length, 1);
+  assert.equal(videos[0].id, 'video-from-playlist');
+  assert.equal(videos[0].description.includes(CANONICAL_GUIDE_URL), true);
+  assert.ok(calls.every(call => call.url.hostname === 'www.googleapis.com'));
+  assert.ok(calls.every(call => call.authorization === 'Bearer ya29.test-token'));
+  assert.ok(calls.every(call => !call.url.href.includes('ya29.test-token')));
+});
+
+test('YouTube uploads scanner sanitizes OAuth scope failures', async () => {
+  await assert.rejects(
+    () => fetchRecentYouTubeUploads({
+      accessToken: 'ya29.private-token',
+      fetchImpl: async () => new Response(JSON.stringify({
+        error: { code: 403, status: 'PERMISSION_DENIED', message: 'youtube.readonly scope required ya29.private-token' },
+      }), { status: 403 }),
+    }),
+    error => {
+      assert.match(error.message, /HTTP 403.*PERMISSION_DENIED/);
+      assert.doesNotMatch(error.message, /private-token/);
+      return true;
+    },
+  );
 });
 
 test('rechecks upload history after AI generation and skips a target uploaded during the call', async () => {
@@ -509,6 +614,12 @@ test('.github/workflows/agent-youtube-shorts.yml uses node 22.23.4, unique GITHU
   assert.ok(!/git push[^\n]*\bmain\b/.test(wf));
   assert.match(wf, /set \+e[\s\S]*PUBLISHER_EXIT=\$\?[\s\S]*cat \/tmp\/youtube-shorts-report\.md >> "\$GITHUB_STEP_SUMMARY"[\s\S]*exit "\$PUBLISHER_EXIT"/);
   assert.match(wf, /gh pr merge --auto --squash --delete-branch/);
+  assert.match(wf, /0 6 \* \* \*/, 'scheduled uploads run daily');
+  assert.match(wf, /GH_AGENT_PAT/);
+  assert.ok(wf.indexOf('git push -u origin') < wf.indexOf('gh pr create'));
+  assert.ok(wf.indexOf('gh pr create') < wf.indexOf('gh pr merge --auto'));
+  assert.doesNotMatch(wf, /- name: Validate, test, build, and preflight/,
+    'the required PR checks must run after the upload-history branch is pushed');
 });
 
 // ── 7. generateTranceWavBuffer & buildFfmpegShortsArgs unit tests ────────────
