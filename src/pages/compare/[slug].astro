@@ -86,15 +86,15 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
   <a href="#main" class="skip-link">Skip to main content</a>
   <PublicNav />
   <main id="main">
-    <p>Unverified buyer research worksheet</p>
+    <p>Vendor-Doc Checked ({verifiedDocs.checkedAt}) · Independent B2B SaaS research</p>
     <h1>{pair.title}</h1>
     <ShortPreview targetSlug={pair.slug} targetType="compare" />
     <p class="notice">
-      <strong>Research-only boundary:</strong> This is not a verified feature comparison. The matrix contains unverified prompts rather than authenticated vendor specifications. It does not establish a better vendor, fit, or savings. No affiliate links or commercial rankings are active. Confirm all material details directly with each vendor before signing contracts.
+      <strong>Evidence boundary:</strong> The dated excerpts below reflect vendor documentation, not a complete feature comparison or product-fit assessment. Buyer questions are prompts to verify directly with each provider; no winner is calculated. No paid placements or active affiliate links exist.
     </p>
 
     <section aria-labelledby="verified-docs">
-      <h2 id="verified-docs">First-party vendor documentation snapshot (checked {verifiedDocs.checkedAt})</h2>
+      <h2 id="verified-docs">Vendor-Doc Checked ({verifiedDocs.checkedAt}) · First-party documentation snapshot</h2>
       <p>Owner-reviewed excerpts from official vendor documentation. Vendor pricing, quotas, and plan terms change periodically; confirm current details directly via the linked official documentation below.</p>
       <div class="table-scroll" role="region" tabindex="0" aria-label={`First-party vendor documentation snapshot for ${pair.title}, scroll horizontally for all columns`}>
         <table>
@@ -126,7 +126,7 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
 
     <section aria-labelledby="side-by-side">
       <h2 id="side-by-side">Questions to verify with each vendor</h2>
-      <div class="table-scroll" role="region" tabindex="0" aria-label="Unverified vendor research questions, scroll horizontally for all columns">
+      <div class="table-scroll" role="region" tabindex="0" aria-label="Vendor verification questions, scroll horizontally for all columns">
         <table>
           <thead>
             <tr>
@@ -142,7 +142,7 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
                   <strong>{row.dimension}</strong>
                   <br />
                   <small class="claim-context">{row.buyerContext}</small>
-                  <small class="claim-meta">Evidence: {row.evidenceStatus} · Claim ID: {row.claimId} · No editorial approval</small>
+                  <small class="claim-meta">Buyer verification prompt; not a vendor statement.</small>
                 </th>
                 <td>{row.firstValue}</td>
                 <td>{row.secondValue}</td>
@@ -153,7 +153,7 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
                   <strong>{row.dimension}</strong>
                   <br />
                   <small class="claim-context">{row.buyerContext}</small>
-                  <small class="claim-meta">Unverified buyer prompt · No editorial approval</small>
+                  <small class="claim-meta">Buyer verification prompt; not a vendor statement.</small>
                 </th>
                 <td>{row.firstValue}</td>
                 <td>{row.secondValue}</td>

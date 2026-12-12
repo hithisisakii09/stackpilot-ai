@@ -124,12 +124,13 @@ test('protected noindex worksheet exists, uses fixed selectors and local-only ex
  assert.match(html,/form\.addEventListener\('reset'/);
  assert.doesNotMatch(html,/<iframe|fetch\(|XMLHttpRequest|localStorage|sessionStorage|<form[^>]*action=/i);
 });
-test('homepage, source identity, UAT packet and actual Chromium QA link to worksheet',()=>{
+test('internal source identity, UAT packet and actual Chromium QA link to worksheet without exposing it on the homepage',()=>{
  const home=readFileSync('src/pages/index.astro','utf8');
  const identity=readFileSync('src/pages/preview-build/index.astro','utf8');
  const packet=readFileSync('src/lib/preview-uat-packet.mjs','utf8');
  const qa=readFileSync('scripts/browser-acceptance.mjs','utf8');
- for(const html of [home,identity,packet,qa])
+ assert.doesNotMatch(home,/\/tools\/private-uat-worksheet\//);
+ for(const html of [identity,packet,qa])
   assert.match(html,/\/tools\/private-uat-worksheet\//);
  assert.match(qa,/stackpilot-owner-uat-evidence\.csv/);
  assert.match(qa,/#owner-uat-report/);

@@ -36,12 +36,11 @@ test('safe routing module never imports the private research matrix or embeds ca
   assert.equal(source.includes(literal),false);
 });
 
-test('homepage advisor exposes only public-safe profile and canonical comparison links',()=>{
+test('homepage category discovery avoids unsupported advisor and internal route links',()=>{
  const page=readFileSync(new URL('../src/pages/index.astro',import.meta.url),'utf8');
- assert.match(page,/import\s*\{\s*getPublicComparisonRoute\s*\}\s*from\s*['"]\.\.\/lib\/public-comparison-routes\.mjs['"]/);
- assert.match(page,/getPublicComparisonRoute\(product\.id\)/);
- assert.match(page,/\/software\/\$\{product\.id\}\//);
- assert.match(page,/View (?:candidate )?profile|View product profile|Product profile/);
- assert.match(page,/Review questions for category peer/);
+ assert.match(page,/Browse software by category/);
+ assert.match(page,/\/software\/\?q=CRM/);
+ assert.doesNotMatch(page,/\/preview-build\/|\/tools\/private-uat-worksheet\//);
+ assert.doesNotMatch(page,/getPublicComparisonRoute\(product\.id\)/);
  assert.doesNotMatch(page,/import .*recommend-explainability|import .*comparison-pairs/);
 });

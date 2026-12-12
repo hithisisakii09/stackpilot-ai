@@ -99,7 +99,7 @@ test('getVerifiedVendorFactsForProduct returns snapshots for all 6 vendors and /
     const distFile = new URL(`../dist/software/${productId}/index.html`, import.meta.url);
     if (existsSync(distFile)) {
       const html = readFileSync(distFile, 'utf8');
-      assert.match(html, /First-party vendor documentation snapshot \(checked 2026-11-27\)/);
+      assert.match(html, /Vendor-Doc Checked \(2026-11-27\)/);
       for (const row of snapshot.rows) {
         assert.ok(html.includes(`href="${row.entry.sourceUrl}"`), `${productId} missing ${row.entry.sourceUrl}`);
       }

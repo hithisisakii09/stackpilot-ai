@@ -97,7 +97,7 @@ test('new private review page and homepage use actual provider metadata, no netw
  assert.doesNotMatch(page,/<script|<form|fetch\(|XMLHttpRequest|localStorage|affiliateUrl|NETLIFY_AUTH_TOKEN|cookie/i);
  // Must not contain hardcoded PR number references in display text
  assert.doesNotMatch(page,/draft PR #1\b/i,'page must not hardcode PR #1 in display text');
- assert.match(home,/href="\/preview-build\/"/);
+ assert.doesNotMatch(home,/href="\/preview-build\/"/);
 });
 test('owner SHA-bound UAT asks for actual authenticated hosted identity match, not a CI approval',()=>{
  const packet=readFileSync('src/lib/preview-uat-packet.mjs','utf8');
