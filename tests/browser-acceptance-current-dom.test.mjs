@@ -11,6 +11,12 @@ test('browser acceptance follows homepage category browsing instead of the remov
   assert.match(script, /Choose your next step/);
 });
 
+test('category expectations match homepage code-point sort and comparison locale sort', () => {
+  assert.match(script, /label: 'SEO', names: \['Ahrefs', 'Mangools', 'Moz Pro', 'SE Ranking', 'Screaming Frog SEO Spider', 'Semrush'\]/);
+  assert.match(script, /label: 'CRM', names: \['ActiveCampaign', 'Close', 'Freshsales', 'HubSpot', 'Pipedrive', 'Salesforce Starter', 'monday CRM', 'Zoho CRM'\]/);
+  assert.match(script, /\['Ahrefs', 'Mangools', 'Moz Pro', 'Screaming Frog SEO Spider', 'SE Ranking', 'Semrush'\]/);
+});
+
 test('browser acceptance covers directory Compare Tray a/b/c handoff and compare auto-render', () => {
   assert.match(script, /data-compare-pick/);
   assert.match(script, /#compare-tray/);
