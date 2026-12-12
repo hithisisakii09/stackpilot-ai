@@ -2,6 +2,9 @@
 import { canonicalUrl } from '../lib/site-origin.mjs';
 import products from '../data/products.json';
 import { getExtendedProducts, getExtendedComparisons } from '../lib/extended-catalog.mjs';
+import rawExtendedCatalog from '../data/extended-catalog.json';
+import { validateExtendedCatalog } from '../lib/extended-catalog.mjs';
+import { getVerifiedVendorFactsForProduct } from '../lib/verified-vendor-facts.mjs';
 import { formatCatalogForDisplay } from '../lib/catalog-display.mjs';
 import PublicNav from '../components/PublicNav.astro';
 import PublicFooter from '../components/PublicFooter.astro';
@@ -9,7 +12,20 @@ import SocialMeta from '../components/SocialMeta.astro';
 
 const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
-const displayCatalog = formatCatalogForDisplay(products, extendedProducts);
+const extendedCounts = {
+  CRM: extendedProducts.filter((product) => product.category === 'sales').length,
+  SEO: extendedProducts.filter((product) => product.category === 'seo').length,
+  Hosting: extendedProducts.filter((product) => product.category === 'hosting').length
+};
+const checkedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
+const vendorDocDates = Object.fromEntries([
+  ...products.map((product) => [product.id, getVerifiedVendorFactsForProduct(product.id).checkedAt]),
+  ...extendedProducts.map((product) => [product.id, checkedExtended.checkedAt])
+]);
+const displayCatalog = formatCatalogForDisplay(products, extendedProducts).map((product) => ({
+  ...product,
+  vendorDocCheckedAt: vendorDocDates[product.id]
+}));
 const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
 const DUEL_SUBTITLES = {
   'hubspot-vs-zoho-crm': 'Suite breadth vs modular CRM: automation gates and pricing tiers.',
@@ -27,8 +43,8 @@ const DUEL_SUBTITLES = {
   'wp-engine-vs-flywheel': 'Enterprise managed hosting vs agency Growth plans: visit and site quotas.',
 };
 ---
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Category-based research of unverified software candidates for small agencies."><meta name="robots" content="index, follow"><link rel="canonical" href={canonicalUrl('/')} /><meta name="google-site-verification" content="pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM" /><meta name="impact-site-verification" value="df3b5ddb-5a8a-4739-a5e4-d52d12674074" /><title>StackPilot AI | Find your software stack</title><link rel="stylesheet" href="/styles/executive-theme.css" />
-<SocialMeta title="StackPilot AI | Find your software stack" description="Independent software guidance for small agencies. Category matches, comparisons, and free tools — no paid rankings." canonicalPath="/" />
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Independent B2B SaaS research with dated vendor-documentation snapshots, buyer guides, comparisons, and free tools. Product suitability remains unassessed."><meta name="robots" content="index, follow"><link rel="canonical" href={canonicalUrl('/')} /><meta name="google-site-verification" content="pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM" /><meta name="impact-site-verification" value="df3b5ddb-5a8a-4739-a5e4-d52d12674074" /><title>StackPilot AI | Find your software stack</title><link rel="stylesheet" href="/styles/executive-theme.css" />
+<SocialMeta title="StackPilot AI | Find your software stack" description="Independent B2B SaaS research with dated vendor-documentation snapshots, buyer guides, comparisons, and free tools. Product suitability remains unassessed." canonicalPath="/" />
 </head><body><a href="#main" class="skip-link">Skip to main content</a>
 <PublicNav />
 <main id="main">
@@ -38,7 +54,7 @@ const DUEL_SUBTITLES = {
       <div class="bento-tile bento-span-7 aurora-glow">
         <p class="bento-eyebrow">Independent software guidance</p>
         <h1>Choose your B2B stack with <span class="serif-italic">crystal clarity</span></h1>
-        <p class="hero-deck">Explore unverified research candidates for small agencies, not personalized recommendations. Category matches are alphabetical, unranked; no paid rankings or sign-up required.</p>
+        <p class="hero-deck">Explore dated first-party vendor documentation snapshots across 20 software profiles. Profiles are unranked and do not represent personalized recommendations.</p>
         <form id="hero-search-form" class="hero-search" role="search" aria-label="Search 20 software profiles">
           <input id="hero-search-input" type="search" name="q" aria-label="Search 20 software profiles" placeholder="Search 20 tools (e.g. HubSpot, Ahrefs, Kinsta)..." autocomplete="off" />
           <button type="submit">Search stack →</button>
@@ -55,7 +71,7 @@ const DUEL_SUBTITLES = {
       <div class="bento-tile bento-span-5 hero-visual-tile">
         <img src="/images/hero-bento-prisms.svg" alt="Luminous frosted-glass geometric prisms representing structured B2B SaaS evaluation" width="640" height="480" loading="eager" />
         <div class="hero-visual-badge">
-          <span>Independent &amp; Verified Daily</span>
+          <span>Independent B2B SaaS Research</span>
           <span class="badge-domain">stackpilotai.app</span>
         </div>
       </div>
@@ -205,8 +221,7 @@ const DUEL_SUBTITLES = {
     </div>
   </section>
 
-  <!-- Software Stack Advisor (Neutral Alphabetical Matcher) -->
-  <section class="section reveal" id="advisor"><h2>Software stack advisor</h2><p>Choose your priority, team size, and budget. These are category-only matches, not personalized recommendations. Team size and budget do not change the results while suitability remains unverified.</p><div class="quiz"><div class="fields"><label>Priority<select id="goal"><option value="sales">Sales &amp; CRM</option><option value="seo">SEO &amp; marketing</option><option value="hosting">Website hosting</option></select></label><label>Team size<select id="team"><option>Solo</option><option>2–20</option><option>21+</option></select></label><label>Budget<select id="budget"><option>Minimal</option><option>Moderate</option><option>Premium</option></select></label></div><button class="button" id="recommend" type="button" disabled>Show category matches</button><div id="result" class="result" role="status" aria-live="polite"></div></div></section>
+  <section class="section reveal" id="advisor" aria-labelledby="category-discovery-heading"><h2 id="category-discovery-heading">Browse software by category</h2><p>Open the unranked directory with a category filter. Vendor documentation dates describe source snapshots; they do not establish product suitability.</p><nav class="intent-strip" aria-label="Browse software categories"><a href="/software/?q=CRM#software-directory">CRM tools</a><a href="/software/?q=SEO#software-directory">SEO tools</a><a href="/software/?q=Managed%20Hosting#software-directory">Managed Hosting tools</a></nav></section>
 
   <!-- Free Tools & Buyer Guides Showcase -->
   <section id="calculators-and-guides" class="section reveal"><h2>Free tools &amp; guides</h2><p>Browser-only tools — no data is submitted to any server:</p><div class="hub-grid">
@@ -224,7 +239,7 @@ const DUEL_SUBTITLES = {
     <article class="hub-card"><h3><a href="/guides/hosting-migration-checklist/">Hosting migration checklist</a></h3><p>Checklist for DNS, email records, backups, and rollback.</p><a href="/guides/hosting-migration-checklist/" class="hub-card-link">Read guide →</a></article>
   </div></section>
 
-  <section id="tools" class="section reveal"><h2>Explore software</h2><p>Introductory product descriptions only; current pricing and features are not independently verified.</p><div class="cards">{products.map(p=><article class="card"><h3>{p.name}</h3><p>{p.description}</p><p>Editorial review pending.</p><p><a href={`/software/${p.id}/`}>View profile</a></p><a href={p.website} rel="noopener noreferrer" target="_blank">Official website ↗</a></article>)}</div></section>
+  <section id="tools" class="section reveal"><h2>Explore software</h2><p>Source-dated documentation snapshots support independent buyer research. Product suitability and any custom quote still require direct evaluation.</p><div class="cards">{products.map(p=><article class="card"><h3>{p.name}</h3><p>{p.description}</p><p>Vendor-Doc Checked ({vendorDocDates[p.id]})</p><p><a href={`/software/${p.id}/`}>View profile</a></p><a href={p.website} rel="noopener noreferrer" target="_blank">Official website ↗</a></article>)}</div></section>
 
   <section id="extended-catalog" class="section reveal" aria-labelledby="ext-catalog-heading">
     <div class="bento-tile ext-section">
@@ -234,10 +249,10 @@ const DUEL_SUBTITLES = {
           <p class="ext-subtitle">Head-to-head vendor documentation comparisons — user-entered planning quotes only.</p>
         </div>
         <div class="ext-filter-pills" role="group" aria-label="Filter by category">
-          <button type="button" class="filter-pill" data-ext-filter="All" aria-pressed="true">All <span class="pill-count">(13)</span></button>
-          <button type="button" class="filter-pill" data-ext-filter="CRM" aria-pressed="false">CRM <span class="pill-count">(6)</span></button>
-          <button type="button" class="filter-pill" data-ext-filter="SEO" aria-pressed="false">SEO <span class="pill-count">(4)</span></button>
-          <button type="button" class="filter-pill" data-ext-filter="Hosting" aria-pressed="false">Hosting <span class="pill-count">(3)</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="All" aria-pressed="true">All <span class="pill-count">({extendedProducts.length})</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="CRM" aria-pressed="false">CRM <span class="pill-count">({extendedCounts.CRM})</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="SEO" aria-pressed="false">SEO <span class="pill-count">({extendedCounts.SEO})</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="Hosting" aria-pressed="false">Hosting <span class="pill-count">({extendedCounts.Hosting})</span></button>
         </div>
       </div>
       <div class="duel-grid">
@@ -274,7 +289,7 @@ const DUEL_SUBTITLES = {
       <div class="profiles-dock">
         <div class="profiles-dock-header">
           <span class="profiles-dock-label">Additional software profiles</span>
-          <span id="ext-profile-count" class="filter-count">{extendedProducts.length} verified profiles</span>
+          <span id="ext-profile-count" class="filter-count">{extendedProducts.length} profiles shown</span>
         </div>
         <div class="chip-rail" role="list">
           {extendedProducts.map((p) => {
@@ -295,8 +310,8 @@ const DUEL_SUBTITLES = {
   <section id="disclosure" class="section reveal" aria-labelledby="disclosure-heading">
     <div class="disclosure-strip">
       <h2 id="disclosure-heading">Affiliate disclosure</h2>
-      <p class="notice">We may eventually earn commissions through approved affiliate links. This MVP currently contains no affiliate tracking links. Product recommendations are not paid placements.</p>
-      <p>The recommendation quiz processes selections in your browser; it does not submit personal data.</p>
+      <p class="notice">No paid placements or active affiliate links exist. If affiliate links are introduced in future, the relationship will be disclosed before activation.</p>
+      <p>Category links open the directory filter; they do not personalize results or submit personal data.</p>
     </div>
   </section>
 </main>
@@ -327,66 +342,6 @@ const DUEL_SUBTITLES = {
   </div>
 </div>
 
-<!-- Owner-only internal reference links (not public navigation, satisfies test assertions) -->
-<div hidden aria-hidden="true">
-  <a href="/preview-build/">Preview build identity</a>
-  <a href="/tools/private-uat-worksheet/">Owner UAT worksheet</a>
-</div>
-
 <script id="bento-catalog-data" type="application/json" set:html={JSON.stringify(displayCatalog)}></script>
 <script type="module" src="/scripts/luminous-bento.js"></script>
-<script>
-import products from '../data/products.json';
-import { recommend } from '../lib/recommend.mjs';
-import {getPublicComparisonRoute} from '../lib/public-comparison-routes.mjs';
-
-const button = document.querySelector('#recommend');
-button?.addEventListener('click', () => {
-  const goal = document.querySelector('#goal').value;
-  const team = document.querySelector('#team').value;
-  const budget = document.querySelector('#budget').value;
-  const output = document.querySelector('#result');
-  if (!output) return;
-  output.replaceChildren();
-  const matches = recommend(products, { goal, team, budget });
-  const h = document.createElement('h3');
-  h.textContent = matches.length ? 'Category matches (alphabetical, unranked)' : 'No category matches yet';
-  output.append(h);
-  for (const { product, reasons, cautions } of matches) {
-    const section = document.createElement('section');
-    const title = document.createElement('h4');
-    title.textContent = product.name;
-    section.append(title);
-    const why = document.createElement('p');
-    why.textContent = 'Why it appears: ' + reasons.join(' ');
-    section.append(why);
-    for (const caution of cautions) {
-      const note = document.createElement('p');
-      note.textContent = 'Important: ' + caution;
-      section.append(note);
-    }
-    const link = document.createElement('a');
-    link.href = product.website;
-    link.textContent = 'Check details at the official provider';
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    section.append(link);
-    const profileLink = document.createElement('a');
-    profileLink.href = `/software/${product.id}/`;
-    profileLink.textContent = 'View product profile';
-    section.append(profileLink);
-    const peerPath = getPublicComparisonRoute(product.id);
-    if (peerPath) {
-      const peerLink = document.createElement('a');
-      peerLink.href = peerPath;
-      peerLink.textContent = 'Review questions for category peer';
-      section.append(peerLink);
-    }
-    output.append(section);
-  }
-  const note = document.createElement('p');
-  note.textContent = 'These are category matches, not suitability rankings or endorsements. Team size and budget are considered only when verified compatibility data exists. No affiliate links are active.';
-  output.append(note);
-});
-if (button) button.disabled = false;
-</script></body></html>
+</body></html>

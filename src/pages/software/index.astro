@@ -2,12 +2,24 @@
 import { canonicalUrl } from '../../lib/site-origin.mjs';
 import products from '../../data/products.json';
 import { getExtendedProducts } from '../../lib/extended-catalog.mjs';
+import rawExtendedCatalog from '../../data/extended-catalog.json';
+import { validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
+import { getVerifiedVendorFactsForProduct } from '../../lib/verified-vendor-facts.mjs';
 import { formatCatalogForDisplay } from '../../lib/catalog-display.mjs';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
 
-const displayCatalog = formatCatalogForDisplay(products, getExtendedProducts());
+const extendedProducts = getExtendedProducts();
+const validatedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
+const docDates = Object.fromEntries([
+  ...products.map((product) => [product.id, getVerifiedVendorFactsForProduct(product.id).checkedAt]),
+  ...extendedProducts.map((product) => [product.id, validatedExtended.checkedAt])
+]);
+const displayCatalog = formatCatalogForDisplay(products, extendedProducts).map((product) => ({
+  ...product,
+  vendorDocCheckedAt: docDates[product.id]
+}));
 const categories = ['CRM', 'SEO', 'Managed Hosting'];
 ---
 <!doctype html>
@@ -16,10 +28,10 @@ const categories = ['CRM', 'SEO', 'Managed Hosting'];
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="index, follow" /><link rel="canonical" href={canonicalUrl('/software/')} />
-  <meta name="description" content="Browse all 20 software profiles on StackPilot AI — independent research candidates for small agencies, unranked and unsponsored." />
+  <meta name="description" content="Browse 20 software profiles with dated first-party documentation snapshots, unranked and unsponsored." />
   <title>Software directory | StackPilot AI</title>
   <link rel="stylesheet" href="/styles/executive-theme.css" />
-  <SocialMeta title="Software directory | StackPilot AI" description="Browse all 20 software profiles — unranked, independent research candidates for small agencies." canonicalPath="/software/" />
+  <SocialMeta title="Software directory | StackPilot AI" description="Browse 20 software profiles with dated vendor documentation snapshots — unranked and unsponsored." canonicalPath="/software/" />
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>
@@ -28,7 +40,7 @@ const categories = ['CRM', 'SEO', 'Managed Hosting'];
     <section class="hero">
       <p class="accent">Independent software research</p>
       <h1>Software directory</h1>
-      <p>All {displayCatalog.length} software profiles below are preliminary research candidates — unranked, unsponsored, and unverified for suitability. Use official vendor documentation to validate before choosing.</p>
+      <p>All {displayCatalog.length} profiles are unranked and unsponsored. Vendor-Doc Checked dates identify source snapshots; they do not establish product suitability.</p>
     </section>
 
     <section class="section" id="software-directory" aria-labelledby="all-software-heading">
@@ -57,6 +69,7 @@ const categories = ['CRM', 'SEO', 'Managed Hosting'];
               <h3><a href={`/software/${p.id}/`}>{p.name}</a></h3>
             </div>
             <span class="badge-pill">{p.category}</span>
+            <p class="vendor-doc-label">Vendor-Doc Checked ({p.vendorDocCheckedAt})</p>
             <p>{p.description}</p>
             <a href={`/software/${p.id}/`} class="hub-card-link">View profile →</a>
             <button

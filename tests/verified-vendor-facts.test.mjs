@@ -87,7 +87,7 @@ test('built comparison pages render verified vendor documentation snapshot with 
     const html = readFileSync(new URL(`../dist/compare/${slug}/index.html`, import.meta.url), 'utf8');
     const normalizedHtml = html.replace(/&amp;/g, '&');
     const pair = getVerifiedVendorFacts(slug, { today: '2026-11-27' });
-    assert.match(normalizedHtml, /First-party vendor documentation snapshot \(checked 2026-11-27\)/);
+    assert.match(normalizedHtml, /Vendor-Doc Checked \(2026-11-27\)/);
     for (const row of pair.rows) {
       assert.ok(normalizedHtml.includes(row.dimension), `${slug} missing dimension: ${row.dimension}`);
       assert.ok(html.includes(`href="${row.first.sourceUrl}"`), `${slug} missing first sourceUrl`);

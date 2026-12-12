@@ -514,7 +514,7 @@ function initExtendedSectionFilter() {
       if (match) visibleChips++;
     });
     if (countEl) {
-      countEl.textContent = visibleChips + ' verified profiles';
+      countEl.textContent = visibleChips + ' profiles shown';
     }
   }
 
@@ -541,7 +541,9 @@ function initCompareTray() {
     if (trayLink) {
       if (selectedTools.length >= 2) {
         trayLink.hidden = false;
-        trayLink.href = '/compare/?category=' + encodeURIComponent(activeCat) + '&tools=' + selectedTools.map((t) => t.id).join(',');
+        const params = new URLSearchParams({ category: activeCat });
+        selectedTools.forEach((tool, index) => params.set(['a', 'b', 'c'][index], tool.id));
+        trayLink.href = '/compare/?' + params.toString() + '#interactive-compare';
       } else {
         trayLink.hidden = true;
       }

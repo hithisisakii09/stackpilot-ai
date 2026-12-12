@@ -5,10 +5,11 @@ import { readFileSync } from 'node:fs';
 const home = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
 const privacy = readFileSync(new URL('../src/pages/privacy/index.astro', import.meta.url), 'utf8');
 
-test('advisor labels unverified category-only choices as unranked', () => {
-  assert.match(home, /Category matches \(alphabetical, unranked\)/);
-  assert.doesNotMatch(home, /This ranking is a category-based starting point/);
-  assert.match(home, /recommend\(products, \{ goal, team, budget \}\)/);
+test('homepage offers direct category discovery without unsupported advisor or ranking claims', () => {
+  assert.match(home, /Browse software by category/);
+  assert.match(home, /\/software\/\?q=CRM/);
+  assert.doesNotMatch(home, /Category matches \(alphabetical, unranked\)/);
+  assert.doesNotMatch(home, /recommend\(products, \{ goal, team, budget \}\)/);
 });
 
 test('privacy notes identify enabled Netlify Web Analytics at hosting layer', () => {

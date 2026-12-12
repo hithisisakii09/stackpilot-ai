@@ -70,29 +70,42 @@ const fields = [
     </form>
     <p id="cost-status" role="status" aria-live="polite"></p>
     <section class="panel" aria-labelledby="cost-report-label">
-      <h2 id="cost-report-label">Your cost breakdown</h2>
-      <label for="cost-report">Copyable estimate report
-        <textarea id="cost-report" readonly placeholder="Enter your own software costs and compare the two options."></textarea>
-      </label>
-      <button id="cost-copy" type="button" class="secondary" disabled>Copy estimate</button>
+      <h2 id="cost-report-label">Your cost comparison</h2>
+      <div id="cost-summary" class="cost-summary" hidden>
+        <div class="cost-summary-grid">
+          <article><h3>Option A</h3><p>Monthly total <strong id="cost-monthly-a"></strong></p><p>12-month total <strong id="cost-year-a"></strong></p><p>36-month total <strong id="cost-three-year-a"></strong></p></article>
+          <article><h3>Option B</h3><p>Monthly total <strong id="cost-monthly-b"></strong></p><p>12-month total <strong id="cost-year-b"></strong></p><p>36-month total <strong id="cost-three-year-b"></strong></p></article>
+        </div>
+        <p id="cost-savings" class="cost-savings"></p>
+        <p id="cost-summary-text" class="cost-summary-copy" tabindex="0" aria-label="Copyable cost summary"></p>
+      </div>
+      <button id="cost-copy" type="button" class="secondary" disabled>Copy Summary</button>
     </section>
     <p><strong>Formula:</strong> (base monthly cost + per-seat monthly cost × seats + other monthly costs) × months + one-time costs.</p>
     <p><strong>Estimate exclusions:</strong> Taxes, currency exchange, contract discounts, usage overages and future price increases are not included unless you enter your own allowances under costs. A lower number is not a recommendation: verify actual features, contractual terms and region-specific fees with the vendors.</p>
   </main>
   <PublicFooter />
   <script>
-    import {compareSubscriptionCosts,plainTextCostReport} from '../../../lib/cost-comparison.mjs';
+    import {compareSubscriptionCosts,formatMinorUnits} from '../../../lib/cost-comparison.mjs';
     const form=document.querySelector('#calculator-form');
-    const report=document.querySelector('#cost-report');
+    const summary=document.querySelector('#cost-summary');
+    const summaryText=document.querySelector('#cost-summary-text');
     const status=document.querySelector('#cost-status');
     const copy=document.querySelector('#cost-copy');
+    const money=(minor,currency)=>formatMinorUnits(minor,currency);
+    const clearSummary=()=>{
+      summary.hidden=true;
+      summaryText.textContent='';
+      for(const id of ['cost-monthly-a','cost-monthly-b','cost-year-a','cost-year-b','cost-three-year-a','cost-three-year-b']) document.querySelector('#'+id).textContent='';
+      document.querySelector('#cost-savings').textContent='';
+    };
     const read=section=>Object.fromEntries(
       ['flatMonthly','seatMonthly','seats','extrasMonthly','oneTimeFee'].map(key=>
         [key,section.querySelector('input[name="'+key+'"]').value])
     );
     // A changed input or comparison horizon invalidates previously calculated figures.
     const invalidateEstimate=()=>{
-      report.value='';
+      clearSummary();
       copy.disabled=true;
       status.textContent='Inputs changed. Compare entered costs again.';
     };
@@ -108,28 +121,46 @@ const fields = [
           optionB:read(form.querySelector('fieldset[data-option="B"]'))
         };
         const compared=compareSubscriptionCosts(input);
-        report.value=plainTextCostReport(compared);
+        const year=compareSubscriptionCosts({...input,months:12});
+        const threeYear=compareSubscriptionCosts({...input,months:36});
+        document.querySelector('#cost-monthly-a').textContent=money(compared.optionA.recurringMonthlyMinor,input.currency);
+        document.querySelector('#cost-monthly-b').textContent=money(compared.optionB.recurringMonthlyMinor,input.currency);
+        document.querySelector('#cost-year-a').textContent=money(year.optionA.totalMinor,input.currency);
+        document.querySelector('#cost-year-b').textContent=money(year.optionB.totalMinor,input.currency);
+        document.querySelector('#cost-three-year-a').textContent=money(threeYear.optionA.totalMinor,input.currency);
+        document.querySelector('#cost-three-year-b').textContent=money(threeYear.optionB.totalMinor,input.currency);
+        const lower=year.lowerCost==='tie'?'The options are equal over 12 months.':`Option ${year.lowerCost} is lower by ${money(year.differenceMinor,input.currency)} over 12 months.`;
+        document.querySelector('#cost-savings').textContent=lower;
+        summaryText.textContent=[
+          'StackPilot AI · User-entered cost estimate',
+          `Currency: ${input.currency}; team seats: ${input.optionA.seats} for A and ${input.optionB.seats} for B.`,
+          `Option A — monthly ${money(compared.optionA.recurringMonthlyMinor,input.currency)}, 12 months ${money(year.optionA.totalMinor,input.currency)}, 36 months ${money(threeYear.optionA.totalMinor,input.currency)}.`,
+          `Option B — monthly ${money(compared.optionB.recurringMonthlyMinor,input.currency)}, 12 months ${money(year.optionB.totalMinor,input.currency)}, 36 months ${money(threeYear.optionB.totalMinor,input.currency)}.`,
+          lower,
+          'Buyer-entered estimates only; verify vendor pricing, taxes, discounts, usage and contract terms.'
+        ].join('\n');
+        summary.hidden=false;
         copy.disabled=false;
         status.textContent='Estimate calculated locally. No data was submitted.';
       }catch(error){
-        report.value='';
+        clearSummary();
         copy.disabled=true;
         status.textContent=error instanceof Error?error.message:'Check your entered amounts.';
       }
     });
     form.addEventListener('reset',()=>{
-      report.value='';
+      clearSummary();
       copy.disabled=true;
       status.textContent='Estimates reset.';
     });
     copy.addEventListener('click',async()=>{
-      if(!report.value)return;
+      if(!summaryText.textContent)return;
       try{
-        await navigator.clipboard.writeText(report.value);
+        await navigator.clipboard.writeText(summaryText.textContent);
         status.textContent='Estimate copied.';
       }catch{
-        report.focus();report.select();
-        status.textContent='Clipboard unavailable. Select and copy the report manually.';
+        summaryText.focus();
+        status.textContent='Clipboard unavailable. Select the summary text and copy it manually.';
       }
     });
   </script>

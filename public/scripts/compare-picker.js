@@ -27,6 +27,7 @@ const DEFAULT_PAIRS = {
 };
 const normCat = (c) => (c === 'Hosting' ? 'Managed Hosting' : c);
 let latestCsv = '';
+let lastComparedItems = [];
 
 /* Load catalog from inline JSON script element first; fall back to form dataset (VM test compat). */
 let catalog = [];
@@ -57,7 +58,10 @@ function clear() {
   if (download) download.disabled = true;
   if (downloadStatus) downloadStatus.textContent = '';
   result.replaceChildren();
+  const estimatePanel = byId('comparison-cost-estimate');
+  if (estimatePanel) { estimatePanel.replaceChildren(); estimatePanel.hidden = true; }
   if (error) error.textContent = '';
+  updateDownloadAvailability();
 }
 
 function candidates() {
@@ -161,9 +165,18 @@ function safeState() {
   const knownIds = new Set(catalog.map((item) => item.id));
   const requested = ['a', 'b', 'c'].map((key) => params.get(key) || '').filter(Boolean);
   const legacy = (params.get('tools') || '').split(',').filter(Boolean);
-  const ids = (requested.length ? requested : legacy).filter((id, index, all) =>
+  let ids = (requested.length ? requested : legacy).filter((id, index, all) =>
     safeId.test(id) && knownIds.has(id) && all.indexOf(id) === index
   ).slice(0, 3);
+  if (!requestedCategory && ids.length >= 2 && category) {
+    const selectedCategories = new Set(ids.map((id) => normCat(catalog.find((item) => item.id === id)?.category || '')));
+    if (selectedCategories.size === 1) {
+      const inferred = [...category.options].find((optionNode) => normCat(optionNode.value) === [...selectedCategories][0]);
+      if (inferred) category.value = inferred.value;
+    }
+  }
+  const activeCategory = normCat(category ? category.value : '');
+  ids = ids.filter((id) => normCat(catalog.find((item) => item.id === id)?.category || '') === activeCategory);
   for (const [input, key] of [[seats, 'seats'], [traffic, 'traffic']]) {
     if (!input) continue;
     const value = Number(params.get(key));
@@ -176,6 +189,14 @@ function safeState() {
   renderSelections(ids);
   updateContextLabels();
   updatePricingNotice();
+  updateDownloadAvailability();
+  if (ids.length >= 2) {
+    compare({ preventDefault() {} });
+    const target = byId('interactive-compare');
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
 }
 
 function selectedItems() {
@@ -203,6 +224,68 @@ function updateContextLabels() {
   const trafficValue = byId('compare-traffic-value');
   if (seatsValue && seats) seatsValue.textContent = seats.value;
   if (trafficValue && traffic) trafficValue.textContent = Number(traffic.value).toLocaleString();
+}
+
+function formatUsdRange(minor) {
+  return 'USD ' + (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderEstimate(items) {
+  const panel = byId('comparison-cost-estimate');
+  if (!panel) return;
+  panel.hidden = false;
+  panel.replaceChildren();
+  const heading = cell('h4', 'Estimated cost range');
+  const note = cell('p', 'Estimated from dated vendor-doc base pricing; verify plan details and custom quotes on the vendor site. This is a comparison aid, not a recommendation.');
+  panel.append(heading, note);
+  const table = document.createElement('table');
+  table.append(cell('caption', 'Indicative recurring subscription cost ranges in USD'));
+  const head = document.createElement('thead');
+  const headerRow = document.createElement('tr');
+  for (const label of ['Tool', '12-month estimate', '36-month estimate', 'Snapshot']) headerRow.append(cell('th', label));
+  head.append(headerRow);
+  table.append(head);
+  const body = document.createElement('tbody');
+  const seatCount = seats ? Math.max(1, Math.min(100, Number(seats.value) || 1)) : 1;
+  for (const item of items) {
+    const row = document.createElement('tr');
+    row.append(cell('th', item.name));
+    const model = item.costModel;
+    if (model && model.currency === 'USD' && Number.isSafeInteger(model.minMonthlyMinor) && Number.isSafeInteger(model.maxMonthlyMinor)) {
+      const multiplier = model.kind === 'per-seat' ? seatCount : 1;
+      for (const months of [12, 36]) {
+        const low = model.minMonthlyMinor * multiplier * months;
+        const high = model.maxMonthlyMinor * multiplier * months;
+        row.append(cell('td', `${formatUsdRange(low)} – ${formatUsdRange(high)}${model.kind === 'per-seat' ? ` (${seatCount} seats)` : ''}`));
+      }
+      row.append(cell('td', `Vendor-Doc Checked (${model.checkedAt})`));
+    } else {
+      row.append(cell('td', 'Not enough explicit recurring base-price data'));
+      row.append(cell('td', 'Not enough explicit recurring base-price data'));
+      row.append(cell('td', item.snapshot?.checkedAt ? `Vendor-Doc Checked (${item.snapshot.checkedAt})` : 'No dated snapshot'));
+    }
+    body.append(row);
+  }
+  table.append(body);
+  const tableRegion = document.createElement('div');
+  tableRegion.className = 'table-scroll';
+  tableRegion.tabIndex = 0;
+  tableRegion.setAttribute('role', 'region');
+  tableRegion.setAttribute('aria-label', 'Estimated recurring cost ranges, scroll horizontally to view all columns');
+  tableRegion.append(table);
+  panel.append(tableRegion);
+  const hasVisitTerms = items.some((item) => (item.snapshot?.rows || []).some((fact) => /visit|traffic|bandwidth/i.test(`${fact.dimension} ${fact.summary}`)));
+  const visits = traffic ? cell('p', `Monthly visits planning context: ${Number(traffic.value).toLocaleString()}.${hasVisitTerms ? ' A selected snapshot discusses visit or bandwidth limits; confirm its plan allowance and overage terms directly.' : ' No visit-based price model is available in the selected snapshots.'}`) : null;
+  if (visits) panel.append(visits);
+}
+
+function updateDownloadAvailability() {
+  const items = selectedItems();
+  latestCsv = items.length >= 2 ? buildCsv(items) : '';
+  if (download) {
+    download.disabled = items.length < 2;
+    download.classList?.toggle('is-ready', items.length >= 2);
+  }
 }
 
 function cell(tag, value) {
@@ -274,7 +357,7 @@ function compare(event) {
   }
 
   const title = cell('h3', items.map((item) => item.name).join(' vs '));
-  const note = cell('p', 'Candidate-only comparison. Pricing, claims, and suitability remain unverified; no winner is calculated.');
+  const note = cell('p', 'Compare dated first-party documentation snapshots. Cost ranges are estimates only where explicit recurring rates are available; product suitability is not assessed and no winner is calculated.');
   const wrapper = document.createElement('div');
   wrapper.className = 'table-scroll';
   wrapper.tabIndex = 0;
@@ -302,8 +385,7 @@ function compare(event) {
   const body = document.createElement('tbody');
   for (const [label, getter] of [
     ['Category', (item) => item.category],
-    ['Workflow tags', (item) => (Array.isArray(item.workflowTags) ? item.workflowTags : []).join(', ') || 'Unspecified'],
-    ['Evidence status', () => 'Candidate — unverified']
+    ['Vendor-Doc Checked', (item) => item.snapshot?.checkedAt ? `Vendor-Doc Checked (${item.snapshot.checkedAt})` : 'No dated vendor-doc snapshot']
   ]) {
     const row = document.createElement('tr');
     const header = cell('th', label);
@@ -313,17 +395,46 @@ function compare(event) {
     body.append(row);
   }
 
+  const sourceRow = document.createElement('tr');
+  const sourceHeader = cell('th', 'Vendor documentation: pricing, limits, portability');
+  sourceHeader.scope = 'row';
+  sourceRow.append(sourceHeader);
+  for (const item of items) {
+    const td = document.createElement('td');
+    const list = document.createElement('ul');
+    const rows = Array.isArray(item.snapshot?.rows) ? item.snapshot.rows : [];
+    for (const fact of rows) {
+      const li = document.createElement('li');
+      li.append(cell('strong', fact.dimension || 'Documentation'));
+      li.append(document.createTextNode(': ' + (fact.summary || 'No summary supplied.')));
+      if (typeof fact.sourceUrl === 'string' && /^https:\/\//i.test(fact.sourceUrl)) {
+        const link = document.createElement('a');
+        link.href = fact.sourceUrl;
+        link.textContent = ' Source';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        li.append(link);
+      }
+      list.append(li);
+    }
+    if (!rows.length) list.append(cell('li', 'No vendor-document rows are available.'));
+    td.append(list);
+    sourceRow.append(td);
+  }
+  body.append(sourceRow);
+
   /* Vendor official links row */
   const linksRow = document.createElement('tr');
-  const linksHeader = cell('th', 'Official documentation');
+  const linksHeader = cell('th', 'Official pricing / vendor source');
   linksHeader.scope = 'row';
   linksRow.append(linksHeader);
   for (const item of items) {
     const td = document.createElement('td');
-    if (item.officialUrl && /^https?:\/\//.test(item.officialUrl)) {
+    const sourceUrl = item.pricingUrl || item.officialUrl;
+    if (sourceUrl && /^https:\/\//i.test(sourceUrl)) {
       const a = document.createElement('a');
-      a.href = item.officialUrl;
-      a.textContent = 'Vendor docs ↗';
+      a.href = sourceUrl;
+      a.textContent = 'Official pricing / vendor docs ↗';
       a.setAttribute('rel', 'noopener noreferrer');
       a.setAttribute('target', '_blank');
       td.append(a);
@@ -352,6 +463,8 @@ function compare(event) {
   table.append(body);
   wrapper.append(table);
   result.append(title, note, wrapper);
+  lastComparedItems = items;
+  renderEstimate(items);
 
   /* Deep-dive banner — only when comparisons catalog has entries */
   if (comparisons.length && items.length >= 2) {
@@ -403,11 +516,14 @@ for (const select of [first, second, third].filter(Boolean)) {
     clear();
     syncUrl();
     updatePricingNotice();
+    updateDownloadAvailability();
+    lastComparedItems = [];
   });
 }
 for (const input of [seats, traffic].filter(Boolean)) input.addEventListener('input', () => {
   updateContextLabels();
   syncUrl();
+  if (lastComparedItems.length >= 2) renderEstimate(lastComparedItems);
 });
 if (copyShare) copyShare.addEventListener('click', async () => {
   try {
