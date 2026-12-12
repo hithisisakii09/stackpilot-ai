@@ -6,6 +6,7 @@ import rawVerifiedFacts from '../../data/verified-vendor-facts.json';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
+import ShortPreview from '../../components/ShortPreview.astro';
 
 const staticGuides = [
   { slug: 'saas-total-cost-of-ownership', title: 'SaaS Total Cost of Ownership', description: 'Calculate and compare the full cost of SaaS tools beyond the headline price.' },
@@ -35,6 +36,7 @@ const agentGuides = validated.guides ?? [];
       <p class="accent">Independent buyer guidance</p>
       <h1>Guides &amp; checklists</h1>
       <p>Free, unsponsored guides to help small agencies evaluate software. No affiliate incentives influence the content.</p>
+      <ShortPreview targetSlug="guides" targetType="guide" />
     </section>
 
     <section class="section" aria-labelledby="static-guides-heading">

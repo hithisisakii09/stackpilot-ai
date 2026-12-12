@@ -61,6 +61,13 @@ test('JSON-LD generators use live SITE_ORIGIN with zero stackpilot.invalid place
   assert.doesNotMatch(JSON.stringify(crumbs), /stackpilot\.invalid/i);
 });
 
+test('canonicalUrl removes query and fragment and normalizes leading/trailing slashes', () => {
+  assert.equal(canonicalUrl('/compare///?a=hubspot#results'), `${SITE_ORIGIN}/compare/`);
+  assert.equal(canonicalUrl('guides/crm/?q=pricing'), `${SITE_ORIGIN}/guides/crm/`);
+  assert.equal(canonicalUrl('https://stackpilotai.app/tools/?utm_source=x'), `${SITE_ORIGIN}/tools/`);
+  assert.equal(canonicalUrl('/'), `${SITE_ORIGIN}/`);
+});
+
 test('public/sitemap.xml lists all required public routes and excludes private and workers.dev URLs', () => {
   const expectedCount = 30 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length;
   assert.equal(PUBLIC_ROUTES.length, expectedCount);
@@ -86,10 +93,9 @@ test('all built public pages have matching canonical tags and zero stackpilot.in
     const filePath = route === '/' ? '../dist/index.html' : `../dist${route}index.html`;
     const html = readFileSync(new URL(filePath, import.meta.url), 'utf8');
     const expectedHref = canonicalUrl(route);
-    assert.ok(
-      html.includes(`<link rel="canonical" href="${expectedHref}"`) || html.includes(`<link rel="canonical" href=${expectedHref}`),
-      `Missing canonical tag for ${route} (${expectedHref})`
-    );
+    const canonicals = [...html.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"\s*\/?\s*>/gi)];
+    assert.equal(canonicals.length, 1, `Expected exactly one canonical tag for ${route}`);
+    assert.equal(canonicals[0][1], expectedHref, `Canonical must be strict and self-referencing for ${route}`);
     assert.doesNotMatch(html, /stackpilot\.invalid/i, `Found stackpilot.invalid in ${route}`);
   }
 });

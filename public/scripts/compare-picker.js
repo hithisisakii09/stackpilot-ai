@@ -11,6 +11,12 @@ const result = byId('comparison-result');
 const error = byId('comparison-error');
 const download = byId('download-comparison-csv');
 const downloadStatus = byId('comparison-download-status');
+const seats = byId('compare-seats');
+const traffic = byId('compare-traffic');
+const copyShare = byId('copy-share-link');
+const shareStatus = byId('share-link-status');
+const pricingNotice = byId('pricing-change-notice');
+const copyShareLabel = copyShare ? copyShare.textContent : '';
 
 const safeId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DEFAULT_PAIRS = {
@@ -79,15 +85,22 @@ function option(select, item, selected) {
 
 function syncUrl() {
   try {
-    const params = new URLSearchParams();
-    if (category && category.value) params.set('category', category.value);
+    const params = new URLSearchParams(location.search);
     const ids = [
       first ? first.value : '',
       second ? second.value : '',
       third ? third.value : ''
     ].filter(Boolean);
-    if (ids.length > 1) params.set('tools', ids.join(','));
-    history.replaceState(null, '', location.pathname + (params.size ? '?' + params : ''));
+    for (const [key, index] of [['a', 0], ['b', 1], ['c', 2]]) {
+      if (ids[index]) params.set(key, ids[index]); else params.delete(key);
+    }
+    params.delete('tools');
+    if (category && category.value) params.set('category', category.value);
+    if (seats) params.set('seats', seats.value);
+    if (traffic) params.set('traffic', traffic.value);
+    const query = params.toString();
+    history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + (location.hash || ''));
+    updatePricingNotice();
   } catch {
     /* Ignore in sandboxed or restricted contexts */
   }
@@ -145,8 +158,51 @@ function safeState() {
     if (direct) category.value = direct.value;
     else if (mapped) category.value = mapped.value;
   }
-  const ids = (params.get('tools') || '').split(',').filter((id) => safeId.test(id)).slice(0, 3);
+  const knownIds = new Set(catalog.map((item) => item.id));
+  const requested = ['a', 'b', 'c'].map((key) => params.get(key) || '').filter(Boolean);
+  const legacy = (params.get('tools') || '').split(',').filter(Boolean);
+  const ids = (requested.length ? requested : legacy).filter((id, index, all) =>
+    safeId.test(id) && knownIds.has(id) && all.indexOf(id) === index
+  ).slice(0, 3);
+  for (const [input, key] of [[seats, 'seats'], [traffic, 'traffic']]) {
+    if (!input) continue;
+    const value = Number(params.get(key));
+    const min = Number(input.min || 0);
+    const max = Number(input.max || 1000000);
+    const step = Number(input.step || 1);
+    const aligned = Number.isFinite(step) && step > 0 && Math.abs((value - min) / step - Math.round((value - min) / step)) < 1e-8;
+    if (Number.isFinite(value) && value >= min && value <= max && aligned) input.value = String(value);
+  }
   renderSelections(ids);
+  updateContextLabels();
+  updatePricingNotice();
+}
+
+function selectedItems() {
+  const ids = [first?.value, second?.value, third?.value].filter(Boolean);
+  return ids.map((id) => catalog.find((item) => item.id === id)).filter(Boolean);
+}
+
+function updatePricingNotice() {
+  if (!pricingNotice) return;
+  const items = selectedItems();
+  const names = items.map((item) => item.name);
+  const subject = names.length ? `Pricing change updates: ${names.join(', ')}` : 'Vendor pricing change updates';
+  const body = [
+    'Please notify me if public pricing information changes for these software candidates:',
+    names.length ? names.map((name) => `- ${name}`).join('\n') : '- (select tools on the comparison page)',
+    '',
+    `Planning context: ${seats?.value || 'not set'} seats; ${traffic?.value || 'not set'} monthly visits.`,
+    'I understand current vendor pricing has not been verified by StackPilot AI.'
+  ].join('\n');
+  pricingNotice.setAttribute('href', `mailto:hello@stackpilotai.app?${new URLSearchParams({ subject, body })}`);
+}
+
+function updateContextLabels() {
+  const seatsValue = byId('compare-seats-value');
+  const trafficValue = byId('compare-traffic-value');
+  if (seatsValue && seats) seatsValue.textContent = seats.value;
+  if (trafficValue && traffic) trafficValue.textContent = Number(traffic.value).toLocaleString();
 }
 
 function cell(tag, value) {
@@ -331,19 +387,38 @@ if (workflow) {
       second ? second.value : '',
       third ? third.value : ''
     ]);
+    syncUrl();
   });
 }
-if (search) search.addEventListener('input', () => renderSelections([
-  first ? first.value : '',
-  second ? second.value : '',
-  third ? third.value : ''
-]));
+if (search) search.addEventListener('input', () => {
+  renderSelections([
+    first ? first.value : '',
+    second ? second.value : '',
+    third ? third.value : ''
+  ]);
+  syncUrl();
+});
 for (const select of [first, second, third].filter(Boolean)) {
   select.addEventListener('change', () => {
     clear();
     syncUrl();
+    updatePricingNotice();
   });
 }
+for (const input of [seats, traffic].filter(Boolean)) input.addEventListener('input', () => {
+  updateContextLabels();
+  syncUrl();
+});
+if (copyShare) copyShare.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    if (copyShare) copyShare.textContent = 'Link Copied';
+    if (shareStatus) shareStatus.textContent = 'Share link copied.';
+  } catch {
+    if (copyShare) copyShare.textContent = copyShareLabel;
+    if (shareStatus) shareStatus.textContent = 'Could not copy automatically. Copy the link from your address bar.';
+  }
+});
 if (form) form.addEventListener('submit', compare);
 
 if (download) {
