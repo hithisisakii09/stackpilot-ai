@@ -41,8 +41,11 @@ import SocialMeta from '../../../components/SocialMeta.astro';
     </div>
     <section class="panel" aria-labelledby="worksheet-output-title">
       <h2 id="worksheet-output-title">Your private checklist</h2>
-      <label for="worksheet-output">Generated text — review before sharing</label>
-      <textarea id="worksheet-output" readonly placeholder="Select requirements and click Generate my checklist"></textarea>
+      <div id="worksheet-summary" class="tool-summary" aria-live="polite" aria-label="Requirements checklist summary"></div>
+      <details class="report-details"><summary>View plain-text report</summary>
+        <label for="worksheet-output">Generated text — review before sharing</label>
+        <textarea id="worksheet-output" readonly placeholder="Select requirements and click Generate my checklist"></textarea>
+      </details>
       <p class="actions"><button type="button" id="copy-worksheet" class="secondary" disabled>Copy checklist</button><button type="button" id="download-worksheet-csv" class="secondary" disabled>Download CSV</button></p><p>CSV files contain your selected questions and blank vendor-answer fields. They are saved on your device, not uploaded to StackPilot AI. Treat the provider answers as unverified until you collect evidence.</p>
       <noscript>Enable JavaScript to generate a checklist. Your selections are not sent to any server.</noscript>
     </section>
@@ -51,9 +54,11 @@ import SocialMeta from '../../../components/SocialMeta.astro';
   <PublicFooter />
   <script>
     import { criteriaFor, buildBuyerWorksheet, buildBuyerWorksheetCsv } from '../../../lib/buyer-worksheet.mjs';
+    import { renderToolSummary, clearToolSummary } from '../../../lib/tool-summary.mjs';
     const category=document.querySelector('#worksheet-category');
     const choices=document.querySelector('#worksheet-criteria');
     const output=document.querySelector('#worksheet-output');
+    const summary=document.querySelector('#worksheet-summary');
     const status=document.querySelector('#status');
     const copyButton=document.querySelector('#copy-worksheet');
 const copyLabel=copyButton.textContent;let copyFeedbackTimer;
@@ -61,6 +66,7 @@ const copyLabel=copyButton.textContent;let copyFeedbackTimer;
     let generatedSelection=null;
     function invalidateGenerated(){
       output.value='';
+      clearToolSummary(summary);
       generatedSelection=null;
       copyButton.disabled=true;
       downloadButton.disabled=true;
@@ -95,6 +101,7 @@ const copyLabel=copyButton.textContent;let copyFeedbackTimer;
       const selected=[...choices.querySelectorAll('input:checked')].map(x=>x.value);
       try{
         output.value=buildBuyerWorksheet(category.value,selected);
+        renderToolSummary(summary,output.value,{status:'CHECKLIST READY',metrics:[['Requirements selected',selected.length],['Category',category.value]],findings:[`${selected.length} buyer requirements are ready to verify with a provider.`,'Vendor answers and evidence remain unverified until reviewed.']});
         generatedSelection=[...selected];
         copyButton.disabled=false;
         downloadButton.disabled=false;
@@ -131,6 +138,7 @@ const copyLabel=copyButton.textContent;let copyFeedbackTimer;
         clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer=setTimeout(()=>{copyButton.textContent=copyLabel;},1500);
       }catch{
+        document.querySelector('.report-details').open=true;
         output.focus();output.select();
         status.textContent='Copy access unavailable. Select the text and copy it manually.';
       }

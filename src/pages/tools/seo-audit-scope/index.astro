@@ -52,8 +52,11 @@ import SocialMeta from '../../../components/SocialMeta.astro';
  <p id="seo-status" role="status" aria-live="polite"></p>
  <section class="panel" aria-labelledby="seo-report-title">
   <h2 id="seo-report-title">Your private scope report</h2>
-  <label for="seo-report">Copyable plan with limits and unknowns</label>
-  <textarea id="seo-report" readonly placeholder="Enter counts and calculate a planning report."></textarea>
+  <div id="seo-summary" class="tool-summary" aria-live="polite" aria-label="SEO audit scope summary"></div>
+  <details class="report-details"><summary>View plain-text report</summary>
+   <label for="seo-report">Copyable plan with limits and unknowns</label>
+   <textarea id="seo-report" readonly placeholder="Enter counts and calculate a planning report."></textarea>
+  </details>
   <div class="actions"><button type="button" id="seo-copy" class="secondary" disabled>Copy report</button><button type="button" id="seo-download" class="secondary" disabled>Download CSV</button></div>
   <p>The CSV saves only your entered counts, selected scope and hypothetical planning cap to your device. It never contains verified vendor allowances or account information.</p>
  </section>
@@ -70,8 +73,10 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <PublicFooter />
 <script>
  import {planSeoAuditScope,formatSeoAuditScopeReport,formatSeoAuditScopeCsv} from '../../../lib/seo-audit-scope.mjs';
+ import {renderToolSummary,clearToolSummary} from '../../../lib/tool-summary.mjs';
  const form=document.querySelector('#seo-form');
  const report=document.querySelector('#seo-report');
+ const summary=document.querySelector('#seo-summary');
  const status=document.querySelector('#seo-status');
  const copy=document.querySelector('#seo-copy');
 const copyLabel=copy.textContent;let copyFeedbackTimer;
@@ -79,7 +84,7 @@ const copyLabel=copy.textContent;let copyFeedbackTimer;
  let generatedResult=null;
  const counts=['rootPages','folderPages','subdomainPages','pageCap'];
  const toggles=['includeFolders','includeSubdomains'];
- function invalidate(){report.value='';copy.disabled=true;download.disabled=true;generatedResult=null;}
+ function invalidate(){report.value='';copy.disabled=true;download.disabled=true;generatedResult=null;clearToolSummary(summary);}
  form.addEventListener('input',()=>{invalidate();status.textContent='Inputs changed. Recalculate the planning report.';});
  form.addEventListener('change',()=>{invalidate();status.textContent='Scope changed. Recalculate the planning report.';});
  form.addEventListener('submit',event=>{
@@ -91,6 +96,7 @@ const copyLabel=copy.textContent;let copyFeedbackTimer;
    ]);
    const result=planSeoAuditScope(input);
    report.value=formatSeoAuditScopeReport(result);
+   renderToolSummary(summary,report.value,{status:result.status,metrics:[['Included URLs',result.includedPages],['User-entered cap',result.pageCap],['Remaining against cap',result.remainingPages]],findings:[`${result.excessPages} URLs exceed the user-entered cap.`, 'The cap is hypothetical; provider crawl allowances are unverified.']});
    generatedResult=result;
    copy.disabled=false;
    download.disabled=false;
@@ -130,7 +136,7 @@ const copyLabel=copy.textContent;let copyFeedbackTimer;
         copy.textContent='Copied!';
         clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
-  catch{report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy the text manually.';}
+  catch{document.querySelector('.report-details').open=true;report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy the text manually.';}
  });
 </script>
 </body>

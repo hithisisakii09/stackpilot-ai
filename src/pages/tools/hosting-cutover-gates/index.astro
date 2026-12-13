@@ -44,8 +44,11 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <p id="gate-status" role="status" aria-live="polite"></p>
 <section class="panel" aria-labelledby="gate-output-title">
 <h2 id="gate-output-title">Private human-review preparation report</h2>
+<div id="gate-summary" class="tool-summary" aria-live="polite" aria-label="Hosting cutover summary"></div>
+<details class="report-details"><summary>View plain-text report</summary>
 <label for="gate-report">Read the report before copying or sharing</label>
 <textarea id="gate-report" readonly placeholder="Select evidence statuses and generate an assessment."></textarea>
+</details>
 <div class="actions"><button type="button" id="gate-copy" class="secondary" disabled>Copy report</button><button type="button" id="gate-download" class="secondary" disabled>Download offline CSV</button></div>
 <p>CSV entries are self-attested status labels only; the file cannot document approvals, verify backups or authorize a cutover. Keep actual evidence in your own authorized system.</p>
 </section>
@@ -58,9 +61,11 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <PublicFooter />
 <script>
 import {HOSTING_GATE_DEFINITIONS,assessHostingCutover,formatHostingCutoverReport,formatHostingCutoverCsv} from '../../../lib/hosting-cutover-assessment.mjs';
+import {renderToolSummary,clearToolSummary} from '../../../lib/tool-summary.mjs';
 const form=document.querySelector('#gate-form');
 const status=document.querySelector('#gate-status');
 const output=document.querySelector('#gate-report');
+const summary=document.querySelector('#gate-summary');
 const copy=document.querySelector('#gate-copy');
 const copyLabel=copy.textContent;let copyFeedbackTimer;
 const download=document.querySelector('#gate-download');
@@ -68,6 +73,7 @@ let result=null;
 function invalidate(){
  result=null;
  output.value='';
+ clearToolSummary(summary);
  copy.disabled=true;
  download.disabled=true;
 }
@@ -81,6 +87,7 @@ form.addEventListener('submit',event=>{
   const input=Object.fromEntries(HOSTING_GATE_DEFINITIONS.map(g=>[g.id,form.elements.namedItem(g.id).value]));
   const current=assessHostingCutover(input);
   output.value=formatHostingCutoverReport(current);
+  renderToolSummary(summary,output.value,{status:current.status,metrics:[['Passed gates',current.passed],['Failed gates',current.failed],['Not assessed',current.notAssessed]],findings:current.blockers.length?current.blockers.map((blocker)=>`Blocker: ${blocker}`):['All self-reported gates pass; a human must review evidence before any cutover.']});
   result=current;
   copy.disabled=false;
   download.disabled=false;
@@ -99,7 +106,7 @@ copy.addEventListener('click',async()=>{
         copy.textContent='Copied!';
         clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
- catch{output.focus();output.select();status.textContent='Clipboard unavailable. Select and copy text manually.';}
+ catch{document.querySelector('.report-details').open=true;output.focus();output.select();status.textContent='Clipboard unavailable. Select and copy text manually.';}
 });
 download.addEventListener('click',()=>{
  if(!result||!output.value||download.disabled)return;
