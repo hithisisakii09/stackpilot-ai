@@ -31,3 +31,9 @@ Add structured, accessible result summaries to seven local-only tools and finish
 ## Release gates
 
 Run `npm.cmd run build`, `npm.cmd run check:build`, `npm.cmd run release:preflight`, `node --test tests/*.test.mjs`, `node --check scripts/browser-acceptance.mjs`, and `node scripts/browser-acceptance.mjs`. Report any environmental limitations and exact test counts. Git/PR operations require usable repository metadata and authentication; merge and production promotion remain owner-only.
+
+## Follow-up: software directory filter chip background
+
+The category switch exposed the inherited global `button` 200 ms background transition: Chromium sampled an intermediate dark gray while the inactive `All` chip moved to white. The fix uses a zero-duration background transition on `.filter-pill`, sets the base/inactive background to pearl white, and explicitly preserves white on inactive hover/focus. The `+ Compare` / `✓ Selected` control likewise now snaps its background state while retaining border and text-color transitions, avoiding a follow-on race in the same browser flow. Browser acceptance waits up to one second for the settled computed value. Regression tests were run first and failed because the controls had no state-specific transition overrides; they pass after the CSS fix.
+
+Verification: build, static route smoke, and release preflight pass. The full Node suite has one environment-only Git inventory failure because this workspace has no `.git` directory. Chromium acceptance is not runnable here because `playwright` is not installed.

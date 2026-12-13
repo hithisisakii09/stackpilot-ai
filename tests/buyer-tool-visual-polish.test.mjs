@@ -48,6 +48,19 @@ test('directory selection controls use focus-visible rings without grey focus fi
   assert.match(css, /\.compare-toggle-btn:focus-visible[\s\S]{0,180}outline:\s*2px solid/);
 });
 
+test('directory filter chips snap to their pressed-state backgrounds without inheriting button hover fills', () => {
+  const css = read('../public/styles/executive-theme.css');
+  const chipRule = css.match(/\.filter-pill\s*\{([^}]*)\}/)?.[1] || '';
+  const toggleRule = css.match(/\.compare-toggle-btn\s*\{([^}]*)\}/)?.[1] || '';
+  const inactiveRule = css.match(/\.filter-pill\[aria-pressed="false"\]\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(chipRule, /transition\s*:\s*background-color\s+0s\s*;/);
+  assert.match(toggleRule, /transition\s*:\s*background\s+0s\s*,/);
+  assert.match(inactiveRule, /background\s*:\s*#FFFFFF\s*;/);
+  assert.match(css, /\.filter-pill\[aria-pressed="false"\]:focus-visible\s*\{[^}]*background\s*:\s*#FFFFFF\s*;/);
+  assert.match(css, /\.filter-pill\[aria-pressed="false"\]:hover\s*\{[^}]*background\s*:\s*#FFFFFF\s*;/);
+  assert.match(read('../scripts/browser-acceptance.mjs'), /waitForFunction\(\(\) => getComputedStyle\(document\.querySelector\('\[data-filter-cat="All"\]'\)\)\.backgroundColor === 'rgb\(255, 255, 255\)', null, \{ timeout: 1000 \}\)/);
+});
+
 test('profile limit snapshot uses documented non-price evidence and gives an actionable fallback', () => {
   const profile = read('../src/pages/software/[id].astro');
   assert.match(profile, /distinctSnapshot\([\s\S]{0,500}limitsSnapshot/);

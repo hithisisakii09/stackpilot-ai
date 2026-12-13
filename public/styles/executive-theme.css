@@ -723,11 +723,12 @@ tbody tr:hover > td:first-child {
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-hairline);
-  background: var(--bg-surface);
+  background: #FFFFFF;
   color: var(--ink-primary);
   text-decoration: none;
   font-size: 0.875rem;
   font-weight: 500;
+  transition: background-color 0s;
 }
 
 .filter-pill:hover,
@@ -1532,6 +1533,10 @@ footer a {
   color: #334155;
 }
 
+.filter-pill[aria-pressed="false"]:hover {
+  background: #FFFFFF;
+}
+
 .empty-state {
   margin-top: 20px;
   text-align: center;
@@ -1903,7 +1908,7 @@ footer a {
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 180ms, border-color 180ms, color 180ms;
+  transition: background 0s, border-color 180ms, color 180ms;
 }
 
 .compare-toggle-btn[aria-pressed="true"] {

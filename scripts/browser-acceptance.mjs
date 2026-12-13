@@ -173,6 +173,7 @@ try {
   await page.locator('[data-filter-cat="SEO"]').click();
   assert.equal(await page.locator('[data-software-card]:visible').count(), 6, 'SEO filter shows only SEO profiles');
   await page.locator('[data-filter-cat="CRM"]').click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-filter-cat="All"]')).backgroundColor === 'rgb(255, 255, 255)', null, { timeout: 1000 });
   assert.equal(await page.locator('[data-filter-cat="All"]').evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(255, 255, 255)', 'Inactive All chip remains white after category selection');
   for (const id of ['hubspot', 'pipedrive', 'close']) {
     await page.locator(`[data-compare-pick="${id}"]`).click();
