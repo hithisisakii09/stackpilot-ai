@@ -38,4 +38,8 @@ The category switch exposed the inherited global `button` 200 ms background tran
 
 The next browser failure sampled the selected toggle during its existing 180 ms text-color transition. The pressed-state background was already correct; browser acceptance now waits (bounded to one second) for the selected text color to settle to white before asserting it. The CSS transition is preserved.
 
+## Follow-up: long vendor names on mobile comparison routes
+
+The all-route mobile sweep found horizontal overflow on `/compare/semrush-vs-screaming-frog/`. The cost-share readout forced the entire vendor label to remain on one line. At mobile widths, allow the label to wrap (`overflow-wrap: anywhere`) while keeping the numeric value itself unbroken. The regression checks that the mobile label can wrap and the amount stays `nowrap`; run the browser sweep when Chromium tooling is available.
+
 Verification: build, static route smoke, and release preflight pass. The full Node suite has one environment-only Git inventory failure because this workspace has no `.git` directory. Chromium acceptance is not runnable here because `playwright` is not installed.

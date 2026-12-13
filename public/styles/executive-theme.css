@@ -2204,6 +2204,15 @@ label .field-help { display: block; margin-top: 0.25rem; color: var(--ink-muted)
   .ring-delta {
     grid-column: span 1;
   }
+
+  .ring-stat {
+    white-space: normal;
+  }
+
+  .ring-stat-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Pure-CSS Keyframes */

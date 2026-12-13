@@ -39,7 +39,10 @@ test('homepage All comparison count is based on the cards rendered by the same c
 test('home cost-share totals remain single-line and numeric totals do not wrap', () => {
   const css = read('../public/styles/executive-theme.css');
   assert.match(css, /\.ring-stat[\s\S]{0,260}display:\s*flex/);
-  assert.match(css, /white-space:\s*nowrap/);
+  assert.match(css, /\.ring-stat-value\s*\{[^}]*white-space:\s*nowrap/);
+  const mobileRing = css.slice(css.lastIndexOf('@media (max-width: 640px)'), css.indexOf('/* Pure-CSS Keyframes */'));
+  assert.match(mobileRing, /\.ring-stat-label\s*\{[^}]*white-space:\s*normal/);
+  assert.match(mobileRing, /\.ring-stat-label\s*\{[^}]*overflow-wrap:\s*anywhere/);
 });
 
 test('directory selection controls use focus-visible rings without grey focus fills', () => {
