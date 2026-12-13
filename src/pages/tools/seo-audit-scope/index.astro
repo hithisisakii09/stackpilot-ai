@@ -65,7 +65,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
    <li>Only audit domains you own or have permission to test. This worksheet does not scan a live site.</li>
   </ul>
  </section>
- <p><strong>Privacy:</strong> Entered counts remain in this browser tab unless you choose to copy or download a report. Netlify Web Analytics is documented as enabled at the hosting layer and may record page visits; it does not receive the entered counts from this browser-only worksheet. See <a href="/privacy/">privacy notes</a> and verify the current hosting configuration. No account signup, input submission, paid ranking, affiliate link or vendor-specific allowance claim is part of this tool.</p>
+ <p><strong>Privacy:</strong> Entered counts remain in this browser tab unless you choose to copy or download a report. Cloudflare edge hosting may process request metadata to deliver and protect this page, but does not receive the entered counts. Netlify Web Analytics is documented as enabled at the hosting layer and may record page views from CDN logs; it does not receive browser-only form inputs. See the <a href="/privacy/">Privacy Policy</a>. No account signup, input submission, paid ranking, affiliate link or vendor-specific allowance claim is part of this tool.</p>
 </main>
 <PublicFooter />
 <script>
@@ -74,6 +74,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
  const report=document.querySelector('#seo-report');
  const status=document.querySelector('#seo-status');
  const copy=document.querySelector('#seo-copy');
+const copyLabel=copy.textContent;let copyFeedbackTimer;
  const download=document.querySelector('#seo-download');
  let generatedResult=null;
  const counts=['rootPages','folderPages','subdomainPages','pageCap'];
@@ -117,7 +118,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
    link.click();
    link.remove();
    setTimeout(()=>URL.revokeObjectURL(url),1000);
-   status.textContent='CSV saved on your device. No entered data was submitted to StackPilot.';
+   status.textContent='CSV saved on your device. No entered data was submitted to StackPilot AI.';
   }catch{
    invalidate();
    status.textContent='CSV export unavailable. Recheck inputs and recalculate.';
@@ -125,7 +126,10 @@ import SocialMeta from '../../../components/SocialMeta.astro';
  });
  copy.addEventListener('click',async()=>{
   if(!report.value)return;
-  try{await navigator.clipboard.writeText(report.value);status.textContent='Planning report copied.';}
+  try{await navigator.clipboard.writeText(report.value);status.textContent='Planning report copied.';
+        copy.textContent='Copied!';
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
   catch{report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy the text manually.';}
  });
 </script>

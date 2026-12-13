@@ -61,7 +61,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <li>Keep real evidence, credentials and customer data inside your own authorized organization systems, not in this worksheet.</li>
 </ul>
 </section>
-<p><strong>Privacy:</strong> This worksheet calculates inputs in your browser; they are not submitted to StackPilot. Netlify Web Analytics is documented as enabled at the hosting layer and may record page visits; it does not receive the form measurements. See <a href="/privacy/">privacy notes</a>.</p>
+<p><strong>Privacy:</strong> This worksheet calculates inputs in your browser; they are not submitted to StackPilot AI. Cloudflare edge hosting may process request metadata to deliver and protect this page, but does not receive the form measurements. Netlify Web Analytics is enabled at the hosting layer and may record page views from CDN logs; it does not receive browser-only form inputs. See the <a href="/privacy/">Privacy Policy</a>.</p>
 </main>
 <PublicFooter />
 <script>
@@ -70,6 +70,7 @@ const form=document.querySelector('#drill-form');
 const status=document.querySelector('#drill-status');
 const report=document.querySelector('#drill-report');
 const copy=document.querySelector('#drill-copy');
+const copyLabel=copy.textContent;let copyFeedbackTimer;
 const download=document.querySelector('#drill-download');
 const numbers=['targetRtoMinutes','observedRestoreMinutes','targetRpoMinutes','observedRecoveryPointAgeMinutes'];
 const flags=['restoreTested','dataIntegrityChecked'];
@@ -97,7 +98,10 @@ form.addEventListener('submit',event=>{
 });
 copy.addEventListener('click',async()=>{
  if(!last||!report.value)return;
- try{await navigator.clipboard.writeText(report.value);status.textContent='Report copied.';}
+ try{await navigator.clipboard.writeText(report.value);status.textContent='Report copied.';
+        copy.textContent='Copied!';
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
  catch{report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy manually.';}
 });
 download.addEventListener('click',()=>{

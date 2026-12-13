@@ -22,7 +22,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
  <p>Private browser-only worksheet</p>
  <h1>CRM paid-seat audit</h1>
  <p>Compare billed seat capacity with paid-seat occupancy using counts from your own invoice and admin panel. <strong>Vacant seats do not automatically mean refunds or savings.</strong> Free or view-only users may not occupy a billed seat, depending on the plan.</p>
- <p>No vendor prices, rankings, affiliate links, account signups or form submissions. Enter counts only—not names, invoices or account identifiers. Your inputs are calculated in this tab and are not submitted to StackPilot.</p>
+ <p>No vendor prices, rankings, affiliate links, account signups or form submissions. Enter counts only—not names, invoices or account identifiers. Your inputs are calculated in this tab and are not submitted to StackPilot AI.</p>
  <form id="seat-form" novalidate>
   <section class="panel" aria-label="Buyer-entered seat counts">
    <div class="grid">
@@ -57,6 +57,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
  const report=document.querySelector('#seat-report');
  const status=document.querySelector('#seat-status');
  const copy=document.querySelector('#seat-copy');
+const copyLabel=copy.textContent;let copyFeedbackTimer;
  const submit=document.querySelector('#seat-submit');
  const counts=['billedSeats','occupiedPaidSeats','activeUsers','invitedUsers','deactivatedUsers'];
  const checks=['accountModelConfirmed','roleRequirementsConfirmed','billingChangeDateConfirmed'];
@@ -83,7 +84,10 @@ import SocialMeta from '../../../components/SocialMeta.astro';
  form.addEventListener('reset',()=>{invalidate();status.textContent='Worksheet cleared.';});
  copy.addEventListener('click',async()=>{
   if(!report.value)return;
-  try{await navigator.clipboard.writeText(report.value);status.textContent='Report copied.';}
+  try{await navigator.clipboard.writeText(report.value);status.textContent='Report copied.';
+        copy.textContent='Copied!';
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
   catch{report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy manually.';}
  });
  submit.disabled=false;

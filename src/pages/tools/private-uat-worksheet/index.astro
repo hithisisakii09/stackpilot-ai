@@ -39,8 +39,8 @@ const expectedPrShaLabel=previewPrKnown
 <main id="main">
 <p>Private browser-only owner review · ₹0 budget</p>
 <h1>Private owner UAT evidence worksheet</h1>
-<p>This worksheet records <strong>your self-reported checks</strong> after you personally open StackPilot's protected Netlify Deploy Preview. It <strong>does not test the hosted site for you</strong>, authenticate anyone, validate access restrictions, change provider settings or grant publication permission.</p>
-<p><strong>Privacy:</strong> Enter only public-style 40-character Git commit hashes and fixed status choices. Do not enter passwords, cookies, account numbers, identifying personal information, customer data or payment details. The form never transmits selections. Netlify Web Analytics is documented as enabled for page visits; it is separate from this browser-only form.</p>
+<p>This worksheet records <strong>your self-reported checks</strong> after you personally open StackPilot AI's protected Netlify Deploy Preview. It <strong>does not test the hosted site for you</strong>, authenticate anyone, validate access restrictions, change provider settings or grant publication permission.</p>
+<p><strong>Privacy:</strong> Enter only public-style 40-character Git commit hashes and fixed status choices. Do not enter passwords, cookies, account numbers, identifying personal information, customer data or payment details. The form never transmits selections. Cloudflare edge hosting may process request metadata for delivery and security, separately from this browser-only form. Netlify Web Analytics is enabled at the hosting layer and may record page views from CDN logs; it does not receive browser-only form inputs.</p>
 <p id="owner-uat-pr-context" role="note">{previewPrKnown
  ? `Netlify build metadata identifies preview PR #${previewPr}. This is a build-time hint, not independently verified hosted access or review authority.`
  : 'BLOCKED — preview PR identity unavailable in this build context. Inspect the actual authenticated Netlify Deploy Preview before reporting an identity match.'}</p>

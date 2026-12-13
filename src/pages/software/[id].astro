@@ -28,9 +28,14 @@ const docsCheckedAt = isExtended ? checkedAt : legacyVerifiedDocs.checkedAt;
 const snapshotRows = isExtended
   ? extendedDocsRows
   : legacyVerifiedDocs.rows.map((row) => ({ ...row, summary: row.entry.summary, sourceLabel: row.entry.sourceLabel, sourceUrl: row.entry.sourceUrl }));
-const pricingSnapshot = snapshotRows.find((row) => /price|pricing|billing|plan|seat/i.test(row.dimension)) || snapshotRows[0];
-const limitsSnapshot = snapshotRows.find((row) => /limit|seat|contact|visit|quota|capacity/i.test(row.dimension)) || snapshotRows[1];
-const portabilitySnapshot = snapshotRows.find((row) => /export|portab|lock|migration/i.test(row.dimension)) || snapshotRows.at(-1);
+const pricingSnapshot = snapshotRows.find((row) => /price|pricing|billing|plan/i.test(row.dimension)) || snapshotRows[0];
+const distinctSnapshot = (pattern, excluded, fallbackText) => {
+  const excludedSummaries = excluded.map((row) => row?.summary).filter(Boolean);
+  return snapshotRows.find((row) => !excluded.includes(row) && !excludedSummaries.includes(row.summary) && pattern.test(row.dimension)) ||
+    { summary: fallbackText };
+};
+const limitsSnapshot = distinctSnapshot(/limit|seat|contact|visit|quota|capacity|tier|workflow|usage/i, [pricingSnapshot], 'No separate limit or renewal detail appears in this documentation snapshot.');
+const portabilitySnapshot = distinctSnapshot(/export|portab|lock|migration/i, [pricingSnapshot, limitsSnapshot], 'No separate export or portability detail appears in this documentation snapshot.');
 const officialPricingUrl = pricingSnapshot?.sourceUrl || product.officialUrls?.[0] || product.website;
 
 const categoryLabelMap = { sales: 'CRM', seo: 'SEO', hosting: 'Hosting' };

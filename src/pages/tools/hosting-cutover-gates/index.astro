@@ -53,7 +53,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <h2>Who should make the decision?</h2>
 <p>Your designated DNS, infrastructure, data/compliance and incident owners must review real evidence and approve a separate controlled migration runbook. This worksheet is useful even when the result is NO_GO. Do not paste passwords, client information, domain account identifiers or customer data here.</p>
 </section>
-<p><strong>Privacy:</strong> The selections are processed in this tab, and your CSV is created on your device. They are not submitted to StackPilot. Netlify Web Analytics is documented as enabled at the hosting layer and may record page visits; it does not receive these selections from this browser-only tool. See <a href="/privacy/">privacy notes</a>.</p>
+<p><strong>Privacy:</strong> The selections are processed in this tab, and your CSV is created on your device. They are not submitted to StackPilot AI. Cloudflare edge hosting may process request metadata to deliver and protect this page, but does not receive these selections from the browser-only tool. Netlify Web Analytics is enabled at the hosting layer and may record page views from CDN logs; it does not receive browser-only form inputs. See the <a href="/privacy/">Privacy Policy</a>.</p>
 </main>
 <PublicFooter />
 <script>
@@ -62,6 +62,7 @@ const form=document.querySelector('#gate-form');
 const status=document.querySelector('#gate-status');
 const output=document.querySelector('#gate-report');
 const copy=document.querySelector('#gate-copy');
+const copyLabel=copy.textContent;let copyFeedbackTimer;
 const download=document.querySelector('#gate-download');
 let result=null;
 function invalidate(){
@@ -94,7 +95,10 @@ form.addEventListener('submit',event=>{
 form.addEventListener('reset',()=>{invalidate();status.textContent='Assessment cleared.';});
 copy.addEventListener('click',async()=>{
  if(!result||!output.value)return;
- try{await navigator.clipboard.writeText(output.value);status.textContent='Report copied locally.';}
+ try{await navigator.clipboard.writeText(output.value);status.textContent='Report copied locally.';
+        copy.textContent='Copied!';
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
  catch{output.focus();output.select();status.textContent='Clipboard unavailable. Select and copy text manually.';}
 });
 download.addEventListener('click',()=>{

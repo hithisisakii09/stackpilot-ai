@@ -13,9 +13,9 @@ import SocialMeta from '../components/SocialMeta.astro';
 const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
 const extendedCounts = {
-  CRM: extendedProducts.filter((product) => product.category === 'sales').length,
-  SEO: extendedProducts.filter((product) => product.category === 'seo').length,
-  Hosting: extendedProducts.filter((product) => product.category === 'hosting').length
+  CRM: extendedComparisons.filter((comparison) => comparison.category === 'sales').length,
+  SEO: extendedComparisons.filter((comparison) => comparison.category === 'seo').length,
+  Hosting: extendedComparisons.filter((comparison) => comparison.category === 'hosting').length
 };
 const checkedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
 const vendorDocDates = Object.fromEntries([

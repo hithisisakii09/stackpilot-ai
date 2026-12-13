@@ -29,7 +29,7 @@ const fields = [
     <p>Private buyer decision tool</p>
     <h1>Software subscription cost calculator</h1>
     <p>Enter estimates from two software quotes to calculate what you might pay over the same period. <strong>We do not supply or verify the prices.</strong> Both options use one currency, and there is no exchange-rate conversion. See our <a href="/guides/saas-total-cost-of-ownership/">SaaS total cost of ownership guide</a> for common hidden charges.</p>
-    <p>No product endorsements, affiliate links, signup forms, or in-page analytics scripts. All calculations happen locally in your browser; entered costs are not submitted to StackPilot.</p><p><strong>Hosting analytics:</strong> Netlify Web Analytics is enabled at the hosting layer and can record page visits from CDN logs, without receiving your entered costs. See the <a href="/privacy/">privacy notes</a>; live hosting settings remain subject to owner verification.</p>
+    <p>No product endorsements, affiliate links, signup forms, or in-page analytics scripts. All calculations happen locally in your browser; entered costs are not submitted to StackPilot AI.</p><p><strong>Hosting:</strong> Cloudflare edge services may process request metadata to deliver and protect this page. Netlify Web Analytics is enabled at the hosting layer and may record page views from CDN logs; neither receives costs entered into this browser-only tool. See the <a href="/privacy/">Privacy Policy</a>.</p>
     <form id="calculator-form" novalidate>
       <section class="panel settings" aria-label="Comparison settings">
         <label for="cost-currency">Currency
@@ -73,8 +73,8 @@ const fields = [
       <h2 id="cost-report-label">Your cost comparison</h2>
       <div id="cost-summary" class="cost-summary" hidden>
         <div class="cost-summary-grid">
-          <article><h3>Option A</h3><p>Monthly total <strong id="cost-monthly-a"></strong></p><p>12-month total <strong id="cost-year-a"></strong></p><p>36-month total <strong id="cost-three-year-a"></strong></p></article>
-          <article><h3>Option B</h3><p>Monthly total <strong id="cost-monthly-b"></strong></p><p>12-month total <strong id="cost-year-b"></strong></p><p>36-month total <strong id="cost-three-year-b"></strong></p></article>
+          <article><h3>Option A</h3><p>Monthly total <strong id="cost-monthly-a"></strong></p><p><span id="cost-selected-horizon-label-a">12-month</span> total <strong id="cost-selected-total-a"></strong></p><p>12-month context <strong id="cost-year-a"></strong></p><p>36-month context <strong id="cost-three-year-a"></strong></p></article>
+          <article><h3>Option B</h3><p>Monthly total <strong id="cost-monthly-b"></strong></p><p><span id="cost-selected-horizon-label-b">12-month</span> total <strong id="cost-selected-total-b"></strong></p><p>12-month context <strong id="cost-year-b"></strong></p><p>36-month context <strong id="cost-three-year-b"></strong></p></article>
         </div>
         <p id="cost-savings" class="cost-savings"></p>
         <p id="cost-summary-text" class="cost-summary-copy" tabindex="0" aria-label="Copyable cost summary"></p>
@@ -92,11 +92,15 @@ const fields = [
     const summaryText=document.querySelector('#cost-summary-text');
     const status=document.querySelector('#cost-status');
     const copy=document.querySelector('#cost-copy');
+    const copyLabel=copy.textContent;
+    let copyResetTimer;
     const money=(minor,currency)=>formatMinorUnits(minor,currency);
     const clearSummary=()=>{
       summary.hidden=true;
       summaryText.textContent='';
-      for(const id of ['cost-monthly-a','cost-monthly-b','cost-year-a','cost-year-b','cost-three-year-a','cost-three-year-b']) document.querySelector('#'+id).textContent='';
+      for(const id of ['cost-monthly-a','cost-monthly-b','cost-selected-total-a','cost-selected-total-b','cost-year-a','cost-year-b','cost-three-year-a','cost-three-year-b']) document.querySelector('#'+id).textContent='';
+      document.querySelector('#cost-selected-horizon-label-a').textContent='';
+      document.querySelector('#cost-selected-horizon-label-b').textContent='';
       document.querySelector('#cost-savings').textContent='';
     };
     const read=section=>Object.fromEntries(
@@ -123,19 +127,24 @@ const fields = [
         const compared=compareSubscriptionCosts(input);
         const year=compareSubscriptionCosts({...input,months:12});
         const threeYear=compareSubscriptionCosts({...input,months:36});
+        const horizonLabel=`${input.months}-month`;
         document.querySelector('#cost-monthly-a').textContent=money(compared.optionA.recurringMonthlyMinor,input.currency);
         document.querySelector('#cost-monthly-b').textContent=money(compared.optionB.recurringMonthlyMinor,input.currency);
+        document.querySelector('#cost-selected-horizon-label-a').textContent=horizonLabel;
+        document.querySelector('#cost-selected-horizon-label-b').textContent=horizonLabel;
+        document.querySelector('#cost-selected-total-a').textContent=money(compared.optionA.totalMinor,input.currency);
+        document.querySelector('#cost-selected-total-b').textContent=money(compared.optionB.totalMinor,input.currency);
         document.querySelector('#cost-year-a').textContent=money(year.optionA.totalMinor,input.currency);
         document.querySelector('#cost-year-b').textContent=money(year.optionB.totalMinor,input.currency);
         document.querySelector('#cost-three-year-a').textContent=money(threeYear.optionA.totalMinor,input.currency);
         document.querySelector('#cost-three-year-b').textContent=money(threeYear.optionB.totalMinor,input.currency);
-        const lower=year.lowerCost==='tie'?'The options are equal over 12 months.':`Option ${year.lowerCost} is lower by ${money(year.differenceMinor,input.currency)} over 12 months.`;
+        const lower=compared.lowerCost==='tie'?`The options are equal over ${input.months} months.`:`Option ${compared.lowerCost} is lower by ${money(compared.differenceMinor,input.currency)} over ${input.months} months.`;
         document.querySelector('#cost-savings').textContent=lower;
         summaryText.textContent=[
           'StackPilot AI · User-entered cost estimate',
           `Currency: ${input.currency}; team seats: ${input.optionA.seats} for A and ${input.optionB.seats} for B.`,
-          `Option A — monthly ${money(compared.optionA.recurringMonthlyMinor,input.currency)}, 12 months ${money(year.optionA.totalMinor,input.currency)}, 36 months ${money(threeYear.optionA.totalMinor,input.currency)}.`,
-          `Option B — monthly ${money(compared.optionB.recurringMonthlyMinor,input.currency)}, 12 months ${money(year.optionB.totalMinor,input.currency)}, 36 months ${money(threeYear.optionB.totalMinor,input.currency)}.`,
+          `Option A — monthly ${money(compared.optionA.recurringMonthlyMinor,input.currency)}, ${input.months} months ${money(compared.optionA.totalMinor,input.currency)}, 12 months ${money(year.optionA.totalMinor,input.currency)}, 36 months ${money(threeYear.optionA.totalMinor,input.currency)}.`,
+          `Option B — monthly ${money(compared.optionB.recurringMonthlyMinor,input.currency)}, ${input.months} months ${money(compared.optionB.totalMinor,input.currency)}, 12 months ${money(year.optionB.totalMinor,input.currency)}, 36 months ${money(threeYear.optionB.totalMinor,input.currency)}.`,
           lower,
           'Buyer-entered estimates only; verify vendor pricing, taxes, discounts, usage and contract terms.'
         ].join('\n');
@@ -158,8 +167,12 @@ const fields = [
       try{
         await navigator.clipboard.writeText(summaryText.textContent);
         status.textContent='Estimate copied.';
+        copy.textContent='Summary Copied';
+        clearTimeout(copyResetTimer);
+        copyResetTimer=setTimeout(()=>{copy.textContent=copyLabel;},1600);
       }catch{
         summaryText.focus();
+        copy.textContent=copyLabel;
         status.textContent='Clipboard unavailable. Select the summary text and copy it manually.';
       }
     });

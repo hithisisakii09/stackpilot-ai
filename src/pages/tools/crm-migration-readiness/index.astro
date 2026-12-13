@@ -67,7 +67,7 @@ const numericInputs=[
 <button type="button" id="crm-copy" class="secondary" disabled>Copy report</button>
 <button type="button" id="crm-download" class="secondary" disabled>Download offline CSV</button>
 </div>
-<p>The CSV contains only aggregate counts and fixed status tokens. These are <strong>self-reported</strong>, not independently verified by StackPilot. Any GO/NO-GO operational decision must be made by your designated human reviewer, supported by independently examined evidence and an approved migration runbook.</p>
+<p>The CSV contains only aggregate counts and fixed status tokens. These are <strong>self-reported</strong>, not independently verified by StackPilot AI. Any GO/NO-GO operational decision must be made by your designated human reviewer, supported by independently examined evidence and an approved migration runbook.</p>
 </section>
 <section class="panel">
 <h2>When is the answer NO_GO?</h2>
@@ -78,7 +78,7 @@ const numericInputs=[
 </ul>
 <p>If everything is self-reported as passing, the result is only READY_FOR_HUMAN_REVIEW. No real migration, backup, restore, record export, vendor query, payment or account action occurs here.</p>
 </section>
-<p>All calculations are local to this browser tab; form values are not transmitted to StackPilot. Netlify Web Analytics is documented as enabled at the hosting layer and may record page visits, but this browser-only tool does not send your worksheet values to it. See <a href="/privacy/">privacy notes</a>.</p>
+<p>All calculations are local to this browser tab; form values are not transmitted to StackPilot AI. Cloudflare edge hosting may process request metadata to deliver and protect this page, but does not receive these browser-only worksheet values. Netlify Web Analytics is enabled at the hosting layer and may record page views from CDN logs; it does not receive browser-only form inputs. See the <a href="/privacy/">Privacy Policy</a>.</p>
 </main>
 <PublicFooter />
 <script>
@@ -88,6 +88,7 @@ const form=document.querySelector('#crm-form');
 const status=document.querySelector('#crm-status');
 const output=document.querySelector('#crm-report');
 const copy=document.querySelector('#crm-copy');
+const copyLabel=copy.textContent;let copyFeedbackTimer;
 const download=document.querySelector('#crm-download');
 let current=null;
 function invalidate(){
@@ -118,7 +119,10 @@ form.addEventListener('reset',()=>{
 });
 copy.addEventListener('click',async()=>{
  if(!current||!output.value||copy.disabled)return;
- try{await navigator.clipboard.writeText(output.value);status.textContent='Report copied locally.';}
+ try{await navigator.clipboard.writeText(output.value);status.textContent='Report copied locally.';
+        copy.textContent='Copied!';
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
  catch{output.focus();output.select();status.textContent='Clipboard unavailable. Select and copy the report manually.';}
 });
 download.addEventListener('click',()=>{

@@ -58,6 +58,10 @@ try {
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', event => window.__cspViolations.push(event.violatedDirective));
+  });
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('response', (response) => {
     if (response.url().startsWith(base) && response.status() >= 400 &&
@@ -86,6 +90,10 @@ try {
   assert.equal(await intentLinks.count(), 3, 'Homepage presents three direct next steps');
   assert.deepEqual(await intentLinks.evaluateAll(links => links.map(link => link.getAttribute('href'))),
     ['/compare/', '/tools/', '/guides/']);
+  const hostingTab = page.locator('[data-ext-filter="Hosting"]');
+  const hostingTabCount = Number((await hostingTab.innerText()).match(/\((\d+)\)/)?.[1]);
+  assert.equal(await page.locator('[data-ext-comp][data-category="Hosting"]:visible').count(), hostingTabCount,
+    'Hosting comparison tab count must match visible cards');
   const shortlistItems = page.locator('#shortlist-items');
   for (const category of [
     { label: 'SEO', names: ['Ahrefs', 'Mangools', 'Moz Pro', 'SE Ranking', 'Screaming Frog SEO Spider', 'Semrush'] },
@@ -100,6 +108,24 @@ try {
     );
     assert.deepEqual(names, category.names, 'Homepage shortlist should browse ' + category.label);
   }
+
+  const briefingModal = page.locator('#briefing-modal');
+  await page.locator('[data-briefing="hubspot-vs-salesforce-starter"]').click();
+  assert.equal(await briefingModal.isVisible(), true, 'Briefing card opens the modal');
+  assert.match(await page.locator('#lb-title').innerText(), /Seat & Contact Tier Traps/);
+  await page.locator('#lb-next').click();
+  assert.match(await page.locator('#lb-title').innerText(), /Automation & Workflow Ceilings/);
+  await page.locator('#lb-prev').click();
+  assert.match(await page.locator('#lb-title').innerText(), /Seat & Contact Tier Traps/);
+  await page.locator('#lb-close').click();
+  assert.equal(await briefingModal.isVisible(), false, 'Close button hides briefing modal');
+  await page.locator('[data-briefing="hubspot-vs-salesforce-starter"]').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await briefingModal.isVisible(), false, 'Escape hides briefing modal');
+  await page.locator('[data-briefing="hubspot-vs-salesforce-starter"]').click();
+  await briefingModal.click({ position: { x: 4, y: 4 } });
+  assert.equal(await briefingModal.isVisible(), false, 'Backdrop click hides briefing modal');
+  assert.deepEqual(await page.evaluate(() => window.__cspViolations), [], 'Briefing interactions must not violate CSP');
 
   await page.goto(base + '/compare/', { waitUntil: 'networkidle' });
   assert.equal(await page.locator('table').count(), 3, 'Compare should show one table per category');
@@ -180,6 +206,18 @@ try {
   assert.match(questionCsvText, /CANDIDATE_UNVERIFIED/);
   assert.doesNotMatch(questionCsvText, /affiliate|winner|recommended/i);
   assert.match(await page.locator('#comparison-download-status').innerText(), /saved on your device/);
+  await page.locator('#compare-third').selectOption('freshsales');
+  assert.match(await panel.innerText(), /HubSpot vs Pipedrive vs Freshsales/);
+  assert.equal(await page.locator('#comparison-table thead th').count(), 4);
+  assert.ok(await downloadQuestions.isEnabled(), 'Option C change preserves the live CSV action');
+  await page.locator('#compare-seats').evaluate(input => { input.value = '14'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal(await page.locator('#comparison-table').count(), 1, 'Seat slider preserves the comparison table');
+  assert.match(await page.locator('#comparison-cost-estimate').innerText(), /14 seats/);
+  await page.locator('#compare-traffic').evaluate(input => { input.value = '50000'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.match(await page.locator('#comparison-cost-estimate').innerText(), /Monthly visits planning context: 50,000/);
+  assert.ok(await downloadQuestions.isEnabled(), 'Slider changes preserve the live CSV action');
+  await page.locator('#compare-third').selectOption('close');
+  assert.match(await panel.innerText(), /HubSpot vs Pipedrive vs Close/);
   await checkAccessibility(page, 'interactive CRM comparison');
   await page.locator('#compare-second').selectOption('hubspot');
   await page.locator('#compare-form button').click();
@@ -215,13 +253,26 @@ try {
   await checkAccessibility(page, 'interactive CRM comparison after URL hydration');
 
 
-  for (const slug of ['hubspot', 'pipedrive', 'semrush', 'ahrefs', 'kinsta', 'cloudways']) {
+  const profileSlugs = emittedBuildFiles()
+    .filter(path => /^software\/[^/]+\/index\.html$/.test(path))
+    .map(path => path.split('/')[1]);
+  assert.equal(profileSlugs.length, 20, 'Browser acceptance audits all 20 software profiles');
+  for (const slug of profileSlugs) {
     const resp = await page.goto(base + '/software/' + slug + '/', { waitUntil: 'domcontentloaded' });
     assert.equal(resp?.status(), 200, 'Missing profile ' + slug);
     const profileText = await page.locator('main').innerText();
     assert.match(profileText, /At-a-Glance Snapshot/);
     assert.match(profileText, /Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)/);
     assert.match(profileText, /Source-dated documentation is not a quote or product-fit assessment/);
+    const snapshotFields = await page.locator('.at-a-glance-card').evaluate(card => {
+      const read = label => {
+        const heading = [...card.querySelectorAll('strong')].find(item => item.textContent.includes(label));
+        return heading?.parentElement?.textContent?.replace(heading.textContent, '').trim() ?? '';
+      };
+      return { price: read('Starting Price Snapshot'), limits: read('Key Limits / Renewal Watchouts') };
+    });
+    assert.ok(snapshotFields.price && snapshotFields.limits && snapshotFields.price !== snapshotFields.limits,
+      'Price and limit snapshots must be separate on /software/' + slug + '/');
     if (slug === 'hubspot') await checkAccessibility(page, 'software profile');
     assert.match(await page.locator('meta[name="robots"]').getAttribute('content'), /\bindex\b/);
   }
@@ -339,6 +390,16 @@ try {
   await costCopy.click();
   await page.waitForFunction(() => /Estimate copied|Clipboard unavailable/.test(document.querySelector('#cost-status')?.textContent ?? ''), null, { timeout: 5000 });
   assert.match(await page.locator('#cost-status').innerText(),/Estimate copied|Clipboard unavailable/);
+  if ((await page.locator('#cost-status').innerText()).includes('Estimate copied')) {
+    assert.equal(await costCopy.innerText(), 'Summary Copied');
+  }
+  await page.locator('#cost-months').selectOption('24');
+  await page.locator('#cost-calculate').click();
+  assert.equal(await page.locator('#cost-selected-horizon-label-a').innerText(), '24-month');
+  assert.equal(await page.locator('#cost-selected-total-a').innerText(), 'INR 568.40');
+  assert.equal(await page.locator('#cost-selected-total-b').innerText(), 'INR 552.00');
+  assert.match(await page.locator('#cost-savings').innerText(), /lower by INR 16\.40 over 24 months/);
+  assert.match(await page.locator('#cost-summary-text').innerText(), /12 months INR 309\.20, 36 months INR 827\.60/);
   await checkAccessibility(page,'cost calculator desktop');
   await page.screenshot({path:output+'/cost-calculator-desktop.png',fullPage:true});
   // Changing an entered-cost estimate must invalidate the old displayed and copyable report.
@@ -1002,7 +1063,7 @@ try {
   }
 
   assert.deepEqual(errors, [], 'Browser JavaScript or local resource failures');
-  console.log('Browser QA passed: desktop/mobile, homepage category browsing, 6 profiles, Compare Tray a/b/c handoff, auto-rendered comparison, private requirements worksheet, structured cost summary and SaaS TCO guide, 3 trust pages.');
+  console.log('Browser QA passed: desktop/mobile, homepage category browsing and briefings, 20 distinct software profile snapshots, Compare Tray a/b/c handoff, auto-rendered comparison, private requirements worksheet, selected-horizon cost summary and SaaS TCO guide, 3 trust pages.');
 } finally {
   await browser?.close();
   server.kill('SIGTERM');
