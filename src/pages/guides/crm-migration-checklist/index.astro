@@ -3,6 +3,7 @@ import { canonicalUrl } from '../../../lib/site-origin.mjs';
 import PublicNav from '../../../components/PublicNav.astro';
 import PublicFooter from '../../../components/PublicFooter.astro';
 import SocialMeta from '../../../components/SocialMeta.astro';
+import ShortPreview from '../../../components/ShortPreview.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -22,34 +23,38 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <p>BUYER GUIDE · INDEPENDENT B2B SAAS RESEARCH</p>
 <h1>CRM migration checklist: plan a safer software switch</h1>
 <p>This checklist is a planning framework, not a verified feature comparison. It does not assert that any particular CRM supports the exports, permissions, or integrations described. Confirm current vendor documentation, your contract, and your security policies before moving real records.</p>
-<section><h2>1. Inventory what must move</h2><ul>
+<p class="notice pre-migration-callout"><strong>Pre-Migration Evidence:</strong> Before planning a cutover, capture the approved source, plan, capture date, export permissions, retention rules, and test evidence. Use synthetic or authorized test records only; this guide does not verify any vendor capability.</p>
+<nav class="guide-toc panel" aria-labelledby="crm-guide-toc"><h2 id="crm-guide-toc">On this page</h2><ol>
+<li><a href="#inventory">Inventory records and dependencies</a></li><li><a href="#export-security">Review export and security</a></li><li><a href="#mapping-test">Map and test imports</a></li><li><a href="#reversible-cutover">Prepare cutover</a></li><li><a href="#switching-cost">Estimate switching cost</a></li><li><a href="#evidence-decision">Review evidence</a></li><li><a href="#migration-acceptance">Acceptance matrix</a></li>
+</ol></nav>
+<section class="panel" id="inventory"><h2>1. Inventory what must move</h2><ul>
 <li>List contacts, organizations, deals, pipeline stages, owners, custom fields, notes, attachments, and activity history.</li>
 <li>Determine what must be archived for retention or legal requirements, and who is authorized to access each dataset.</li>
 <li>Make an inventory of integrations, automations, email links, and reports that might break during cutover.</li>
 </ul></section>
-<section><h2>2. Review export and security permissions</h2><ul>
+<section class="panel" id="export-security"><h2>2. Review export and security permissions</h2><ul>
 <li>Identify required export permissions and obtain authorized access; never share account passwords or export private customer data to testing tools.</li>
 <li>Check the exported file's encoding (including UTF-8), dates, time zones, delimiters, record identifiers, and attachments.</li>
 <li>Store extracts with restricted access, encryption where appropriate, an expiry date, and an approved deletion plan.</li>
 </ul></section>
-<section><h2>3. Map and test before bulk import</h2><p><a href="/examples/crm-field-mapping-synthetic.csv" download>Download the fictional CRM field mapping CSV</a> to practice identifier and role mapping with synthetic data only. It contains no real customer data and does not claim compatibility with any particular CRM.</p><ul>
+<section class="panel" id="mapping-test"><h2>3. Map and test before bulk import</h2><p><a href="/examples/crm-field-mapping-synthetic.csv" download>Download the fictional CRM field mapping CSV</a> to practice identifier and role mapping with synthetic data only. It contains no real customer data and does not claim compatibility with any particular CRM.</p><ul>
 <li>Map each source field to a target field, especially custom fields, relationships, picklists, and record ownership.</li>
 <li>Document normalization and deduplication rules, including which duplicate record is retained.</li>
 <li>Run a sample import with synthetic or otherwise approved test records, then validate counts, permissions, associations, and activity history.</li>
 <li>Record discrepancies and do not move production data until a designated human has approved the results.</li>
 </ul></section>
-<section><h2>4. Prepare a reversible cutover</h2><p>Use the <a href="/tools/crm-migration-readiness/">browser-only CRM migration readiness worksheet</a> to compare authorized sample import counts and measured rollback timing before human GO/NO-GO review. Its self-reported assessment cannot authorize a real migration.</p><ul>
+<section class="panel" id="reversible-cutover"><h2>4. Prepare a reversible cutover</h2><p>Use the <a href="/tools/crm-migration-readiness/">browser-only CRM migration readiness worksheet</a> to compare authorized sample import counts and measured rollback timing before human GO/NO-GO review. Its self-reported assessment cannot authorize a real migration.</p><ul>
 <li>Agree on a freeze window and communicate responsibilities, acceptance criteria, and escalation contacts.</li>
 <li>Keep an authorized backup and a rollback plan; test restoration in an approved environment rather than assuming exported records can be re-imported intact.</li>
 <li>Check that active integrations, automations, reports, and user permissions work before retiring the old system.</li>
 </ul></section>
-<section><h2>5. Estimate switching effort and cost</h2><ul>
+<section class="panel" id="switching-cost"><h2>5. Estimate switching effort and cost</h2><ul>
 <li>Estimate staff hours for audit, field mapping, cleanup, testing, training, and post-cutover support.</li>
 <li>Include overlapping subscription periods, potential migration services, taxes, and contractual termination charges where applicable.</li>
 <li>Use the <a href="/tools/software-cost-calculator/">subscription cost calculator</a> with your own figures; it does not calculate staff-hours expenses automatically.</li>
 <li>Use the <a href="/tools/requirements-checklist/">requirements checklist</a> to collect written answers from potential providers.</li>
 </ul></section>
-<section><h2>6. Evidence and release decision</h2><p>For each disputed provider capability, preserve the official source URL, capture date, exact plan, geography, administrative role, restrictions, and open questions. Treat a vendor statement as unverified until independently reviewed. Assign a named approver for migration readiness, privacy, and data retention. Record a GO or NO-GO only after the actual checks have been completed.</p><p>See the <a href="/methodology/">research methodology</a>. No product recommendation, migration outcome, affiliate earning, or vendor feature guarantee is implied.</p></section>
+<section class="panel" id="evidence-decision"><h2>6. Evidence and release decision</h2><p>For each disputed provider capability, preserve the official source URL, capture date, exact plan, geography, administrative role, restrictions, and open questions. Treat a vendor statement as unverified until independently reviewed. Assign a named approver for migration readiness, privacy, and data retention. Record a GO or NO-GO only after the actual checks have been completed.</p><p>See the <a href="/methodology/">research methodology</a>. No product recommendation, migration outcome, affiliate earning, or vendor feature guarantee is implied.</p></section>
 <section aria-labelledby="migration-acceptance"><h2 id="migration-acceptance">7. Synthetic-data acceptance matrix</h2>
 <p>Before authorizing a real cutover, record a Pass or fail decision for each check using synthetic sample records and no real customer data. Adapt the thresholds with your own approved team requirements; an example target is not evidence that a vendor meets it.</p>
 <div role="region" aria-label="Migration acceptance table, scroll horizontally to view all columns" tabindex="0" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:620px">
@@ -61,7 +66,8 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <tr><th scope="row">Association integrity</th><td>Related record links</td><td>Recreated links</td><td>Check parent-child references</td></tr>
 <tr><th scope="row">Attachments and activities</th><td>Expected accessible items</td><td>Accessible imported items</td><td>Document omitted formats</td></tr>
 </tbody></table></div>
-<p><strong>Cutover approval:</strong> Record a named authorized reviewer, review date, unresolved discrepancies, approved rollback procedure, and final GO/NO-GO in your own system. Do not upload private exports or client records to StackPilot.</p></section>
+<p><strong>Cutover approval:</strong> Record a named authorized reviewer, review date, unresolved discrepancies, approved rollback procedure, and final GO/NO-GO in your own system. Do not upload private exports or client records to StackPilot AI.</p></section>
+<ShortPreview targetSlug="crm-migration-checklist" targetType="guide" />
 </main>
 <PublicFooter />
 </body></html>

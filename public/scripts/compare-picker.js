@@ -14,6 +14,7 @@ const downloadStatus = byId('comparison-download-status');
 const seats = byId('compare-seats');
 const traffic = byId('compare-traffic');
 const copyShare = byId('copy-share-link');
+const printBrief = byId('print-comparison');
 const shareStatus = byId('share-link-status');
 const pricingNotice = byId('pricing-change-notice');
 const copyShareLabel = copyShare ? copyShare.textContent : '';
@@ -538,6 +539,7 @@ if (copyShare) copyShare.addEventListener('click', async () => {
     if (shareStatus) shareStatus.textContent = 'Could not copy automatically. Copy the link from your address bar.';
   }
 });
+if (printBrief) printBrief.addEventListener('click', () => window.print());
 if (form) form.addEventListener('submit', compare);
 
 if (download) {
@@ -552,7 +554,7 @@ if (download) {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    if (downloadStatus) downloadStatus.textContent = 'CSV saved on your device. No data was sent to StackPilot.';
+    if (downloadStatus) downloadStatus.textContent = 'CSV saved on your device. No data was sent to StackPilot AI.';
   });
 }
 

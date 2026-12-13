@@ -52,6 +52,18 @@ async function checkAccessibility(page, label) {
   }));
   assert.deepEqual(violations, [], 'Accessibility failures in ' + label + ': ' + JSON.stringify(violations));
 }
+async function checkCopyButtonFeedback(page, buttonSelector, statusSelector) {
+  await page.locator(buttonSelector).click();
+  await page.waitForFunction(({ buttonSelector, statusSelector }) => {
+    const button = document.querySelector(buttonSelector);
+    const status = document.querySelector(statusSelector)?.textContent || '';
+    return button?.textContent?.trim() === 'Copied!' || /clipboard unavailable|copy access unavailable/i.test(status);
+  }, { buttonSelector, statusSelector }, { timeout: 4000 });
+  const label = (await page.locator(buttonSelector).innerText()).trim();
+  const status = await page.locator(statusSelector).innerText();
+  assert.ok(label === 'Copied!' || /clipboard unavailable|copy access unavailable/i.test(status),
+    'Copy action must show temporary success feedback or the manual-copy fallback');
+}
 try {
   await ready();
   await mkdir(output, { recursive: true });
@@ -94,6 +106,11 @@ try {
   const hostingTabCount = Number((await hostingTab.innerText()).match(/\((\d+)\)/)?.[1]);
   assert.equal(await page.locator('[data-ext-comp][data-category="Hosting"]:visible').count(), hostingTabCount,
     'Hosting comparison tab count must match visible cards');
+  const extendedCounts = await page.locator('[data-ext-filter]').evaluateAll((buttons) => Object.fromEntries(buttons.map((button) => [button.dataset.extFilter, Number(button.innerText.match(/\((\d+)\)/)?.[1])])));
+  assert.equal(extendedCounts.All, extendedCounts.CRM + extendedCounts.SEO + extendedCounts.Hosting,
+    'All comparison count must equal the exact category card total');
+  assert.equal(await page.locator('[data-ext-comp]').count(), extendedCounts.All,
+    'All comparison count must equal the rendered card count');
   const shortlistItems = page.locator('#shortlist-items');
   for (const category of [
     { label: 'SEO', names: ['Ahrefs', 'Mangools', 'Moz Pro', 'SE Ranking', 'Screaming Frog SEO Spider', 'Semrush'] },
@@ -115,8 +132,12 @@ try {
   assert.match(await page.locator('#lb-title').innerText(), /Seat & Contact Tier Traps/);
   await page.locator('#lb-next').click();
   assert.match(await page.locator('#lb-title').innerText(), /Automation & Workflow Ceilings/);
+  assert.match(await page.locator('#lb-progress').innerText(), /Slide 2\/4/);
+  assert.deepEqual(await page.locator('[data-lb-dot]').evaluateAll(dots => dots.map(dot => dot.getAttribute('aria-pressed'))), ['false','true','false','false']);
   await page.locator('#lb-prev').click();
   assert.match(await page.locator('#lb-title').innerText(), /Seat & Contact Tier Traps/);
+  assert.match(await page.locator('#lb-progress').innerText(), /Slide 1\/4/);
+  assert.deepEqual(await page.locator('[data-lb-dot]').evaluateAll(dots => dots.map(dot => dot.getAttribute('aria-pressed'))), ['true','false','false','false']);
   await page.locator('#lb-close').click();
   assert.equal(await briefingModal.isVisible(), false, 'Close button hides briefing modal');
   await page.locator('[data-briefing="hubspot-vs-salesforce-starter"]').click();
@@ -152,9 +173,12 @@ try {
   await page.locator('[data-filter-cat="SEO"]').click();
   assert.equal(await page.locator('[data-software-card]:visible').count(), 6, 'SEO filter shows only SEO profiles');
   await page.locator('[data-filter-cat="CRM"]').click();
+  assert.equal(await page.locator('[data-filter-cat="All"]').evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(255, 255, 255)', 'Inactive All chip remains white after category selection');
   for (const id of ['hubspot', 'pipedrive', 'close']) {
     await page.locator(`[data-compare-pick="${id}"]`).click();
   }
+  assert.equal(await page.locator('[data-compare-pick="close"]').evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(15, 23, 42)', 'Focused Selected toggle remains navy after selection');
+  assert.equal(await page.locator('[data-compare-pick="close"]').evaluate(button => getComputedStyle(button).color), 'rgb(255, 255, 255)');
   const tray = page.locator('#compare-tray');
   assert.equal(await tray.isVisible(), true);
   assert.match(await page.locator('#tray-names').innerText(), /HubSpot, Pipedrive, Close/);
@@ -191,6 +215,16 @@ try {
   assert.match(await panel.innerText(), /product suitability is not assessed/i);
   assert.ok(await page.locator('#comparison-cost-estimate').isVisible());
   assert.match(await page.locator('#comparison-cost-estimate').innerText(), /12-month estimate/i);
+  await page.evaluate(() => { window.__printCalled = false; window.print = () => { window.__printCalled = true; }; });
+  await page.locator('#print-comparison').click();
+  assert.equal(await page.evaluate(() => window.__printCalled), true, 'Print / Save PDF button invokes the browser print dialog');
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('header.site-header').evaluate(el => getComputedStyle(el).display), 'none', 'Print brief hides the floating navigation');
+  assert.equal(await page.locator('footer').evaluate(el => getComputedStyle(el).display), 'none', 'Print brief hides the footer');
+  assert.equal(await page.locator('main#main > section[aria-label$=" candidates"]').first().evaluate(el => getComputedStyle(el).display), 'none', 'Print brief omits static directory tables');
+  assert.notEqual(await page.locator('#comparison-table').evaluate(el => getComputedStyle(el).display), 'none', 'Print brief retains the selected comparison table');
+  assert.notEqual(await page.locator('#comparison-cost-estimate').evaluate(el => getComputedStyle(el).display), 'none', 'Print brief retains selected cost estimates');
+  await page.emulateMedia({ media: 'screen' });
   assert.match(await page.locator('#comparison-cost-estimate').innerText(), /USD /);
   assert.ok(await downloadQuestions.isEnabled());
   const comparisonCsvPromise = page.waitForEvent('download');
@@ -206,6 +240,7 @@ try {
   assert.match(questionCsvText, /CANDIDATE_UNVERIFIED/);
   assert.doesNotMatch(questionCsvText, /affiliate|winner|recommended/i);
   assert.match(await page.locator('#comparison-download-status').innerText(), /saved on your device/);
+  assert.match(await page.locator('#comparison-download-status').innerText(), /No data was sent to StackPilot AI/);
   await page.locator('#compare-third').selectOption('freshsales');
   assert.match(await panel.innerText(), /HubSpot vs Pipedrive vs Freshsales/);
   assert.equal(await page.locator('#comparison-table thead th').count(), 4);
@@ -318,6 +353,10 @@ try {
   assert.match(worksheetText, /Data import and export/);
   assert.match(worksheetText, /No paid rankings or affiliate links/);
   assert.match(await page.locator('#status').innerText(), /generated locally/);
+  assert.equal(await page.locator('#worksheet-summary .tool-summary-status').count(), 1);
+  assert.equal(await page.locator('#worksheet-summary .tool-summary-metric').count(), 2);
+  assert.ok(await page.locator('#worksheet-summary .tool-summary-findings li').count() >= 1);
+  await checkCopyButtonFeedback(page, '#copy-worksheet', '#status');
   assert.ok(await page.locator('#download-worksheet-csv').isEnabled());
   const csvDownloadPromise=page.waitForEvent('download');
   await page.locator('#download-worksheet-csv').click();
@@ -450,6 +489,8 @@ try {
   await page.locator('#seat-deactivatedUsers').fill('1');
   await page.locator('#seat-form button[type="submit"]').click();
   assert.match(await page.locator('#seat-report').inputValue(),/62\.50%/);
+  assert.equal(await page.locator('#seat-summary .tool-summary-metric').count(),3);
+  assert.match(await page.locator('#seat-summary .tool-summary-status').innerText(),/INCOMPLETE/);
   assert.match(await page.locator('#seat-report').inputValue(),/Billing impact: UNKNOWN/);
   assert.match(await page.locator('#seat-report').inputValue(),/INCOMPLETE/);
   await page.locator('#seat-accountModelConfirmed').check();
@@ -459,6 +500,7 @@ try {
   await page.locator('#seat-form button[type="submit"]').click();
   assert.match(await page.locator('#seat-report').inputValue(),/READY_FOR_HUMAN_REVIEW/);
   assert.match(await page.locator('#seat-report').inputValue(),/refund entitlement/);
+  await checkCopyButtonFeedback(page, '#seat-copy', '#seat-status');
   await page.locator('#seat-occupiedPaidSeats').fill('9');
   await page.locator('#seat-form button[type="submit"]').click();
   assert.match(await page.locator('#seat-status').innerText(),/cannot exceed billed seats/);
@@ -501,6 +543,9 @@ try {
   assert.match(await page.locator('#seo-report').inputValue(),/Excluded inventory URLs: 40/);
   assert.match(await page.locator('#seo-report').inputValue(),/Excess above user-entered cap: 10/);
   assert.match(await page.locator('#seo-report').inputValue(),/Provider allowance: UNVERIFIED/);
+  assert.equal(await page.locator('#seo-summary .tool-summary-metric').count(),3);
+  assert.match(await page.locator('#seo-summary .tool-summary-status').innerText(),/ABOVE_USER_CAP/);
+  await checkCopyButtonFeedback(page, '#seo-copy', '#seo-status');
   assert.ok(await page.locator('#seo-download').isEnabled(),'Valid planned scope enables CSV download');
   const seoCsvPromise=page.waitForEvent('download');
   await page.locator('#seo-download').click();
@@ -561,6 +606,11 @@ try {
   for (const topic of ['permissions','deduplication','rollback','staff hours','sample import']) {
     assert.match(migrationText, new RegExp(topic,'i'));
   }
+  await page.locator('.guide-toc a[href="#inventory"]').click();
+  assert.equal(new URL(page.url()).hash, '#inventory');
+  assert.ok(await page.locator('#inventory').evaluate(el => el.getBoundingClientRect().top >= 80), 'CRM guide anchor clears the sticky navigation');
+  assert.equal(await page.locator('.short-preview iframe').count(), 0, 'CRM Shorts preview stays iframe-free');
+  assert.match(await page.locator('.short-preview a').getAttribute('href'), /^https:\/\/www\.youtube\.com\/@StackpilotAI$/);
   await checkAccessibility(page,'CRM migration checklist desktop');
   await page.screenshot({path:output+'/crm-migration-desktop.png',fullPage:true});
 
@@ -587,6 +637,9 @@ try {
   await page.locator('#crm-form button[type="submit"]').click();
   assert.match(await page.locator('#crm-report').inputValue(),/NO_GO/);
   assert.match(await page.locator('#crm-report').inputValue(),/record discrepancy: 7/i);
+  assert.equal(await page.locator('#crm-summary .tool-summary-metric').count(),3);
+  assert.match(await page.locator('#crm-summary .tool-summary-status').innerText(),/NO_GO/);
+  await checkCopyButtonFeedback(page, '#crm-copy', '#crm-status');
   assert.ok(await page.locator('#crm-download').isEnabled());
   for(const id of ['exportPermission','mappingValidation','associationOwnership','integrationChecks','backupRestore'])
     await page.locator('#crm-'+id).selectOption('pass');
@@ -702,6 +755,11 @@ try {
   }
   assert.equal(await page.locator('main section').count(),7);
   assert.equal(await page.locator('tbody tr').count(),5);
+  await page.locator('.guide-toc a[href="#service-inventory"]').click();
+  assert.equal(new URL(page.url()).hash, '#service-inventory');
+  assert.ok(await page.locator('#service-inventory').evaluate(el => el.getBoundingClientRect().top >= 80), 'Hosting guide anchor clears the sticky navigation');
+  assert.equal(await page.locator('.short-preview iframe').count(), 0, 'Hosting Shorts preview stays iframe-free');
+  assert.match(await page.locator('.short-preview a').getAttribute('href'), /^https:\/\/www\.youtube\.com\/@StackpilotAI$/);
   await checkAccessibility(page,'hosting migration checklist desktop');
   await page.screenshot({path:output+'/hosting-migration-desktop.png',fullPage:true});
 
@@ -720,6 +778,9 @@ try {
   await page.locator('#gate-form button[type="submit"]').click();
   assert.match(await page.locator('#gate-report').inputValue(),/NO_GO/);
   assert.match(await page.locator('#gate-report').inputValue(),/Not assessed: 5/);
+  assert.equal(await page.locator('#gate-summary .tool-summary-metric').count(),3);
+  assert.match(await page.locator('#gate-summary .tool-summary-status').innerText(),/NO_GO/);
+  await checkCopyButtonFeedback(page, '#gate-copy', '#gate-status');
   for(const id of ['dnsEmail','backupRestore','tlsDependencies','rollbackAuthority','retentionBilling']){
     await page.locator('#gate-'+id).selectOption('pass');
   }
@@ -766,6 +827,9 @@ try {
   await page.locator('#drill-form button[type="submit"]').click();
   assert.match(await page.locator('#drill-report').inputValue(),/NO_GO/);
   assert.match(await page.locator('#drill-report').inputValue(),/UNKNOWN/);
+  assert.equal(await page.locator('#drill-summary .tool-summary-metric').count(),3);
+  assert.match(await page.locator('#drill-summary .tool-summary-status').innerText(),/NO_GO/);
+  await checkCopyButtonFeedback(page, '#drill-copy', '#drill-status');
   await page.locator('#drill-observedRestoreMinutes').fill('75');
   await page.locator('#drill-observedRecoveryPointAgeMinutes').fill('25');
   await page.locator('#drill-restoreTested').check();
@@ -823,6 +887,9 @@ try {
   assert.match(hostingReport,/INR 2075\.75/);
   assert.match(hostingReport,/INR 874\.55/);
   assert.match(hostingReport,/not a verified provider quote/i);
+  assert.equal(await page.locator('#hosting-summary .tool-summary-metric').count(),3);
+  assert.match(await page.locator('#hosting-summary .tool-summary-status').innerText(),/ESTIMATE READY/);
+  await checkCopyButtonFeedback(page, '#hosting-copy', '#hosting-status');
   assert.ok(await page.locator('#hosting-download').isEnabled());
   const hostingDownload=page.waitForEvent('download');
   await page.locator('#hosting-download').click();

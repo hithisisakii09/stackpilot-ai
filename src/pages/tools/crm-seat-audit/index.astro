@@ -44,8 +44,11 @@ import SocialMeta from '../../../components/SocialMeta.astro';
  <p id="seat-status" role="status" aria-live="polite"></p>
  <section class="panel" aria-labelledby="seat-report-title">
   <h2 id="seat-report-title">Private seat-audit report</h2>
-  <label for="seat-report">Copyable report with unresolved checks shown</label>
-  <textarea id="seat-report" readonly placeholder="Enter your counts and generate an audit."></textarea>
+  <div id="seat-summary" class="tool-summary" aria-live="polite" aria-label="Seat audit summary"></div>
+  <details class="report-details"><summary>View plain-text report</summary>
+   <label for="seat-report">Copyable report with unresolved checks shown</label>
+   <textarea id="seat-report" readonly placeholder="Enter your counts and generate an audit."></textarea>
+  </details>
   <div class="actions"><button type="button" id="seat-copy" class="secondary" disabled>Copy report</button></div>
  </section>
  <p><strong>Important:</strong> User deactivation is not proof that a paid seat was removed from a contract. Billing adjustments depend on plan, renewal date, permissions and commitments. Even a completed worksheet is ready only for human review, not an approved saving estimate. Verify directly with your provider.</p>
@@ -53,15 +56,17 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <PublicFooter />
 <script>
  import {auditCrmSeats,formatSeatAuditReport} from '../../../lib/crm-seat-audit.mjs';
+ import {renderToolSummary,clearToolSummary} from '../../../lib/tool-summary.mjs';
  const form=document.querySelector('#seat-form');
  const report=document.querySelector('#seat-report');
+ const summary=document.querySelector('#seat-summary');
  const status=document.querySelector('#seat-status');
  const copy=document.querySelector('#seat-copy');
 const copyLabel=copy.textContent;let copyFeedbackTimer;
  const submit=document.querySelector('#seat-submit');
  const counts=['billedSeats','occupiedPaidSeats','activeUsers','invitedUsers','deactivatedUsers'];
  const checks=['accountModelConfirmed','roleRequirementsConfirmed','billingChangeDateConfirmed'];
- function invalidate(){report.value='';copy.disabled=true;}
+ function invalidate(){report.value='';copy.disabled=true;clearToolSummary(summary);}
  form.addEventListener('input',()=>{invalidate();status.textContent='Inputs changed. Generate a new report.';});
  form.addEventListener('change',()=>{invalidate();status.textContent='Checks changed. Generate a new report.';});
  form.addEventListener('submit',event=>{
@@ -73,6 +78,7 @@ const copyLabel=copy.textContent;let copyFeedbackTimer;
    ]);
    const result=auditCrmSeats(input);
    report.value=formatSeatAuditReport(result);
+   renderToolSummary(summary,report.value,{status:result.status,metrics:[['Billed seats',result.billedSeats],['Occupied paid seats',result.occupiedPaidSeats],['Vacant paid seats',result.vacantPaidSeats]],findings:[`Paid-seat utilization: ${result.utilizationPercent}`,'Billing impact remains UNKNOWN. Confirm plan, invoice and renewal terms with the provider.']});
    copy.disabled=false;
    status.textContent=result.status==='INCOMPLETE'
      ?'Audit generated locally; account checks are incomplete.'
@@ -88,7 +94,7 @@ const copyLabel=copy.textContent;let copyFeedbackTimer;
         copy.textContent='Copied!';
         clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
-  catch{report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy manually.';}
+  catch{document.querySelector('.report-details').open=true;report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy manually.';}
  });
  submit.disabled=false;
 </script>

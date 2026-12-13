@@ -79,8 +79,11 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <p id="hosting-status" role="status" aria-live="polite"></p>
 <section class="panel" aria-labelledby="hosting-result-label">
 <h2 id="hosting-result-label">Your unverified cost breakdown</h2>
+<div id="hosting-summary" class="tool-summary" aria-live="polite" aria-label="Hosting cost estimate summary"></div>
+<details class="report-details"><summary>View plain-text report</summary>
 <label for="hosting-report">Copyable, user-entered planning report</label>
 <textarea id="hosting-report" readonly placeholder="Fill in all estimates, then calculate a private report."></textarea>
+</details>
 <div class="actions">
 <button id="hosting-copy" class="secondary" type="button" disabled>Copy report</button>
 <button id="hosting-download" class="secondary" type="button" disabled>Download offline CSV</button>
@@ -96,9 +99,12 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <PublicFooter />
 <script>
 import {calculateHostingHiddenCosts,formatHostingHiddenCostReport,formatHostingHiddenCostCsv} from '../../../lib/hosting-hidden-costs.mjs';
+import {formatMinorUnits} from '../../../lib/cost-comparison.mjs';
+import {renderToolSummary,clearToolSummary} from '../../../lib/tool-summary.mjs';
 const form=document.querySelector('#hosting-form');
 const status=document.querySelector('#hosting-status');
 const report=document.querySelector('#hosting-report');
+const summary=document.querySelector('#hosting-summary');
 const copy=document.querySelector('#hosting-copy');
 const copyLabel=copy.textContent;let copyFeedbackTimer;
 const download=document.querySelector('#hosting-download');
@@ -106,7 +112,7 @@ const fields=['currency','months','overlapMonths','baseMonthly','backupMonthly',
  'supportMonthly','otherMonthly','oldHostingMonthly','migrationOnce','cancellationOnce'];
 let last=null;
 function invalidate(){
- last=null;report.value='';copy.disabled=true;download.disabled=true;
+ last=null;report.value='';copy.disabled=true;download.disabled=true;clearToolSummary(summary);
 }
 form.addEventListener('input',()=>{
  invalidate();status.textContent='Amounts changed. Recalculate before copying or saving.';
@@ -123,6 +129,7 @@ form.addEventListener('submit',event=>{
   const values=Object.fromEntries(fields.map(key=>[key,form.elements.namedItem(key).value]));
   const result=calculateHostingHiddenCosts(values);
   report.value=formatHostingHiddenCostReport(result);
+  renderToolSummary(summary,report.value,{status:'ESTIMATE READY',metrics:[['Planning horizon',`${result.months} months`],['Base-only total',formatMinorUnits(result.baselineMinor,result.currency)],['Estimated total',formatMinorUnits(result.totalMinor,result.currency)]],findings:['All figures are user-entered planning estimates, not verified provider prices.','Confirm unentered taxes, usage, contract and renewal terms directly with the provider.']});
   last=result;copy.disabled=false;download.disabled=false;
   status.textContent='User-entered estimate ready for review. No vendor quote verified.';
  }catch(error){
@@ -135,7 +142,7 @@ copy.addEventListener('click',async()=>{
         copy.textContent='Copied!';
         clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
- catch{report.focus();report.select();status.textContent='Clipboard unavailable; select and copy manually.';}
+ catch{document.querySelector('.report-details').open=true;report.focus();report.select();status.textContent='Clipboard unavailable; select and copy manually.';}
 });
 download.addEventListener('click',()=>{
  if(!last||download.disabled)return;

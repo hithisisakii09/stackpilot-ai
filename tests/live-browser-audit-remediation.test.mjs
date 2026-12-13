@@ -57,7 +57,7 @@ test('comparison edits preserve and re-render a displayed comparison', () => {
 test('profile snapshot fields select distinct vendor documentation rows', () => {
   const profile = read('src/pages/software/[id].astro');
   assert.match(profile, /limitsSnapshot[\s\S]*pricingSnapshot/);
-  assert.match(profile, /distinctSnapshot\([\s\S]*\[pricingSnapshot\]/);
+  assert.match(profile, /const limitsSnapshot = distinctSnapshot\([\s\S]*, \[pricingSnapshot\],/);
   const dist = join(rootPath, 'dist');
   if (!existsSync(dist)) return;
   const profiles = builtHtmlFiles(dist).filter(path => /[\\/]software[\\/][^\\/]+[\\/]index\.html$/.test(path));

@@ -48,8 +48,11 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <p id="drill-status" role="status" aria-live="polite"></p>
 <section class="panel" aria-labelledby="drill-report-title">
 <h2 id="drill-report-title">Private, unverified recovery planning report</h2>
+<div id="drill-summary" class="tool-summary" aria-live="polite" aria-label="Backup restore drill summary"></div>
+<details class="report-details"><summary>View plain-text report</summary>
 <label for="drill-report">Review before copying or saving</label>
 <textarea id="drill-report" readonly placeholder="Run a planning evaluation to create a local-only report."></textarea>
+</details>
 <div class="actions"><button id="drill-copy" type="button" class="secondary" disabled>Copy report</button><button id="drill-download" type="button" class="secondary" disabled>Download offline CSV</button></div>
 <p>Every number in the export is user-entered. A result of READY_FOR_HUMAN_REVIEW never overrides your real operations, security, legal or change-management signoffs.</p>
 </section>
@@ -66,16 +69,18 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <PublicFooter />
 <script>
 import {assessBackupRestoreDrill,formatBackupRestoreDrillReport,formatBackupRestoreDrillCsv} from '../../../lib/backup-restore-drill.mjs';
+import {renderToolSummary,clearToolSummary} from '../../../lib/tool-summary.mjs';
 const form=document.querySelector('#drill-form');
 const status=document.querySelector('#drill-status');
 const report=document.querySelector('#drill-report');
+const summary=document.querySelector('#drill-summary');
 const copy=document.querySelector('#drill-copy');
 const copyLabel=copy.textContent;let copyFeedbackTimer;
 const download=document.querySelector('#drill-download');
 const numbers=['targetRtoMinutes','observedRestoreMinutes','targetRpoMinutes','observedRecoveryPointAgeMinutes'];
 const flags=['restoreTested','dataIntegrityChecked'];
 let last=null;
-function invalidate(){last=null;report.value='';copy.disabled=true;download.disabled=true;}
+function invalidate(){last=null;report.value='';copy.disabled=true;download.disabled=true;clearToolSummary(summary);}
 form.addEventListener('input',()=>{invalidate();status.textContent='Measurements changed. Reevaluate before copying or saving.';});
 form.addEventListener('change',()=>{invalidate();status.textContent='Rehearsal checks changed. Reevaluate before copying or saving.';});
 form.addEventListener('reset',()=>{invalidate();status.textContent='Worksheet cleared.';});
@@ -88,6 +93,7 @@ form.addEventListener('submit',event=>{
   ]);
   const current=assessBackupRestoreDrill(input);
   report.value=formatBackupRestoreDrillReport(current);
+  renderToolSummary(summary,report.value,{status:current.readiness,metrics:[['RTO target',`${current.targetRtoMinutes} min`],['Observed restore',current.observedRestoreMinutes===null?'Unknown':`${current.observedRestoreMinutes} min`],['RPO target',`${current.targetRpoMinutes} min`]],findings:current.blockers.length?current.blockers.map((blocker)=>`Blocker: ${blocker}`):['User-entered RTO and RPO observations meet the selected thresholds; human evidence review remains required.']});
   last=current;copy.disabled=false;download.disabled=false;
   status.textContent=current.readiness==='NO_GO'
    ?'NO_GO — missing or out-of-target recovery evidence needs human review.'
@@ -102,7 +108,7 @@ copy.addEventListener('click',async()=>{
         copy.textContent='Copied!';
         clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
- catch{report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy manually.';}
+ catch{document.querySelector('.report-details').open=true;report.focus();report.select();status.textContent='Clipboard unavailable. Select and copy manually.';}
 });
 download.addEventListener('click',()=>{
  if(!last||!report.value||download.disabled)return;

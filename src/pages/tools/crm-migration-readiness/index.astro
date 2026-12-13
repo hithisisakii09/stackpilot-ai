@@ -61,8 +61,11 @@ const numericInputs=[
 <p id="crm-status" role="status" aria-live="polite"></p>
 <section class="panel" aria-labelledby="crm-report-heading">
 <h2 id="crm-report-heading">Planning report (not a migration approval)</h2>
+<div id="crm-summary" class="tool-summary" aria-live="polite" aria-label="CRM migration readiness summary"></div>
+<details class="report-details"><summary>View plain-text report</summary>
 <label for="crm-report">Review your assessment before sharing it with your authorized team</label>
 <textarea id="crm-report" readonly placeholder="Enter aggregate test counts and evidence status, then assess."></textarea>
+</details>
 <div class="actions">
 <button type="button" id="crm-copy" class="secondary" disabled>Copy report</button>
 <button type="button" id="crm-download" class="secondary" disabled>Download offline CSV</button>
@@ -83,16 +86,18 @@ const numericInputs=[
 <PublicFooter />
 <script>
 import {CRM_MIGRATION_GATES,assessCrmMigrationReadiness,formatCrmMigrationReadinessReport,formatCrmMigrationReadinessCsv} from '../../../lib/crm-migration-readiness.mjs';
+import {renderToolSummary,clearToolSummary} from '../../../lib/tool-summary.mjs';
 const fields=['sourceRecordCount','targetRecordCount','cutoverWindowMinutes','measuredRollbackMinutes',...CRM_MIGRATION_GATES.map(g=>g.id)];
 const form=document.querySelector('#crm-form');
 const status=document.querySelector('#crm-status');
 const output=document.querySelector('#crm-report');
+const summary=document.querySelector('#crm-summary');
 const copy=document.querySelector('#crm-copy');
 const copyLabel=copy.textContent;let copyFeedbackTimer;
 const download=document.querySelector('#crm-download');
 let current=null;
 function invalidate(){
- current=null;output.value='';copy.disabled=true;download.disabled=true;
+ current=null;output.value='';copy.disabled=true;download.disabled=true;clearToolSummary(summary);
 }
 form.addEventListener('input',()=>{
  invalidate();status.textContent='Inputs changed. Reassess before exporting.';
@@ -106,6 +111,7 @@ form.addEventListener('submit',event=>{
   const input=Object.fromEntries(fields.map(k=>[k,form.elements.namedItem(k).value]));
   const result=assessCrmMigrationReadiness(input);
   output.value=formatCrmMigrationReadinessReport(result);
+  renderToolSummary(summary,output.value,{status:result.status,metrics:[['Source test records',result.input.sourceRecordCount],['Target test records',result.input.targetRecordCount],['Record discrepancy',result.recordDiscrepancy]],findings:result.blockers.length?result.blockers.map((blocker)=>`Blocker: ${blocker}`):['All self-reported checks pass; a human must review evidence before any migration.']});
   current=result;copy.disabled=false;download.disabled=false;
   status.textContent=result.status==='NO_GO'
    ?'NO_GO — mismatch, rollback window or evidence checks need review.'
@@ -123,7 +129,7 @@ copy.addEventListener('click',async()=>{
         copy.textContent='Copied!';
         clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
- catch{output.focus();output.select();status.textContent='Clipboard unavailable. Select and copy the report manually.';}
+ catch{document.querySelector('.report-details').open=true;output.focus();output.select();status.textContent='Clipboard unavailable. Select and copy the report manually.';}
 });
 download.addEventListener('click',()=>{
  if(!current||!output.value||download.disabled)return;

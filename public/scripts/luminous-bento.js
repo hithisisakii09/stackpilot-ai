@@ -146,7 +146,14 @@ function setRingStat(el, dotClass, text) {
   const dot = document.createElement('span');
   dot.className = dotClass;
   dot.setAttribute('aria-hidden', 'true');
-  el.replaceChildren(dot, document.createTextNode(text));
+  const [labelText, ...valueParts] = text.split(':');
+  const label = document.createElement('span');
+  label.className = 'ring-stat-label';
+  label.textContent = `${labelText}:`;
+  const value = document.createElement('span');
+  value.className = 'ring-stat-value';
+  value.textContent = valueParts.join(':').trim();
+  el.replaceChildren(dot, label, value);
 }
 
 function initRadialMatrix(catalog) {
