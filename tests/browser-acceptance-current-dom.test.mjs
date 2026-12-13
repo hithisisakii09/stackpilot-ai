@@ -41,5 +41,6 @@ test('browser acceptance verifies calculator structured summary and copy feedbac
   assert.match(script, /#cost-three-year-b/);
   assert.match(script, /#cost-copy/);
   assert.match(script, /Option B is lower by INR \\d/);
+  assert.match(script, /Buyer-entered estimates only; verify vendor pricing/);
   assert.match(script, /Estimate copied/);
 });
