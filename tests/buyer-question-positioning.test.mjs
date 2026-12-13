@@ -8,9 +8,9 @@ const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 
 test('pairwise buyer page labels the matrix as questions, not verified vendor feature comparisons',()=>{
  const page=read('../src/pages/compare/[slug].astro');
- assert.match(page,/Unverified buyer research worksheet/);
- assert.match(page,/not a verified feature comparison/i);
- assert.match(page,/does not establish a better vendor, fit, or savings/i);
+ assert.match(page,/Vendor-Doc Checked \(\{verifiedDocs\.checkedAt\}\)/);
+ assert.match(page,/dated excerpts below reflect vendor documentation/i);
+ assert.match(page,/does not establish feature parity, buyer suitability, or a preferred vendor/i);
  assert.doesNotMatch(page,/<p>Independent side-by-side comparison<\/p>/);
  assert.match(page,/Download vendor questions \(CSV\)/);
 });
@@ -18,7 +18,8 @@ test('pairwise buyer page labels the matrix as questions, not verified vendor fe
 test('homepage links describe vendor questions without promising feature parity',()=>{
  const home=read('../src/pages/index.astro');
  assert.match(home,/Prepare questions for both vendors:/);
- assert.match(home,/Review questions for category peer/);
+ assert.match(home,/Browse software by category/);
+ assert.match(home,/\/software\/\?q=CRM/);
  assert.doesNotMatch(home,/Compare head-to-head:/);
 });
 

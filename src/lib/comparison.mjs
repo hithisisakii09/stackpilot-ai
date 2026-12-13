@@ -3,6 +3,7 @@
  * commissions, advertising status or anonymous buyer tracking are involved.
  */
 import { isVendorSourceUrl } from './vendor-source.mjs';
+import { getVerifiedVendorFactsForProduct } from './verified-vendor-facts.mjs';
 function assertUniqueProducts(products) {
   if (
     !Array.isArray(products) ||
@@ -36,22 +37,24 @@ export function categoryCandidates(products, category) {
 }
 
 function info(product) {
+  let checkedAt = null;
+  try { checkedAt = getVerifiedVendorFactsForProduct(product.id).checkedAt; } catch { /* No validated snapshot exists for this product. */ }
   return {
     id: product.id,
     name: product.name,
     category: product.category,
-    description: product.verified === true ? product.description : 'Unverified catalog overview: ' + product.description,
-    editorialStatus: product.verified === true ? 'Editorial review completed' : 'Editorial review pending',
+    description: product.description,
+    editorialStatus: checkedAt ? `Vendor-Doc Checked (${checkedAt})` : 'No dated vendor-doc snapshot',
     identifiedSources: Array.isArray(product.sources)
       ? product.sources.filter(source => source && isVendorSourceUrl(product,source.url)).length
       : 0,
     teamFit: product.verified === true && product.supportedTeams?.length
       ? product.supportedTeams.join(', ')
-      : 'Unverified',
+      : 'Not assessed from this documentation snapshot',
     budgetFit: product.verified === true && product.budgetTiers?.length
       ? product.budgetTiers.join(', ')
-      : 'Unverified',
-    pricing: 'Unverified — check the official provider',
+      : 'Not assessed from this documentation snapshot',
+    pricing: checkedAt ? `See vendor-doc snapshot checked ${checkedAt}` : 'Not present in dated snapshot; check official provider',
     affiliateStatus: 'No affiliate links active',
     profileUrl: `/software/${product.id}/`
   };

@@ -14,10 +14,10 @@ test('comparison is transparent about missing evidence', () => {
   const result = compareCandidates(products, 'CRM', 'hubspot', 'pipedrive');
   assert.equal(result.category, 'CRM');
   assert.deepEqual(result.products.map(p => p.name), ['HubSpot', 'Pipedrive']);
-  assert.ok(result.products.every(p => p.teamFit === 'Unverified'));
-  assert.ok(result.products.every(p => p.budgetFit === 'Unverified'));
-  assert.ok(result.products.every(p => p.pricing.startsWith('Unverified')));
-  assert.ok(result.products.every(p => p.editorialStatus === 'Editorial review pending'));
+  assert.ok(result.products.every(p => p.teamFit.startsWith('Not assessed')));
+  assert.ok(result.products.every(p => p.budgetFit.startsWith('Not assessed')));
+  assert.ok(result.products.every(p => p.pricing.startsWith('See vendor-doc snapshot')));
+  assert.ok(result.products.every(p => p.editorialStatus === 'Vendor-Doc Checked (2026-11-27)'));
 });
 test('comparison source counts never imply editorial verification', () => {
   const result = compareCandidates(products, 'SEO', 'ahrefs', 'semrush');
@@ -42,8 +42,8 @@ test('fabricated ids cannot be compared', () => {
 test('unverified compatibility cannot leak from unapproved data', () => {
   const fake = [{ ...products[0], supportedTeams: ['Solo'], budgetTiers: ['Premium'], verified: false }, products[3]];
   const result = compareCandidates(fake, 'CRM', 'hubspot', 'pipedrive');
-  assert.equal(result.products[0].teamFit, 'Unverified');
-  assert.equal(result.products[0].budgetFit, 'Unverified');
+  assert.match(result.products[0].teamFit, /^Not assessed/);
+  assert.match(result.products[0].budgetFit, /^Not assessed/);
 });
 test('comparison does not alter original catalog', () => {
   const copy = structuredClone(products);
@@ -65,19 +65,19 @@ test('rejects unsafe product IDs before constructing research profile links', ()
   }
 });
 
-test('unverified catalog summaries are explicitly labeled in comparisons', () => {
+test('vendor documentation dates are labeled separately from product suitability', () => {
   const result = compareCandidates(products, 'CRM', 'hubspot', 'pipedrive');
   for (const entry of result.products) {
-    assert.match(entry.description, /^Unverified catalog overview: /);
-    assert.match(entry.editorialStatus, /pending/);
+    assert.doesNotMatch(entry.description, /^Unverified catalog overview: /);
+    assert.match(entry.editorialStatus, /^Vendor-Doc Checked \(2026-11-27\)$/);
   }
 });
 
 test('non-boolean claimed verification cannot be shown as reviewed', () => {
   const fake=[{...products[0],verified:'true'},products[3]];
   const model=compareCandidates(fake,'CRM','hubspot','pipedrive');
-  assert.equal(model.products[0].editorialStatus,'Editorial review pending');
-  assert.match(model.products[0].description,/^Unverified catalog overview:/);
+  assert.equal(model.products[0].editorialStatus,'Vendor-Doc Checked (2026-11-27)');
+  assert.doesNotMatch(model.products[0].description,/^Unverified catalog overview:/);
 });
 test('unreviewed source counts cannot include malformed source objects', () => {
   const fake=[{...products[0],sources:[{},null,{url:'https://example.com'}]},products[3]];
@@ -91,7 +91,7 @@ test('six legitimate primary-source catalog records remain countable', () => {
     const model=compareCandidates(products,category,entries[0].id,entries[1].id);
     assert.deepEqual(model.products.map(item=>item.identifiedSources),[1,1],
       'Expected one first-party candidate source per vendor in '+category);
-    assert.ok(model.products.every(item=>item.editorialStatus==='Editorial review pending'));
+    assert.ok(model.products.every(item=>item.editorialStatus.startsWith('Vendor-Doc Checked (')));
   }
 });
 test('third-party and tracking sources never inflate evidence counts', () => {
@@ -103,7 +103,7 @@ test('third-party and tracking sources never inflate evidence counts', () => {
   ]},products[3]];
   const model=compareCandidates(fake,'CRM','hubspot','pipedrive');
   assert.equal(model.products[0].identifiedSources,1);
-  assert.equal(model.products[0].editorialStatus,'Editorial review pending');
+  assert.equal(model.products[0].editorialStatus,'Vendor-Doc Checked (2026-11-27)');
 });
 
 test('root pages and nonstandard ports do not inflate identified documentation sources', () => {
@@ -114,7 +114,7 @@ test('root pages and nonstandard ports do not inflate identified documentation s
   ]},products[3]];
   const model=compareCandidates(fake,'CRM','hubspot','pipedrive');
   assert.equal(model.products[0].identifiedSources,1);
-  assert.equal(model.products[0].editorialStatus,'Editorial review pending');
+  assert.equal(model.products[0].editorialStatus,'Vendor-Doc Checked (2026-11-27)');
 });
 
 
@@ -125,10 +125,10 @@ test('static category rows use the same evidence-safe model as interactive compa
     const rows=comparison.categoryComparisonRows(products,category);
     const selected=compareCandidates(products,category,rows[0].id,rows[1].id);
     assert.deepEqual(rows,selected.products,'Static and interactive evidence projections must agree');
-    assert.ok(rows.every(r=>r.teamFit==='Unverified' && r.budgetFit==='Unverified'));
-    assert.ok(rows.every(r=>r.pricing.startsWith('Unverified')));
-    assert.ok(rows.every(r=>r.editorialStatus==='Editorial review pending'));
-    assert.ok(rows.every(r=>r.description.startsWith('Unverified catalog overview:')));
+    assert.ok(rows.every(r=>r.teamFit.startsWith('Not assessed') && r.budgetFit.startsWith('Not assessed')));
+    assert.ok(rows.every(r=>r.pricing.startsWith('See vendor-doc snapshot')));
+    assert.ok(rows.every(r=>r.editorialStatus.startsWith('Vendor-Doc Checked (')));
+    assert.ok(rows.every(r=>!r.description.startsWith('Unverified catalog overview:')));
   }
 });
 
@@ -137,9 +137,9 @@ test('static category rows do not trust string verification or alleged team suit
   assert.equal(typeof comparison.categoryComparisonRows, 'function');
   const changed=[{...products[0],verified:'true',supportedTeams:['Solo'],budgetTiers:['Premium']},products[3]];
   const rows=comparison.categoryComparisonRows(changed,'CRM');
-  assert.equal(rows[0].editorialStatus,'Editorial review pending');
-  assert.equal(rows[0].teamFit,'Unverified');
-  assert.equal(rows[0].budgetFit,'Unverified');
+  assert.equal(rows[0].editorialStatus,'Vendor-Doc Checked (2026-11-27)');
+  assert.match(rows[0].teamFit,/^Not assessed/);
+  assert.match(rows[0].budgetFit,/^Not assessed/);
 });
 
 test('static comparison is alphabetical and never mutates original catalog', async () => {

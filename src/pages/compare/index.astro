@@ -9,10 +9,14 @@ import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
 import ShortPreview from '../../components/ShortPreview.astro';
+import { getVerifiedVendorFactsForProduct } from '../../lib/verified-vendor-facts.mjs';
+import rawExtendedCatalog from '../../data/extended-catalog.json';
+import { validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
 
 const categories = comparisonCategories(products);
 const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
+const validatedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
 
 // Build 20-tool catalog for the dynamic compare picker
 const displayCatalog = formatCatalogForDisplay(products, extendedProducts);
@@ -21,6 +25,27 @@ const extProductMap = Object.fromEntries(extendedProducts.map((p) => [p.id, p]))
 const compareCatalogProducts = displayCatalog.map((item) => {
   const extP = extProductMap[item.id];
   const legP = products.find((p) => p.id === item.id);
+  const snapshot = extP
+    ? { checkedAt: validatedExtended.checkedAt, rows: extP.verifiedDocs }
+    : (() => {
+        const facts = getVerifiedVendorFactsForProduct(item.id);
+        return { checkedAt: facts.checkedAt, rows: facts.rows.map((row) => ({
+          dimension: row.dimension,
+          summary: row.entry.summary,
+          sourceLabel: row.entry.sourceLabel,
+          sourceUrl: row.entry.sourceUrl
+        })) };
+      })();
+  const priceEvidence = snapshot.rows.find((row) => /price|pricing|billing|plan/i.test(row.dimension));
+  const costTerms = item.id === 'hubspot'
+    ? { currency: 'USD', kind: 'per-seat', minMonthlyMinor: 2000, maxMonthlyMinor: 15000 }
+    : item.id === 'pipedrive'
+    ? { currency: 'USD', kind: 'per-seat', minMonthlyMinor: 1400, maxMonthlyMinor: 7900 }
+    : item.id === 'semrush'
+    ? { currency: 'USD', kind: 'flat-monthly', minMonthlyMinor: 13900, maxMonthlyMinor: 29900 }
+    : item.id === 'kinsta'
+    ? { currency: 'USD', kind: 'flat-monthly', minMonthlyMinor: 3500, maxMonthlyMinor: 7000 }
+    : null;
   return {
     id: item.id,
     name: item.name,
@@ -28,6 +53,9 @@ const compareCatalogProducts = displayCatalog.map((item) => {
     description: item.description,
     officialUrl: extP?.officialUrls?.[0] ?? legP?.website ?? null,
     docSummary: extP?.verifiedDocs?.[0]?.summary ?? null,
+    snapshot,
+    pricingUrl: priceEvidence?.sourceUrl ?? extP?.officialUrls?.[0] ?? legP?.website ?? null,
+    costModel: costTerms ? { ...costTerms, checkedAt: snapshot.checkedAt } : null,
     workflowTags: legP?.bestFor ?? [],
   };
 });
@@ -72,7 +100,7 @@ const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({
     <h1>Compare software candidates</h1>
     <ShortPreview targetSlug="compare" targetType="compare" />
     <p>Compare preliminary entries <strong>within the same category</strong>. These tables show catalog descriptions, not tested feature parity or verified buyer suitability.</p>
-    <p class="notice">All product claims, team fit, and current pricing remain unverified. These products are not ranked or endorsed, and there are no affiliate links.</p>
+    <p class="notice">Source snapshots are dated research records, not endorsements or suitability assessments. Confirm current plan terms with each provider; there are no paid placements or active affiliate links.</p>
 
     <section aria-labelledby="featured-comparisons">
       <h2 id="featured-comparisons">Direct head-to-head comparisons</h2>
@@ -100,9 +128,9 @@ const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({
       ))}</p>
     </section>
 
-    <section aria-labelledby="compare-title">
+    <section id="interactive-compare" aria-labelledby="compare-title">
       <h2 id="compare-title">Choose two or three tools to compare</h2>
-      <p>This browser-only comparison displays candidate status only. It does not calculate a winner, compare live prices, or send your selections to a server.</p>
+      <p>Compare source-dated vendor documentation and model clearly labeled price ranges where the snapshot provides explicit recurring rates. This browser-only tool does not rank products or send selections to a server.</p>
       <form id="compare-form" data-catalog={JSON.stringify(publicCatalog.products)}>
         <div class="compare-controls">
           <label for="compare-search">Search tools
@@ -134,7 +162,7 @@ const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({
           <label for="compare-traffic">Monthly visits <output id="compare-traffic-value" for="compare-traffic">10,000</output>
             <input id="compare-traffic" type="range" min="0" max="100000" step="1000" value="10000" />
           </label>
-          <p class="helper">Context for your own vendor questions only; these values do not estimate prices or suitability.</p>
+          <p class="helper">Monthly visits provide planning context; estimates use dated vendor-document recurring rates and do not determine product suitability.</p>
         </fieldset>
         <button type="submit">Compare selected tools</button>
         <p id="comparison-error" role="alert"></p>
@@ -146,6 +174,7 @@ const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({
       </div>
       <noscript><p>Enable JavaScript to use the interactive comparison, or review the category tables below.</p></noscript>
       <div id="comparison-result" aria-live="polite" aria-atomic="true"></div>
+      <section id="comparison-cost-estimate" class="comparison-cost-estimate" aria-label="Estimated subscription cost ranges" hidden></section>
       <p class="helper">After comparing two candidates, download neutral questions to ask each vendor. Answers start unverified; evidence stays on your device.</p>
       <button id="download-comparison-csv" type="button" disabled>Download vendor questions (CSV)</button>
       <p id="comparison-download-status" role="status" aria-live="polite"></p>

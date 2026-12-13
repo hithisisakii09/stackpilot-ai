@@ -25,6 +25,13 @@ const { product, isExtended, checkedAt } = Astro.props;
 const legacyVerifiedDocs = !isExtended ? getVerifiedVendorFactsForProduct(product.id) : null;
 const extendedDocsRows = isExtended ? product.verifiedDocs : [];
 const docsCheckedAt = isExtended ? checkedAt : legacyVerifiedDocs.checkedAt;
+const snapshotRows = isExtended
+  ? extendedDocsRows
+  : legacyVerifiedDocs.rows.map((row) => ({ ...row, summary: row.entry.summary, sourceLabel: row.entry.sourceLabel, sourceUrl: row.entry.sourceUrl }));
+const pricingSnapshot = snapshotRows.find((row) => /price|pricing|billing|plan|seat/i.test(row.dimension)) || snapshotRows[0];
+const limitsSnapshot = snapshotRows.find((row) => /limit|seat|contact|visit|quota|capacity/i.test(row.dimension)) || snapshotRows[1];
+const portabilitySnapshot = snapshotRows.find((row) => /export|portab|lock|migration/i.test(row.dimension)) || snapshotRows.at(-1);
+const officialPricingUrl = pricingSnapshot?.sourceUrl || product.officialUrls?.[0] || product.website;
 
 const categoryLabelMap = { sales: 'CRM', seo: 'SEO', hosting: 'Hosting' };
 const displayCategory = isExtended ? (categoryLabelMap[product.category] ?? product.category) : product.category;
@@ -80,38 +87,35 @@ const guide = categoryGuides[displayCategory];
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="description" content={`Introductory profile for ${product.name}. Research and pricing verification pending.`} />
+<meta name="description" content={`${product.name} first-party vendor documentation snapshot, checked ${docsCheckedAt}. Review pricing and limits with the official provider.`} />
 <meta name="robots" content="index, follow" />
 <link rel="canonical" href={canonicalUrl(`/software/${product.id}/`)} />
 <title>{product.name} | StackPilot AI software profile</title>
 <script type="application/ld+json" set:html={softwareSchemaJson}></script>
 <script type="application/ld+json" set:html={breadcrumbSchemaJson}></script>
 <link rel="stylesheet" href="/styles/executive-theme.css" />
-<SocialMeta title={`${product.name} | StackPilot AI software profile`} description={`Introductory profile for ${product.name}. Research and pricing verification pending.`} canonicalPath={`/software/${product.id}/`} />
+<SocialMeta title={`${product.name} | StackPilot AI software profile`} description={`${product.name} vendor documentation snapshot, checked ${docsCheckedAt}. Confirm current plan details with the official provider.`} canonicalPath={`/software/${product.id}/`} />
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>
 <PublicNav />
 <main id="main">
-<p>Independent introductory software profile</p>
+<p>Independent B2B SaaS research · Vendor-Doc Checked ({docsCheckedAt})</p>
 <h1>{product.name}</h1>
 <p>{product.description}</p>
-<section aria-labelledby="overview">
-<h2 id="overview">Overview</h2>
+<section class="at-a-glance-card" aria-labelledby="at-a-glance-heading">
+<h2 id="at-a-glance-heading">At-a-Glance Snapshot</h2>
 <p><strong>Category:</strong> {displayCategory}</p>
-<p><strong>Research state:</strong> {!isExtended && product.researchStatus === 'verified' ? 'Editorially reviewed' : 'Research and editorial review pending'}</p>
-{!isExtended && <p><strong>Potential use-case category:</strong> {product.bestFor.join(', ')}</p>}
-<p class="alert">This listing is informational. Feature claims, pricing, team suitability, and service limitations have not been independently confirmed.</p>
-</section>
-<section aria-labelledby="fit">
-<h2 id="fit">Fit and pricing</h2>
-<p>Team-size suitability: {!isExtended && product.supportedTeams.length ? product.supportedTeams.join(', ') : 'Not yet verified'}</p>
-<p>Budget compatibility: {!isExtended && product.budgetTiers.length ? product.budgetTiers.join(', ') : 'Not yet verified'}</p>
-<p>Pricing: Consult the provider for current plans, currency, taxes, and limits. StackPilot AI has not verified pricing.</p>
+<div><strong>Starting Price Snapshot:</strong> {pricingSnapshot?.summary || 'No starting-price detail appears in this documentation snapshot.'}</div>
+<p class="snapshot-meta">Vendor-Doc Checked ({docsCheckedAt})</p>
+<p><strong>Key Limits / Renewal Watchouts:</strong> {limitsSnapshot?.summary || 'No limit detail appears in this snapshot.'}</p>
+<p><strong>Export / Lock-in:</strong> {portabilitySnapshot?.summary || 'No export or portability detail appears in this snapshot.'}</p>
+<p><a href={officialPricingUrl} target="_blank" rel="noopener noreferrer">Official pricing / vendor documentation ↗</a></p>
+<p class="snapshot-caveat">Source-dated documentation is not a quote or product-fit assessment. Confirm current regional terms directly with the vendor.</p>
 </section>
 
 <section aria-labelledby="verified-docs">
-  <h2 id="verified-docs">First-party vendor documentation snapshot (checked {docsCheckedAt})</h2>
+  <h2 id="verified-docs">Vendor-Doc Checked ({docsCheckedAt}) · First-party documentation details</h2>
   <p>Owner-reviewed excerpts from {product.name}'s official documentation. Confirm current pricing, quotas, and contract terms directly via the linked official documentation.</p>
   <div class="table-scroll" role="region" tabindex="0" aria-label={`First-party vendor documentation snapshot for ${product.name}, scroll horizontally for all columns`}>
     <table>

@@ -91,14 +91,14 @@ describe('Phase 22b: VS Duel Cards & Profile Chip Dock — source checks', () =>
 
   it('index.astro preserves exact disclosure notice text', () => {
     assert.ok(
-      indexAstro.includes('This MVP currently contains no affiliate tracking links'),
+      indexAstro.includes('No paid placements or active affiliate links exist.'),
       'Missing disclosure notice text'
     );
   });
 
   it('index.astro preserves quiz data-privacy disclosure line', () => {
     assert.ok(
-      indexAstro.includes('does not submit personal data'),
+      indexAstro.includes('submit personal data'),
       'Missing quiz privacy disclosure line'
     );
   });

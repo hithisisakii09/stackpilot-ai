@@ -36,9 +36,9 @@ test('comparison rows are isolated from mutable catalog and never carry affiliat
 
 test('comparison page visibly exposes evidence status and identifiers',()=>{
  const page=readFileSync(new URL('../src/pages/compare/[slug].astro',import.meta.url),'utf8');
- assert.match(page,/row\.evidenceStatus/);
- assert.match(page,/row\.claimId/);
- assert.match(page,/No editorial approval/);
+ assert.match(page,/verifiedDocs\.rows\.map\(\(row\)/);
+ assert.match(page,/row\.first\.sourceUrl/);
+ assert.match(page,/Vendor-Doc Checked/);
 });
 
 test('public comparison metadata is neutral, detached and contains no private raw research matrix',()=>{
