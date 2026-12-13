@@ -513,17 +513,20 @@ if (search) search.addEventListener('input', () => {
 });
 for (const select of [first, second, third].filter(Boolean)) {
   select.addEventListener('change', () => {
-    clear();
-    syncUrl();
-    updatePricingNotice();
-    updateDownloadAvailability();
-    lastComparedItems = [];
+    if (lastComparedItems.length >= 2) {
+      compare({ preventDefault() {} });
+    } else {
+      clear();
+      syncUrl();
+      updatePricingNotice();
+      updateDownloadAvailability();
+    }
   });
 }
 for (const input of [seats, traffic].filter(Boolean)) input.addEventListener('input', () => {
   updateContextLabels();
   syncUrl();
-  if (lastComparedItems.length >= 2) renderEstimate(lastComparedItems);
+  if (lastComparedItems.length >= 2) compare({ preventDefault() {} });
 });
 if (copyShare) copyShare.addEventListener('click', async () => {
   try {

@@ -306,17 +306,22 @@ function initBriefingsModal() {
     lastTrigger = trigger;
     renderSlide();
     modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
     closeBtn?.focus();
   }
 
   function close() {
     modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
     activeKey = null;
     lastTrigger?.focus();
   }
 
   cards.forEach((card) => {
-    card.addEventListener('click', () => open(card.dataset.briefing, card));
+    card.addEventListener('click', (event) => {
+      event.preventDefault();
+      open(card.dataset.briefing, card);
+    });
   });
   closeBtn?.addEventListener('click', close);
   prevBtn?.addEventListener('click', () => {
@@ -599,11 +604,11 @@ function boot() {
       catalog = [];
     }
   }
+  initBriefingsModal();
   initReveal();
   initHeroSearch();
   initShortlistTile(catalog);
   initRadialMatrix(catalog);
-  initBriefingsModal();
   initSoftwareDirectoryFilter();
   initCompareWidgets();
   initExtendedSectionFilter();

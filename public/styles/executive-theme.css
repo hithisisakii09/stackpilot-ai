@@ -1939,6 +1939,19 @@ footer a {
   .marquee-wrap { padding-inline: 14px; }
 }
 
+/* Live audit layout and interaction polish */
+h2[id], h3[id], section[id], #interactive-compare { scroll-margin-top: 96px; }
+.actions { margin-top: 1rem; }
+label .field-help { display: block; margin-top: 0.25rem; color: var(--ink-muted); }
+.horizon-btn { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+.ring-stat { display: flex; align-items: center; gap: 0.5rem; min-height: 3.5rem; line-height: 1.35; }
+.bento-hero .bento-grid { align-items: stretch; }
+.hero-visual-tile { min-height: 100%; }
+.hero-visual-tile img { flex: 1 1 auto; min-height: 0; }
+.hub-card > p:not(.vendor-doc-label) { display: block; height: auto; max-height: none; overflow: visible; -webkit-line-clamp: unset; }
+.compare-tray #tray-clear { background: transparent; border: 1px solid rgba(255,255,255,0.45); color: #fff; box-shadow: none; }
+.compare-tray #tray-clear:hover, .compare-tray #tray-clear:focus-visible { background: rgba(255,255,255,0.12); border-color: #fff; }
+
 .ring-dot-a,
 .ring-dot-b {
   display: inline-block;

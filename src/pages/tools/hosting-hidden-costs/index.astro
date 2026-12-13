@@ -34,7 +34,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <select id="hosting-months" name="months"><option value="1">1 month</option><option value="6">6 months</option><option value="12" selected>12 months</option><option value="24">24 months</option><option value="36">36 months</option><option value="60">60 months</option></select>
 </label>
 <label for="hosting-overlapMonths">Months paying both old and new hosts
-<small>A whole number between 0 and your selected horizon</small>
+<small class="field-help">A whole number between 0 and your selected horizon</small>
 <input id="hosting-overlapMonths" name="overlapMonths" type="text" inputmode="numeric" autocomplete="off" value="" placeholder="For example, 2" required/>
 </label>
 </div>
@@ -91,7 +91,7 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <p><strong>Base-only headline:</strong> base monthly × horizon. <strong>Additional:</strong> (backup + bandwidth + support + other monthly) × horizon + old-host monthly × overlap months + one-time migration + one-time cancellation. <strong>Total:</strong> base-only headline + additional.</p>
 <p>Taxes, exchange fees, actual metered usage, regional plan restrictions, retention policies, credits, early termination rules, discounts and future price changes are excluded unless represented in your own entered allowances. A smaller budget is not proof of suitability, available capacity or savings.</p>
 </section>
-<p><strong>Privacy:</strong> Calculations and the CSV file stay in your browser; the values are not submitted to StackPilot. Netlify Web Analytics is enabled at the hosting layer and can record page visits, without receiving these form measurements. See <a href="/privacy/">privacy notes</a>.</p>
+<p><strong>Privacy:</strong> Calculations and the CSV file stay in your browser; the values are not submitted to StackPilot AI. Cloudflare edge hosting may process request metadata to deliver and protect this page, but does not receive these form measurements. Netlify Web Analytics is enabled at the hosting layer and may record page views from CDN logs; it does not receive browser-only form inputs. See the <a href="/privacy/">Privacy Policy</a>.</p>
 </main>
 <PublicFooter />
 <script>
@@ -100,6 +100,7 @@ const form=document.querySelector('#hosting-form');
 const status=document.querySelector('#hosting-status');
 const report=document.querySelector('#hosting-report');
 const copy=document.querySelector('#hosting-copy');
+const copyLabel=copy.textContent;let copyFeedbackTimer;
 const download=document.querySelector('#hosting-download');
 const fields=['currency','months','overlapMonths','baseMonthly','backupMonthly','bandwidthMonthly',
  'supportMonthly','otherMonthly','oldHostingMonthly','migrationOnce','cancellationOnce'];
@@ -130,7 +131,10 @@ form.addEventListener('submit',event=>{
 });
 copy.addEventListener('click',async()=>{
  if(!last||copy.disabled)return;
- try{await navigator.clipboard.writeText(report.value);status.textContent='Report copied.';}
+ try{await navigator.clipboard.writeText(report.value);status.textContent='Report copied.';
+        copy.textContent='Copied!';
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer=setTimeout(()=>{copy.textContent=copyLabel;},1500);}
  catch{report.focus();report.select();status.textContent='Clipboard unavailable; select and copy manually.';}
 });
 download.addEventListener('click',()=>{
