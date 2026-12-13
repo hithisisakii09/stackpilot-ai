@@ -179,6 +179,7 @@ try {
     await page.locator(`[data-compare-pick="${id}"]`).click();
   }
   assert.equal(await page.locator('[data-compare-pick="close"]').evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(15, 23, 42)', 'Focused Selected toggle remains navy after selection');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-compare-pick="close"]')).color === 'rgb(255, 255, 255)', null, { timeout: 1000 });
   assert.equal(await page.locator('[data-compare-pick="close"]').evaluate(button => getComputedStyle(button).color), 'rgb(255, 255, 255)');
   const tray = page.locator('#compare-tray');
   assert.equal(await tray.isVisible(), true);

@@ -30,6 +30,7 @@ test('browser acceptance covers directory Compare Tray a/b/c handoff and compare
   assert.match(script, /\/\/ External-only,[\s\S]*?assert\.equal\(await page\.locator\('#comparison-table thead th'\)\.count\(\), 4,[\s\S]*?\);[\s\S]*?assert\.match\(await panel\.innerText\(\), \/HubSpot vs Pipedrive vs Close\/\);/);
   assert.match(script, /assert\.equal\(await page\.locator\('#comparison-table thead th'\)\.count\(\),3,'Valid a\/b URL selections auto-render'\)/);
   assert.match(script, /HubSpot vs Pipedrive vs Close/);
+  assert.match(script, /waitForFunction\(\(\) => getComputedStyle\(document\.querySelector\('\[data-compare-pick="close"\]'\)\)\.color === 'rgb\(255, 255, 255\)'/);
 });
 
 test('browser acceptance verifies calculator structured summary and copy feedback', () => {
