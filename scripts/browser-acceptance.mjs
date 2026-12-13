@@ -337,6 +337,7 @@ try {
   assert.ok(await costCopy.isEnabled());
   assert.match(await page.locator('#cost-status').innerText(),/calculated locally/);
   await costCopy.click();
+  await page.waitForFunction(() => /Estimate copied|Clipboard unavailable/.test(document.querySelector('#cost-status')?.textContent ?? ''), null, { timeout: 5000 });
   assert.match(await page.locator('#cost-status').innerText(),/Estimate copied|Clipboard unavailable/);
   await checkAccessibility(page,'cost calculator desktop');
   await page.screenshot({path:output+'/cost-calculator-desktop.png',fullPage:true});
@@ -883,6 +884,7 @@ try {
   assert.match(mobileEstimate,/36 months INR 72\.00/);
   assert.ok(await page.locator('#cost-copy').isEnabled());
   await page.locator('#cost-copy').click();
+  await page.waitForFunction(() => /Estimate copied|Clipboard unavailable/.test(document.querySelector('#cost-status')?.textContent ?? ''), null, { timeout: 5000 });
   assert.match(await page.locator('#cost-status').innerText(),/Estimate copied|Clipboard unavailable/);
   await checkAccessibility(page,'cost calculator mobile');
   await page.screenshot({path:output+'/cost-calculator-mobile.png',fullPage:true});
