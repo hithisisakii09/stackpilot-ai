@@ -79,6 +79,27 @@
         "https://stackpilotai.app/compare/kinsta-vs-cloudways/"
       ],
       "ownerApprovalRequired": true
+    },
+    {
+      "id": "outreach-pipedrive-2026-12-16",
+      "vendorSlug": "pipedrive",
+      "outreachType": "partner_program_inquiry",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-16",
+      "recipientTarget": "Official Partner Program Portal / Vendor Partnerships Team",
+      "subject": "Partner Program Inquiry and Profile Verification for Pipedrive on StackPilot AI",
+      "body": "Hello Pipedrive Partnerships Team,\n\nI am reaching out from StackPilot AI to inquire about your official partner and affiliate terms. We are currently updating our software directory and comparison resources to ensure prospective users have access to verified, accurate information regarding your platform.\n\nTo ensure our documentation remains precise, we have published a dedicated review and comparison page for your software, which can be reviewed directly at https://stackpilotai.app/software/pipedrive/ and https://stackpilotai.app/compare/hubspot-vs-pipedrive/ (our main directory is accessible at https://stackpilotai.app/).\n\nOur current profile reflects your verified specifications as a sales-pipeline CRM priced per seat across tiered monthly plans ($14–$79/mo range depending on tier), featuring a 14-day free trial and optional add-ons like LeadBooster. We also document your support for CSV, XLS, and XLSX spreadsheet import/export (up to 50 MB / 50,000 rows per import), 30-day deleted-deal recovery, up to 300,000 archived leads/deals per company, and your 400+ marketplace integrations with visibility groups and built-in migration importers.\n\nWe want to ensure our details align with your latest channel guidelines, especially regarding your official resources such as https://www.pipedrive.com/en/affiliate-partnership, https://www.pipedrive.com/en/crm/solutions/nimble-alternative, https://support.pipedrive.com/en/article/how-can-i-free-up-space, and https://support.pipedrive.com/en/article/visibility-and-permissions-overview.\n\nCould you please confirm the accuracy of our current technical documentation and advise on the appropriate steps to join your official partner or affiliate program?\n\nThank you for your time and assistance.",
+      "referencedOfficialUrls": [
+        "https://www.pipedrive.com/en/affiliate-partnership",
+        "https://www.pipedrive.com/en/crm/solutions/nimble-alternative",
+        "https://support.pipedrive.com/en/article/how-can-i-free-up-space",
+        "https://support.pipedrive.com/en/article/visibility-and-permissions-overview"
+      ],
+      "liveSiteUrls": [
+        "https://stackpilotai.app/software/pipedrive/",
+        "https://stackpilotai.app/compare/hubspot-vs-pipedrive/"
+      ],
+      "ownerApprovalRequired": true
     }
   ]
 }
