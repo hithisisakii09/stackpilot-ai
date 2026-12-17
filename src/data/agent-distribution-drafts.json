@@ -27,6 +27,37 @@
         "https://knowledge.hubspot.com/import-and-export/export-records",
         "https://support.pipedrive.com/en/article/how-can-i-free-up-space"
       ]
+    },
+    {
+      "id": "dist-74d60c158f89",
+      "targetSlug": "hubspot-vs-pipedrive-seat-scaling-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-17T11:29:50.265Z",
+      "ownerApprovalRequired": true,
+      "channels": {
+        "linkedin": "Evaluating HubSpot and Pipedrive for your growing team involves looking beyond base pricing to understand seat scaling and hub licensing structures. As CRM requirements evolve, unexpected costs can arise from mandatory tier upgrades, user minimums, and add-on features. Our latest guide analyzes the licensing models of both platforms to help you forecast costs accurately as your organization scales. Read the full analysis here: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/ For direct platform details, consult the HubSpot product catalog (https://legal.hubspot.com/hubspot-product-and-services-catalog) and Pipedrive feature resources (https://www.pipedrive.com/en/crm/solutions/nimble-alternative).",
+        "xThread": [
+          "Choosing between HubSpot and Pipedrive requires a close look at how seat scaling and hub licensing impact long-term CRM costs. Let's break down what growing teams need to know.",
+          "HubSpot uses a structured hub and tier system that can require plan upgrades as functionality needs expand. You can review official product definitions here: https://legal.hubspot.com/hubspot-product-and-services-catalog and knowledge base articles: https://knowledge.hubspot.com/",
+          "Pipedrive offers distinct user permissions and tiered plans, detailed in support resources like https://support.pipedrive.com/en/article/visibility-and-permissions-overview and https://support.pipedrive.com/en/article/how-can-i-free-up-space.",
+          "To help you evaluate total cost of ownership, user minimums, and scaling thresholds for your specific team size, read our complete comparison guide: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/"
+        ],
+        "reddit": {
+          "title": "HubSpot vs Pipedrive Seat Scaling and Licensing Breakdown",
+          "body": "When scaling a sales team, CRM licensing models often dictate software costs more than base seat prices. We put together a comparison guide analyzing how HubSpot and Pipedrive handle seat scaling, hub structures, and tier thresholds.\n\nYou can read the full guide here: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/\n\nFor official documentation on platform capabilities and administration, you can reference the HubSpot product catalog (https://legal.hubspot.com/hubspot-product-and-services-catalog), the HubSpot knowledge base (https://knowledge.hubspot.com/), data export documentation (https://knowledge.hubspot.com/import-and-export/export-records), Pipedrive permission overviews (https://support.pipedrive.com/en/article/visibility-and-permissions-overview), storage management guides (https://support.pipedrive.com/en/article/how-can-i-free-up-space), and alternative solutions context (https://www.pipedrive.com/en/crm/solutions/nimble-alternative)."
+        },
+        "newsletterBlurb": "Navigating CRM seat scaling and hub licensing can be complex as your team grows. Our new guide compares HubSpot and Pipedrive licensing models, tier requirements, and cost scaling factors to help you make an informed platform decision. Read the full guide at https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/"
+      },
+      "referencedOfficialUrls": [
+        "https://legal.hubspot.com/hubspot-product-and-services-catalog",
+        "https://www.pipedrive.com/en/crm/solutions/nimble-alternative",
+        "https://knowledge.hubspot.com/import-and-export/export-records",
+        "https://support.pipedrive.com/en/article/how-can-i-free-up-space",
+        "https://knowledge.hubspot.com/",
+        "https://support.pipedrive.com/en/article/visibility-and-permissions-overview"
+      ]
     }
   ]
 }
