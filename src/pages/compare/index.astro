@@ -80,8 +80,6 @@ const compareCatalogData = {
   comparisons: [...legacyComparisonRoutes, ...extComparisonRoutes],
 };
 
-const pricingAlertEndpoint = typeof process !== 'undefined' && process.env?.PUBLIC_PRICING_ALERT_ENDPOINT ? process.env.PUBLIC_PRICING_ALERT_ENDPOINT : '';
-
 // This page deliberately serializes only the already-reviewed candidate fields.
 const publicCatalog = {products: products.map(({id,name,category,bestFor}) => ({id,name,category,workflowTags:bestFor,suitabilityStatus:'CANDIDATE_UNVERIFIED'}))};
 const compareItemListSchema = buildItemListSchema({
@@ -179,7 +177,7 @@ const compareItemListSchema = buildItemListSchema({
       <div class="compare-share-actions">
         <button id="copy-share-link" type="button">Copy Share Link</button>
         <p id="share-link-status" role="status" aria-live="polite"></p>
-        <form id="pricing-alert-form" class="pricing-alert-form" data-alert-endpoint={pricingAlertEndpoint || undefined} novalidate>
+        <form id="pricing-alert-form" class="pricing-alert-form" novalidate>
           <label for="pricing-alert-email">Get notified if these vendors change pricing</label>
           <input id="pricing-alert-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
           <input id="pricing-alert-tools" name="tools" type="hidden" value="" />

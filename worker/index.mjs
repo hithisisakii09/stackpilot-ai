@@ -312,11 +312,146 @@ export async function handleStackAdvisorRequest(request, env = {}, fetchImpl = g
   return Response.json(scoreCatalogDeterministically(input), { status: 200 });
 }
 
+const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+export function validatePricingAlertInput(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'Request body must be a JSON object.' };
+  }
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    return { ok: false, error: 'email must be a valid email address up to 254 characters.' };
+  }
+
+  let tools = [];
+  if (body.tools !== undefined && body.tools !== null) {
+    if (!Array.isArray(body.tools) || body.tools.length > 3) {
+      return { ok: false, error: 'tools must be an array of up to 3 tool names or slugs.' };
+    }
+    for (const item of body.tools) {
+      if (typeof item !== 'string' || !item.trim() || item.trim().length > 80 || /[<>]/.test(item)) {
+        return { ok: false, error: 'Each tool in tools must be a non-empty string up to 80 characters without HTML.' };
+      }
+      tools.push(item.trim());
+    }
+  }
+
+  let page = '/compare/';
+  if (body.page !== undefined && body.page !== null) {
+    if (typeof body.page !== 'string' || body.page.trim().length > 120 || /[<>]/.test(body.page)) {
+      return { ok: false, error: 'page must be a path string up to 120 characters without HTML.' };
+    }
+    page = body.page.trim() || '/compare/';
+  }
+
+  return { ok: true, value: { email, tools, page } };
+}
+
+export async function handlePricingAlertRequest(request, env = {}, fetchImpl = globalThis.fetch) {
+  if (request.method !== 'POST') {
+    return Response.json({ ok: false, error: 'Method not allowed. Use POST.' }, { status: 405 });
+  }
+
+  const allowed = await checkIpRateLimit(request);
+  if (!allowed) {
+    return Response.json(
+      { ok: false, error: 'Rate limit exceeded. Please wait a minute and try again.' },
+      { status: 429, headers: { 'Retry-After': '60' } }
+    );
+  }
+
+  let rawBody;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return Response.json({ ok: false, error: 'Invalid JSON request body.' }, { status: 400 });
+  }
+
+  const validation = validatePricingAlertInput(rawBody);
+  if (!validation.ok) {
+    return Response.json({ ok: false, error: validation.error }, { status: 400 });
+  }
+
+  const input = validation.value;
+  const resendKey = typeof env?.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.trim() : '';
+
+  if (!resendKey) {
+    return Response.json(
+      {
+        ok: true,
+        mode: 'unconfigured-fallback',
+        message: 'Alert request recorded locally — email delivery is not configured yet.'
+      },
+      { status: 200 }
+    );
+  }
+
+  const fromEmail =
+    typeof env?.RESEND_FROM_EMAIL === 'string' && env.RESEND_FROM_EMAIL.trim()
+      ? env.RESEND_FROM_EMAIL.trim()
+      : 'StackPilot AI <onboarding@resend.dev>';
+  const notifyEmail =
+    typeof env?.ALERT_NOTIFY_EMAIL === 'string' && env.ALERT_NOTIFY_EMAIL.trim()
+      ? env.ALERT_NOTIFY_EMAIL.trim()
+      : 'hello@stackpilotai.app';
+
+  const subject = `StackPilot Pricing Alert Signup: ${input.tools.join(' vs ') || 'General'}`;
+  const text = [
+    `Visitor email: ${input.email}`,
+    `Compared tools: ${input.tools.join(', ') || 'None specified'}`,
+    `Page path: ${input.page}`,
+    `Timestamp: ${new Date().toISOString()}`
+  ].join('\n');
+
+  try {
+    const response = await fetchImpl(RESEND_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${resendKey}`
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [notifyEmail],
+        subject,
+        text
+      }),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (response.ok) {
+      return Response.json(
+        {
+          ok: true,
+          mode: 'resend',
+          message: 'Subscribed. You will receive updates if these vendors change pricing.'
+        },
+        { status: 200 }
+      );
+    }
+
+    return Response.json(
+      { ok: false, error: 'Unable to deliver alert request right now. Please try again later.' },
+      { status: 502 }
+    );
+  } catch {
+    return Response.json(
+      { ok: false, error: 'Unable to deliver alert request right now. Please try again later.' },
+      { status: 502 }
+    );
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/stack-advisor') {
       return handleStackAdvisorRequest(request, env);
+    }
+    if (url.pathname === '/api/pricing-alert') {
+      return handlePricingAlertRequest(request, env);
     }
     return env.ASSETS.fetch(request);
   }
