@@ -22,15 +22,25 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22.23.4'
-          package-manager-cache: false
+          cache: 'npm'
       - name: Install locked application dependencies
         run: npm ci
       - name: Build and validate application
         run: npm test
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-1.64.1
       - name: Install isolated, pinned browser QA tooling
         run: |
           npm install --no-save --package-lock=false playwright@1.64.1 @axe-core/playwright@4.14.0
-          npx playwright install --with-deps chromium
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install-deps chromium || true
+          fi
       - name: Run desktop and mobile browser acceptance
         run: node scripts/browser-acceptance.mjs
       - name: Store non-sensitive local screenshot evidence

@@ -27,8 +27,10 @@ test('six agent workflows arm auto-merge and push only unique run branches', () 
     assert.match(source, /gh pr merge --auto --squash --delete-branch/,
       workflow + ' must request CI-gated auto-merge');
     assert.match(source, /PR_URL=\$\(gh pr (?:create|view)/, workflow + ' must capture PR URL');
-    assert.match(source, /agent\/[a-z0-9-]+-\$\{DATE\}-\$\{GITHUB_RUN_ID\}/,
-      workflow + ' must use a run-unique agent branch');
+    assert.match(source, /agent\/[a-z0-9-]+-latest/,
+      workflow + ' must use a rolling agent branch');
+    assert.match(source, /git push -u --force-with-lease origin/,
+      workflow + ' must force-with-lease push to update rolling PRs');
     assert.doesNotMatch(source, /git push(?:\s+-[a-z]+)*\s+(?:origin\s+)?main\b/,
       workflow + ' must never push directly to main');
     assert.match(source, /pull-requests:\s*write/);
