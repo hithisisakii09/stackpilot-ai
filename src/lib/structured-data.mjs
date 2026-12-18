@@ -73,6 +73,45 @@ export function buildBreadcrumbSchema(crumbs) {
   };
 }
 
+export function buildWebSiteSchema({ name = 'StackPilot AI', url = '/', searchPath = '/software/?q={search_term_string}' } = {}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name,
+    url: canonicalUrl(url),
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${canonicalUrl('/software/')}?q={search_term_string}`
+      },
+      'query-input': 'required name=search_term_string'
+    }
+  };
+}
+
+export function buildItemListSchema({ name, url, items } = {}) {
+  if (typeof name !== 'string' || !name.trim()) {
+    throw new Error('Invalid ItemList schema: name must be a non-empty string');
+  }
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error('Invalid ItemList schema: items must be a non-empty array');
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name,
+    url: canonicalUrl(url || '/'),
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: canonicalUrl(item.url)
+    }))
+  };
+}
+
 export function serializeJsonLd(schema) {
   if (!schema || typeof schema !== 'object') {
     throw new Error('Invalid schema object for JSON-LD serialization');

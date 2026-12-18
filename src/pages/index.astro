@@ -2,6 +2,9 @@
 import { canonicalUrl } from '../lib/site-origin.mjs';
 import products from '../data/products.json';
 import { getExtendedProducts, getExtendedComparisons } from '../lib/extended-catalog.mjs';
+import { PUBLIC_COMPARISON_ROUTES } from '../lib/public-comparison-routes.mjs';
+import { BASE_PUBLIC_ROUTES, getPublicSitemapRoutes } from '../lib/sitemap-sync.mjs';
+import { buildWebSiteSchema, buildItemListSchema, serializeJsonLd } from '../lib/structured-data.mjs';
 import rawExtendedCatalog from '../data/extended-catalog.json';
 import { validateExtendedCatalog } from '../lib/extended-catalog.mjs';
 import { getVerifiedVendorFactsForProduct } from '../lib/verified-vendor-facts.mjs';
@@ -12,11 +15,6 @@ import SocialMeta from '../components/SocialMeta.astro';
 
 const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
-const extendedCounts = {
-  CRM: extendedComparisons.filter((comparison) => comparison.category === 'sales').length,
-  SEO: extendedComparisons.filter((comparison) => comparison.category === 'seo').length,
-  Hosting: extendedComparisons.filter((comparison) => comparison.category === 'hosting').length
-};
 const checkedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
 const vendorDocDates = Object.fromEntries([
   ...products.map((product) => [product.id, getVerifiedVendorFactsForProduct(product.id).checkedAt]),
@@ -26,8 +24,40 @@ const displayCatalog = formatCatalogForDisplay(products, extendedProducts).map((
   ...product,
   vendorDocCheckedAt: vendorDocDates[product.id]
 }));
+const catalogById = Object.fromEntries(displayCatalog.map((p) => [p.id, p]));
+const legacyComparisons = PUBLIC_COMPARISON_ROUTES.map((pair) => {
+  const first = catalogById[pair.firstId];
+  const second = catalogById[pair.secondId];
+  const category = first?.category === 'CRM' ? 'sales' : first?.category === 'SEO' ? 'seo' : 'hosting';
+  return {
+    slug: pair.slug,
+    title: `${first?.name || pair.firstId} vs ${second?.name || pair.secondId}`,
+    category,
+    first,
+    second
+  };
+});
+const allComparisons = [...legacyComparisons, ...extendedComparisons];
+const comparisonCounts = {
+  CRM: allComparisons.filter((comparison) => comparison.category === 'sales').length,
+  SEO: allComparisons.filter((comparison) => comparison.category === 'seo').length,
+  Hosting: allComparisons.filter((comparison) => comparison.category === 'hosting').length
+};
+const totalProfiles = displayCatalog.length;
+const totalComparisons = allComparisons.length;
+const totalCalculators = BASE_PUBLIC_ROUTES.filter((route) => route.startsWith('/tools/') && route !== '/tools/').length;
+const totalLiveUrls = getPublicSitemapRoutes().length;
+const webSiteSchema = buildWebSiteSchema();
+const homeItemListSchema = buildItemListSchema({
+  name: 'StackPilot AI SaaS Profiles',
+  url: '/',
+  items: displayCatalog.map((item) => ({ name: item.name, url: `/software/${item.id}/` }))
+});
 const initialCrm = displayCatalog.filter((p) => p.category === 'CRM');
 const DUEL_SUBTITLES = {
+  'hubspot-vs-pipedrive': 'Unified CRM & marketing suite vs dedicated sales pipeline visualizer.',
+  'semrush-vs-ahrefs': 'All-in-one keyword & content suite vs backlink-first SEO research.',
+  'kinsta-vs-cloudways': 'Managed WordPress hosting vs flexible cloud VPS management.',
   'hubspot-vs-zoho-crm': 'Suite breadth vs modular CRM: automation gates and pricing tiers.',
   'pipedrive-vs-close': 'Pipeline visualization vs outbound calling: seat costs and telephony fees.',
   'freshsales-vs-zoho-crm': 'Growth-tier governance vs Zoho edition stack: workflow rule ceilings.',
@@ -45,6 +75,8 @@ const DUEL_SUBTITLES = {
 ---
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Independent B2B SaaS research with dated vendor-documentation snapshots, buyer guides, comparisons, and free tools. Product suitability remains unassessed."><meta name="robots" content="index, follow"><link rel="canonical" href={canonicalUrl('/')} /><meta name="google-site-verification" content="pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM" /><meta name="impact-site-verification" value="df3b5ddb-5a8a-4739-a5e4-d52d12674074" /><title>StackPilot AI | Find your software stack</title><link rel="stylesheet" href="/styles/executive-theme.css" />
 <SocialMeta title="StackPilot AI | Find your software stack" description="Independent B2B SaaS research with dated vendor-documentation snapshots, buyer guides, comparisons, and free tools. Product suitability remains unassessed." canonicalPath="/" />
+<script type="application/ld+json" set:html={serializeJsonLd(webSiteSchema)} />
+<script type="application/ld+json" set:html={serializeJsonLd(homeItemListSchema)} />
 </head><body><a href="#main" class="skip-link">Skip to main content</a>
 <PublicNav />
 <main id="main">
@@ -54,9 +86,9 @@ const DUEL_SUBTITLES = {
       <div class="bento-tile bento-span-7 aurora-glow">
         <p class="bento-eyebrow">Independent software guidance</p>
         <h1>Choose your B2B stack with <span class="serif-italic">crystal clarity</span></h1>
-        <p class="hero-deck">Explore dated first-party vendor documentation snapshots across 20 software profiles. Profiles are unranked and do not represent personalized recommendations.</p>
-        <form id="hero-search-form" class="hero-search" role="search" aria-label="Search 20 software profiles">
-          <input id="hero-search-input" type="search" name="q" aria-label="Search 20 software profiles" placeholder="Search 20 tools (e.g. HubSpot, Ahrefs, Kinsta)..." autocomplete="off" />
+        <p class="hero-deck">Explore dated first-party vendor documentation snapshots across {totalProfiles} software profiles. Profiles are unranked and do not represent personalized recommendations.</p>
+        <form id="hero-search-form" class="hero-search" role="search" aria-label={`Search ${totalProfiles} software profiles`}>
+          <input id="hero-search-input" type="search" name="q" aria-label={`Search ${totalProfiles} software profiles`} placeholder={`Search ${totalProfiles} tools (e.g. HubSpot, Ahrefs, Kinsta)...`} autocomplete="off" />
           <button type="submit">Search stack →</button>
         </form>
         <nav class="intent-strip" aria-label="Choose your next step">
@@ -69,7 +101,7 @@ const DUEL_SUBTITLES = {
       </div>
 
       <div class="bento-tile bento-span-5 hero-visual-tile">
-        <img src="/images/hero-bento-prisms.svg" alt="Luminous frosted-glass geometric prisms representing structured B2B SaaS evaluation" width="640" height="480" loading="eager" />
+        <img src="/images/hero-bento-prisms.svg" alt="" width="640" height="480" loading="eager" />
         <div class="hero-visual-badge">
           <span>Independent B2B SaaS Research</span>
           <span class="badge-domain">stackpilotai.app</span>
@@ -87,7 +119,7 @@ const DUEL_SUBTITLES = {
         <div id="shortlist-items" class="shortlist-items">
           {initialCrm.map((item) => (
             <a href={`/software/${item.id}/`} class="shortlist-link">
-              <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`} aria-hidden="true">{item.monogram}</span>
+              <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`} data-monogram={item.monogram} aria-hidden="true"></span>
               <span>{item.name}</span>
             </a>
           ))}
@@ -97,22 +129,22 @@ const DUEL_SUBTITLES = {
       <div class="bento-tile bento-span-6 reveal">
         <h2>Live research telemetry</h2>
         <div class="telemetry-grid">
-          <div class="telemetry-stat"><strong>20</strong><span>SaaS Profiles</span></div>
-          <div class="telemetry-stat"><strong>16</strong><span>Comparisons</span></div>
-          <div class="telemetry-stat"><strong>8</strong><span>Calculators</span></div>
-          <div class="telemetry-stat"><strong>59</strong><span>Live URLs</span></div>
+          <div class="telemetry-stat"><strong>{totalProfiles}</strong><span>SaaS Profiles</span></div>
+          <div class="telemetry-stat"><strong>{totalComparisons}</strong><span>Comparisons</span></div>
+          <div class="telemetry-stat"><strong>{totalCalculators}</strong><span>Calculators</span></div>
+          <div class="telemetry-stat"><strong>{totalLiveUrls}</strong><span>Live URLs</span></div>
         </div>
         <div class="marquee-wrap" aria-label="Monitored software catalog">
           <div class="marquee-track">
             {displayCatalog.map((item) => (
               <a href={`/software/${item.id}/`} class="marquee-chip">
-                <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`} aria-hidden="true">{item.monogram}</span>
+                <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`} data-monogram={item.monogram} aria-hidden="true"></span>
                 <span>{item.name}</span>
               </a>
             ))}
             {displayCatalog.map((item) => (
               <a href={`/software/${item.id}/`} class="marquee-chip" aria-hidden="true" tabindex="-1">
-                <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`}>{item.monogram}</span>
+                <span class={`sw-monogram sw-monogram-sm ${item.badgeClass}`} data-monogram={item.monogram} aria-hidden="true"></span>
                 <span>{item.name}</span>
               </a>
             ))}
@@ -249,14 +281,14 @@ const DUEL_SUBTITLES = {
           <p class="ext-subtitle">Head-to-head vendor documentation comparisons — user-entered planning quotes only.</p>
         </div>
         <div class="ext-filter-pills" role="group" aria-label="Filter by category">
-          <button type="button" class="filter-pill" data-ext-filter="All" aria-pressed="true">All <span class="pill-count">({extendedComparisons.length})</span></button>
-          <button type="button" class="filter-pill" data-ext-filter="CRM" aria-pressed="false">CRM <span class="pill-count">({extendedCounts.CRM})</span></button>
-          <button type="button" class="filter-pill" data-ext-filter="SEO" aria-pressed="false">SEO <span class="pill-count">({extendedCounts.SEO})</span></button>
-          <button type="button" class="filter-pill" data-ext-filter="Hosting" aria-pressed="false">Hosting <span class="pill-count">({extendedCounts.Hosting})</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="All" aria-pressed="true">All <span class="pill-count">({allComparisons.length})</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="CRM" aria-pressed="false">CRM <span class="pill-count">({comparisonCounts.CRM})</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="SEO" aria-pressed="false">SEO <span class="pill-count">({comparisonCounts.SEO})</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="Hosting" aria-pressed="false">Hosting <span class="pill-count">({comparisonCounts.Hosting})</span></button>
         </div>
       </div>
       <div class="duel-grid">
-        {extendedComparisons.map((c) => {
+        {allComparisons.map((c) => {
           const cat = c.category === 'sales' ? 'CRM' : c.category === 'seo' ? 'SEO' : 'Hosting';
           const monoA = (c.first?.name || 'A').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
           const monoB = (c.second?.name || 'B').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
@@ -269,9 +301,9 @@ const DUEL_SUBTITLES = {
           return (
             <a class={`duel-card ${catClass}`} href={`/compare/${c.slug}/`} data-ext-comp data-category={cat}>
               <div class="monogram-pair">
-                <span class={`mono-badge mono-${catClass}`} aria-hidden="true">{monoA}</span>
+                <span class={`mono-badge mono-${catClass}`} data-monogram={monoA} aria-hidden="true"></span>
                 <span class="vs-pill">VS</span>
-                <span class={`mono-badge mono-${catClass}`} aria-hidden="true">{monoB}</span>
+                <span class={`mono-badge mono-${catClass}`} data-monogram={monoB} aria-hidden="true"></span>
                 <span class="duel-cat-tag">{cat}</span>
               </div>
               <div class="duel-body">

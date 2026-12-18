@@ -13,7 +13,7 @@ export const EDITORIAL_ACTIONS=Object.freeze([
 ]);
 const expectedPolicy={
  policyVersion:1,monthlyBudgetINR:0,delegatedSpendINR:0,
- hostingCandidate:'netlify-free',commercialHostingApproved:false,
+ hostingCandidate:'cloudflare-workers',commercialHostingApproved:false,
  productionLaunchApproved:true,affiliateActivationApproved:false,
  paidServicesApproved:false
 };
@@ -48,8 +48,8 @@ export function evaluateEditorialAuthorization(request={}){
 export function auditEditorialRuntimeSurface({paths,astroConfig,netlifyConfig}={}){
  if(!Array.isArray(paths)||paths.length===0)
   throw new Error('Source paths must be a nonempty array');
- if(typeof astroConfig!=='string'||typeof netlifyConfig!=='string')
-  throw new Error('Missing Astro or Netlify static configuration');
+ if(typeof astroConfig!=='string')
+  throw new Error('Missing Astro static configuration');
  const violations=[];
  const seen=new Set();
  for(const path of paths){
@@ -73,14 +73,16 @@ export function auditEditorialRuntimeSurface({paths,astroConfig,netlifyConfig}={
  const staticAstro=/^\s*import\s*\{\s*defineConfig\s*\}\s*from\s*['"]astro\/config['"]\s*;?\s*export\s+default\s+defineConfig\(\s*\{\s*output\s*:\s*['"]static['"]\s*(?:,\s*vite\s*:\s*\{\s*build\s*:\s*\{\s*assetsInlineLimit\s*:\s*0\s*,?\s*\}\s*,?\s*\})?\s*,?\s*\}\s*\)\s*;?\s*$/;
  if(!staticAstro.test(astroConfig))
   violations.push('astro.config.mjs: Static-only Astro build invariant not met');
- const sections=[...netlifyConfig.matchAll(/^\s*(\[\[?[^\]\r\n]+\]\]?)\s*$/gm)].map(x=>x[1]);
- if(sections.length!==2||sections[0]!=='[build]'||sections[1]!=='[build.environment]'||
-    !/^\s*command\s*=\s*["']npm run build["']\s*$/m.test(netlifyConfig)||
-    !/^\s*publish\s*=\s*["']dist["']\s*$/m.test(netlifyConfig)||
-    /\/\.netlify\/functions\/|\bhttps?:\/\//i.test(
-      netlifyConfig.split('\n').filter(line=>!line.trimStart().startsWith('#')).join('\n')
-    ))
-  violations.push('netlify.toml: Unreviewed dynamic hosting section, function rewrite or build setting');
+ if(typeof netlifyConfig==='string'){
+  const sections=[...netlifyConfig.matchAll(/^\s*(\[\[?[^\]\r\n]+\]\]?)\s*$/gm)].map(x=>x[1]);
+  if(sections.length!==2||sections[0]!=='[build]'||sections[1]!=='[build.environment]'||
+     !/^\s*command\s*=\s*["']npm run build["']\s*$/m.test(netlifyConfig)||
+     !/^\s*publish\s*=\s*["']dist["']\s*$/m.test(netlifyConfig)||
+     /\/\.netlify\/functions\/|\bhttps?:\/\//i.test(
+       netlifyConfig.split('\n').filter(line=>!line.trimStart().startsWith('#')).join('\n')
+     ))
+   violations.push('netlify.toml: Unreviewed dynamic hosting section, function rewrite or build setting');
+ }
  return {
   status:violations.length?'BLOCKED':'STATIC-ONLY-LOCKED',
   checkedPaths:paths.length,reviewerApiEnabled:false,

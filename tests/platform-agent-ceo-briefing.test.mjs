@@ -88,7 +88,7 @@ function makeSyntheticInputs() {
       policyVersion: 1,
       monthlyBudgetINR: 0,
       delegatedSpendINR: 0,
-      hostingCandidate: 'netlify-free',
+      hostingCandidate: 'cloudflare-workers',
       commercialHostingApproved: false,
       productionLaunchApproved: true,
       affiliateActivationApproved: false,

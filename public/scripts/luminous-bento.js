@@ -119,7 +119,7 @@ function initShortlistTile(catalog) {
 
       const mono = document.createElement('span');
       mono.className = `sw-monogram sw-monogram-sm ${item.badgeClass}`;
-      mono.textContent = item.monogram;
+      mono.setAttribute('data-monogram', item.monogram);
       mono.setAttribute('aria-hidden', 'true');
 
       const label = document.createElement('span');

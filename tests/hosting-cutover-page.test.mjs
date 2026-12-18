@@ -35,7 +35,8 @@ test('local-only export, stale-state reset and hosting-layer privacy are disclos
  assert.match(html,/aria-live="polite"/);
  assert.match(html,/new Blob\(/);
  assert.match(html,/URL\.revokeObjectURL/);
- assert.match(html,/Netlify Web Analytics/i);
+ assert.match(html,/Cloudflare edge hosting/i);
+ assert.doesNotMatch(html,/Netlify Web Analytics/i);
  assert.match(html,/does not receive these selections/i);
  assert.doesNotMatch(html,/https?:\/\/|<iframe|<form[^>]*action=|affiliateUrl|commission|approved for cutover/i);
 });

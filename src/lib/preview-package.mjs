@@ -17,7 +17,7 @@ export function buildPrivatePreviewManifest(files, policy, sourceCommit) {
   }
   if (!policy || policy.policyVersion !== 1 ||
       policy.monthlyBudgetINR !== 0 || policy.delegatedSpendINR !== 0 ||
-      policy.hostingCandidate !== 'netlify-free' ||
+      policy.hostingCandidate !== 'cloudflare-workers' ||
       policy.commercialHostingApproved !== false ||
       policy.productionLaunchApproved !== true ||
       policy.affiliateActivationApproved !== false ||
@@ -50,7 +50,7 @@ export function buildPrivatePreviewManifest(files, policy, sourceCommit) {
     schemaVersion:1,
     mode:'private-preview-build-package',
     sourceCommit,
-    hostingCandidate:'netlify-free',
+    hostingCandidate:'cloudflare-workers',
     productionPromoted:false,
     publicLaunchAuthorized:false,
     affiliateActivationAuthorized:false,

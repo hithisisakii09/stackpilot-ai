@@ -8,11 +8,10 @@ import {
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 const policy=JSON.parse(read('../config/operating-policy.json'));
 const astro=read('../astro.config.mjs');
-const netlify=read('../netlify.toml');
 const paths=['src/pages/index.astro','src/pages/compare/[slug].astro',
  'src/pages/research/index.astro','src/lib/editorial-triage.mjs',
  'src/lib/editorial-receipt-integrity.mjs','scripts/validate.mjs',
- 'public/_headers','netlify.toml'];
+ 'public/_headers'];
 
 test('all future reviewer actions explicitly deny authorization until trusted auth exists',()=>{
  const expected=[
@@ -52,7 +51,7 @@ test('caller-controlled identities, roles, signatures and bypass flags cannot gr
 });
 
 test('static source surface passes without any editorial API, middleware or serverless functions',()=>{
- assert.deepEqual(auditEditorialRuntimeSurface({paths,astroConfig:astro,netlifyConfig:netlify}),{
+ assert.deepEqual(auditEditorialRuntimeSurface({paths,astroConfig:astro}),{
   status:'STATIC-ONLY-LOCKED',checkedPaths:paths.length,
   reviewerApiEnabled:false,authenticatedReviewerService:false,
   publisherEnabled:false,violations:[]
@@ -74,7 +73,7 @@ test('reject accidental authenticated admin UI, backend endpoints and dynamic As
  ];
  for(const path of cases){
   const result=auditEditorialRuntimeSurface({
-   paths:[...paths,path],astroConfig:astro,netlifyConfig:netlify
+   paths:[...paths,path],astroConfig:astro
   });
   assert.equal(result.status,'BLOCKED',path);
   assert.ok(result.violations.some(x=>x.includes(path)),path);
@@ -84,16 +83,17 @@ test('reject accidental authenticated admin UI, backend endpoints and dynamic As
 });
 
 test('dynamic server output, adapters and Netlify function rewrites fail closed',()=>{
+ const baseNetlify='[build]\n  command = "npm run build"\n  publish = "dist"\n[build.environment]\n  NODE_VERSION = "22.23.4"\n';
  const changes=[
   {astroConfig:"import { defineConfig } from 'astro/config';\nexport default defineConfig({ output: 'server' });\n"},
   {astroConfig:"import { defineConfig } from 'astro/config';\nexport default defineConfig({ output: 'static', adapter: fake() });\n"},
-  {netlifyConfig:netlify+'\n[functions]\n  directory = "netlify/functions"\n'},
-  {netlifyConfig:netlify+'\n[[edge_functions]]\n  path = "/api/*"\n'},
-  {netlifyConfig:netlify+'\n[[redirects]]\n  from = "/api/*"\n  to = "/.netlify/functions/reviews"\n'},
-  {netlifyConfig:netlify+'\n[[redirects]]\n  from = "/review"\n  to = "https://example.com/approve"\n'}
+  {netlifyConfig:baseNetlify+'\n[functions]\n  directory = "netlify/functions"\n'},
+  {netlifyConfig:baseNetlify+'\n[[edge_functions]]\n  path = "/api/*"\n'},
+  {netlifyConfig:baseNetlify+'\n[[redirects]]\n  from = "/api/*"\n  to = "/.netlify/functions/reviews"\n'},
+  {netlifyConfig:baseNetlify+'\n[[redirects]]\n  from = "/review"\n  to = "https://example.com/approve"\n'}
  ];
  for(const change of changes){
-  const report=auditEditorialRuntimeSurface({paths,astroConfig:astro,netlifyConfig:netlify,...change});
+  const report=auditEditorialRuntimeSurface({paths,astroConfig:astro,...change});
   assert.equal(report.status,'BLOCKED');
   assert.ok(report.violations.length>0);
  }
@@ -104,10 +104,10 @@ test('no ambiguous paths, duplicates or malformed source inventory',()=>{
   [...paths,paths[0]],[...paths,'../server/approve.ts'],
   [...paths,'/absolute/server.ts'],[...paths,'src\\pages\\admin\\index.astro']
  ]){
-  assert.throws(()=>auditEditorialRuntimeSurface({paths:candidate,astroConfig:astro,netlifyConfig:netlify}),/path|duplicate/i);
+  assert.throws(()=>auditEditorialRuntimeSurface({paths:candidate,astroConfig:astro}),/path|duplicate/i);
  }
- assert.throws(()=>auditEditorialRuntimeSurface({paths:null,astroConfig:astro,netlifyConfig:netlify}),/paths/i);
- assert.throws(()=>auditEditorialRuntimeSurface({paths,astroConfig:null,netlifyConfig:netlify}),/config/i);
+ assert.throws(()=>auditEditorialRuntimeSurface({paths:null,astroConfig:astro}),/paths/i);
+ assert.throws(()=>auditEditorialRuntimeSurface({paths,astroConfig:null}),/config/i);
 });
 
 test('checked-out repository has no hidden server-capable editorial source entrypoints',async()=>{

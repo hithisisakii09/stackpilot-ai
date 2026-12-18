@@ -70,7 +70,8 @@ test('private UI offers local CSV download and disables stale export',()=>{
  assert.match(page,/form\.addEventListener\('input'/);
  assert.match(page,/form\.addEventListener\('change'/);
  assert.match(page,/form\.addEventListener\('reset'/);
- assert.match(page,/Netlify Web Analytics/i);
+ assert.match(page,/Cloudflare edge hosting/i);
+ assert.doesNotMatch(page,/Netlify Web Analytics/i);
  assert.match(page,/does not receive the entered counts/i);
  assert.doesNotMatch(page,/There is no .*third-party tracking|No analytics are enabled/i);
 });

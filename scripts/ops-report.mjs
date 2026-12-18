@@ -12,7 +12,7 @@ if (
   policy.policyVersion !== 1 ||
   policy.monthlyBudgetINR !== 0 ||
   policy.delegatedSpendINR !== 0 ||
-  policy.hostingCandidate !== 'netlify-free' ||
+  policy.hostingCandidate !== 'cloudflare-workers' ||
   policy.commercialHostingApproved !== false ||
   policy.productionLaunchApproved !== true ||
   policy.affiliateActivationApproved !== false ||

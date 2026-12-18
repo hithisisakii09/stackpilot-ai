@@ -1,6 +1,7 @@
 ---
 import { canonicalUrl } from '../../lib/site-origin.mjs';
 import { validateAgentBuyerGuides } from '../../lib/agent-buyer-guides.mjs';
+import { buildItemListSchema, serializeJsonLd } from '../../lib/structured-data.mjs';
 import rawGuidesData from '../../data/agent-buyer-guides.json';
 import rawVerifiedFacts from '../../data/verified-vendor-facts.json';
 import PublicNav from '../../components/PublicNav.astro';
@@ -16,6 +17,11 @@ const staticGuides = [
 
 const validated = validateAgentBuyerGuides(rawGuidesData, rawVerifiedFacts, { today: '9999-12-31' });
 const agentGuides = validated.guides ?? [];
+const guidesItemListSchema = buildItemListSchema({
+  name: 'StackPilot AI Buyer Guides & Checklists',
+  url: '/guides/',
+  items: [...staticGuides, ...agentGuides].map((g) => ({ name: g.title, url: `/guides/${g.slug}/` }))
+});
 ---
 <!doctype html>
 <html lang="en">
@@ -27,6 +33,7 @@ const agentGuides = validated.guides ?? [];
   <title>Guides & checklists | StackPilot AI</title>
   <link rel="stylesheet" href="/styles/executive-theme.css" />
   <SocialMeta title="Guides & checklists | StackPilot AI" description="Free buyer guides and checklists to help evaluate software independently." canonicalPath="/guides/" />
+  <script type="application/ld+json" set:html={serializeJsonLd(guidesItemListSchema)} />
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>

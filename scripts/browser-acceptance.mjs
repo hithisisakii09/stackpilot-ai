@@ -1122,8 +1122,8 @@ try {
       }
       await checkAccessibility(page, 'built '+route+' '+viewport.name);
       if(viewport.name==='mobile'){
-        const scrollWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
-        assert.ok(scrollWidth<=395,'New mobile horizontal overflow on '+route+': '+scrollWidth);
+        const {scrollWidth,innerWidth}=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth}));
+        assert.ok(scrollWidth<=innerWidth,'Mobile horizontal overflow on '+route+': '+scrollWidth+' > '+innerWidth);
       }
       visited.push(route);
     }

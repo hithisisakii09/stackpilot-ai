@@ -1,12 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
-test('Netlify configuration identifies the actual private development platform', () => {
-  const config = readFileSync('netlify.toml', 'utf8');
-  assert.match(config, /Primary private development preview: Netlify Deploy Preview/);
-  assert.doesNotMatch(config, /Vercel protected preview remains the current development site/i);
-  assert.match(config, /command = "npm run build"/);
-  assert.match(config, /publish = "dist"/);
-  assert.doesNotMatch(config, /\[\[redirects\]\]|force\s*=\s*true/);
+test('Cloudflare configuration replaces legacy netlify.toml for static deployment', () => {
+  assert.equal(existsSync('netlify.toml'), false, 'stale netlify.toml must be removed');
+  const wrangler = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
+  assert.equal(wrangler.assets.directory, './dist');
 });

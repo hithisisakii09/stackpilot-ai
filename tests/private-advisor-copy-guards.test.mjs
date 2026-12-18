@@ -12,8 +12,8 @@ test('homepage offers direct category discovery without unsupported advisor or r
   assert.doesNotMatch(home, /recommend\(products, \{ goal, team, budget \}\)/);
 });
 
-test('privacy notes identify enabled Netlify Web Analytics at hosting layer', () => {
-  assert.match(privacy, /Netlify Web Analytics is enabled/);
-  assert.match(privacy, /CDN server logs/);
+test('privacy notes identify Cloudflare edge request handling without Netlify Web Analytics', () => {
+  assert.match(privacy, /Cloudflare edge services/);
+  assert.doesNotMatch(privacy, /Netlify Web Analytics/);
   assert.match(privacy, /IP addresses/);
 });

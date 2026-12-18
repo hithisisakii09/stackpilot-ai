@@ -73,7 +73,8 @@ assert.match(home, /\/guides\/crm-migration-checklist\//);
 assert.match(home, /\/guides\/hosting-migration-checklist\//);
 const worksheet = readFileSync('dist/tools/requirements-checklist/index.html','utf8');
 assert.match(worksheet,/No vendor scoring, affiliate links, accounts, or worksheet submission/);
-assert.match(worksheet,/Netlify Web Analytics is enabled at the hosting layer/);
+assert.match(worksheet,/Cloudflare edge services may process request metadata/);
+assert.doesNotMatch(worksheet,/Netlify Web Analytics/);
 assert.doesNotMatch(worksheet,/No vendor scoring, referral links, accounts, analytics, or server submission/);
 const compare = readFileSync('dist/compare/index.html', 'utf8');
 for (const product of products) assert.ok(compare.includes(product.name), `Compare page omits ${product.name}`);
@@ -90,6 +91,11 @@ assert.match(robotsTxt, /^Disallow:\s*\/research\/$/m);
 assert.match(robotsTxt, new RegExp(`^Sitemap:\\s*${SITE_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/sitemap\\.xml$`, 'm'));
 assert.ok(existsSync('dist/sitemap.xml'), 'dist/sitemap.xml missing');
 const sitemapXml = readFileSync('dist/sitemap.xml', 'utf8');
+const sitemapUrlEntries = [...sitemapXml.matchAll(/<url>([\s\S]*?)<\/url>/g)];
+assert.ok(sitemapUrlEntries.length > 0, 'sitemap.xml must contain <url> entries');
+for (const entry of sitemapUrlEntries) {
+  assert.match(entry[1], /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'Every sitemap <url> must include a YYYY-MM-DD <lastmod>');
+}
 for (const page of pages) {
   const routePath = page === 'index.html' ? '/' : '/' + page.replace(/index\.html$/, '');
   const loc = `<loc>${canonicalUrl(routePath)}</loc>`;
@@ -115,7 +121,8 @@ assert.match(staticHeaders, /X-Content-Type-Options:\s*nosniff/i,
 const costCalculator = readFileSync('dist/tools/software-cost-calculator/index.html','utf8');
 assert.match(costCalculator,/We do not supply or verify the prices/);
 assert.match(costCalculator,/All calculations happen locally in your browser/);
-assert.match(costCalculator,/Netlify Web Analytics is enabled at the hosting layer/);
+assert.match(costCalculator,/Cloudflare edge services may process request metadata/);
+assert.doesNotMatch(costCalculator,/Netlify Web Analytics/);
 assert.doesNotMatch(costCalculator,/No product endorsements, affiliate links, signups, account data, cookies, or tracking/);
 assert.match(costCalculator,/currency exchange/);
 
