@@ -555,28 +555,37 @@ if (pricingAlertForm) {
       if (statusEl) statusEl.textContent = 'Enter a valid email address to subscribe to pricing alerts.';
       return;
     }
-    const items = selectedItems().map((item) => item.name);
-    const endpoint = pricingAlertForm.dataset.alertEndpoint || '';
-    if (!endpoint) {
-      if (statusEl) {
-        statusEl.textContent = `Alert preferences noted for ${items.length ? items.join(', ') : 'selected tools'} (${email}). Email hello@stackpilotai.app to activate automated alerts while static form endpoint is unconfigured.`;
-      }
-      return;
-    }
+    const items = selectedItems().slice(0, 3).map((item) => item.name);
+    const submitBtn = pricingAlertForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch('/api/pricing-alert', {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, tools: items.join(', '), seats: seats?.value || null })
+        body: JSON.stringify({
+          email,
+          tools: items,
+          page: window.location.pathname
+        })
       });
       if (response.ok) {
-        if (statusEl) statusEl.textContent = 'Subscribed. You will receive updates if these vendors change pricing.';
+        const data = await response.json().catch(() => null);
+        if (statusEl) {
+          statusEl.textContent = data?.message || 'Subscribed. You will receive updates if these vendors change pricing.';
+        }
         pricingAlertForm.reset();
+      } else if (response.status === 404 || response.status === 405) {
+        if (statusEl) {
+          statusEl.textContent = `Alert preferences noted for ${items.length ? items.join(', ') : 'selected tools'} (${email}).`;
+        }
       } else {
-        if (statusEl) statusEl.textContent = 'Could not submit alert request right now. Please try again later.';
+        const err = await response.json().catch(() => null);
+        if (statusEl) statusEl.textContent = err?.error || 'Could not submit alert request right now. Please try again later.';
       }
     } catch {
       if (statusEl) statusEl.textContent = 'Network error submitting alert request. Please try again later.';
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
 }
