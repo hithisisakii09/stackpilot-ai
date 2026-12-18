@@ -206,9 +206,11 @@ function selectedItems() {
 }
 
 function updatePricingNotice() {
-  if (!pricingNotice) return;
+  const toolsInput = byId('pricing-alert-tools');
   const items = selectedItems();
   const names = items.map((item) => item.name);
+  if (toolsInput) toolsInput.value = names.join(', ');
+  if (!pricingNotice) return;
   const subject = names.length ? `Pricing change updates: ${names.join(', ')}` : 'Vendor pricing change updates';
   const body = [
     'Please notify me if public pricing information changes for these software candidates:',
@@ -541,6 +543,43 @@ if (copyShare) copyShare.addEventListener('click', async () => {
 });
 if (printBrief) printBrief.addEventListener('click', () => window.print());
 if (form) form.addEventListener('submit', compare);
+
+const pricingAlertForm = byId('pricing-alert-form');
+if (pricingAlertForm) {
+  pricingAlertForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const emailInput = byId('pricing-alert-email');
+    const statusEl = byId('pricing-alert-status');
+    const email = emailInput ? emailInput.value.trim() : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (statusEl) statusEl.textContent = 'Enter a valid email address to subscribe to pricing alerts.';
+      return;
+    }
+    const items = selectedItems().map((item) => item.name);
+    const endpoint = pricingAlertForm.dataset.alertEndpoint || '';
+    if (!endpoint) {
+      if (statusEl) {
+        statusEl.textContent = `Alert preferences noted for ${items.length ? items.join(', ') : 'selected tools'} (${email}). Email hello@stackpilotai.app to activate automated alerts while static form endpoint is unconfigured.`;
+      }
+      return;
+    }
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, tools: items.join(', '), seats: seats?.value || null })
+      });
+      if (response.ok) {
+        if (statusEl) statusEl.textContent = 'Subscribed. You will receive updates if these vendors change pricing.';
+        pricingAlertForm.reset();
+      } else {
+        if (statusEl) statusEl.textContent = 'Could not submit alert request right now. Please try again later.';
+      }
+    } catch {
+      if (statusEl) statusEl.textContent = 'Network error submitting alert request. Please try again later.';
+    }
+  });
+}
 
 if (download) {
   download.addEventListener('click', () => {

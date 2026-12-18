@@ -123,7 +123,7 @@ test('unchanged baseline triggers 0 AI calls; changed baseline triggers 1 AI ext
       return {
         ok: true,
         provider: 'gemini',
-        selectedModel: 'gemini-3-5-flash-lite',
+        selectedModel: 'gemini-2-5-flash-lite',
         estimatedCostMinor: 0,
         text: JSON.stringify({
           meaningfulChange: true,

@@ -184,12 +184,12 @@ const DUEL_SUBTITLES = {
         </div>
         <div class="ring-row">
           <div class="ring-field">
-            <label for="ring-rate-a">Quote A: <span id="ring-rate-a-val">$45/seat/mo</span></label>
-            <input id="ring-rate-a" type="range" min="0" max="250" value="45" />
+            <label for="ring-rate-a">Quote A: <span id="ring-rate-a-val">${initialCrm[0]?.startingPriceUsdPerSeat ?? 20}/seat/mo</span></label>
+            <input id="ring-rate-a" type="range" min="0" max="250" value={initialCrm[0]?.startingPriceUsdPerSeat ?? 20} />
           </div>
           <div class="ring-field">
-            <label for="ring-rate-b">Quote B: <span id="ring-rate-b-val">$30/seat/mo</span></label>
-            <input id="ring-rate-b" type="range" min="0" max="250" value="30" />
+            <label for="ring-rate-b">Quote B: <span id="ring-rate-b-val">${initialCrm[1]?.startingPriceUsdPerSeat ?? 14}/seat/mo</span></label>
+            <input id="ring-rate-b" type="range" min="0" max="250" value={initialCrm[1]?.startingPriceUsdPerSeat ?? 14} />
           </div>
         </div>
         <div class="ring-field">
@@ -210,9 +210,9 @@ const DUEL_SUBTITLES = {
           <circle id="ring-arc-b" class="ring-arc" cx="105" cy="105" r="64" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round" />
         </svg>
         <div class="ring-readout" aria-live="polite">
-          <div class="ring-stat" id="ring-total-a"><span class="ring-dot-a" aria-hidden="true"></span>Option A: $5,400</div>
-          <div class="ring-stat" id="ring-total-b"><span class="ring-dot-b" aria-hidden="true"></span>Option B: $3,600</div>
-          <div class="ring-delta" id="ring-delta">Option B is $1,800 lower over 12 mo</div>
+          <div class="ring-stat" id="ring-total-a"><span class="ring-dot-a" aria-hidden="true"></span>{initialCrm[0]?.name || 'Option A'}: ${((initialCrm[0]?.startingPriceUsdPerSeat ?? 20) * 10 * 12).toLocaleString('en-US')}</div>
+          <div class="ring-stat" id="ring-total-b"><span class="ring-dot-b" aria-hidden="true"></span>{initialCrm[1]?.name || 'Option B'}: ${((initialCrm[1]?.startingPriceUsdPerSeat ?? 14) * 10 * 12).toLocaleString('en-US')}</div>
+          <div class="ring-delta" id="ring-delta">{initialCrm[1]?.name || 'Option B'} is ${(((initialCrm[0]?.startingPriceUsdPerSeat ?? 20) - (initialCrm[1]?.startingPriceUsdPerSeat ?? 14)) * 10 * 12).toLocaleString('en-US')} lower over 12 mo</div>
         </div>
       </div>
     </div>

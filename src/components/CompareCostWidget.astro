@@ -3,21 +3,41 @@ interface Props {
   toolAName: string;
   toolBName: string;
   category: string;
+  toolARate?: number;
+  toolBRate?: number;
+  toolABilling?: string;
+  toolBBilling?: string;
 }
 
-const { toolAName, toolBName, category } = Astro.props;
+const {
+  toolAName,
+  toolBName,
+  category,
+  toolARate = 45,
+  toolBRate = 30,
+  toolABilling = 'per-seat',
+  toolBBilling = 'per-seat'
+} = Astro.props;
 const seatsId = 'compare-widget-seats';
 const rateAId = 'compare-widget-rate-a';
 const rateBId = 'compare-widget-rate-b';
+const unitA = toolABilling === 'flat-monthly' ? '/mo' : '/seat/mo';
+const unitB = toolBBilling === 'flat-monthly' ? '/mo' : '/seat/mo';
+const initialTotalA = (toolABilling === 'flat-monthly' ? toolARate : 15 * toolARate) * 12;
+const initialTotalB = (toolBBilling === 'flat-monthly' ? toolBRate : 15 * toolBRate) * 12;
+const initialDiff = Math.abs(initialTotalA - initialTotalB);
+const initialLower = initialTotalA <= initialTotalB ? toolAName : toolBName;
 ---
 <section class="section" aria-labelledby="compare-cost-heading">
   <h2 id="compare-cost-heading">Interactive 12–36 month cost-share planner ({category})</h2>
-  <p>Model your own vendor quotes for <strong>{toolAName}</strong> vs <strong>{toolBName}</strong> locally in your browser.</p>
+  <p>Pre-filled with each vendor's documented starting tier (editable for custom quotes) — modeled locally in your browser.</p>
   <div
     class="ring-panel"
     data-compare-widget
     data-tool-a={toolAName}
     data-tool-b={toolBName}
+    data-billing-a={toolABilling}
+    data-billing-b={toolBBilling}
     data-category={category}
   >
     <div class="ring-controls">
@@ -27,12 +47,12 @@ const rateBId = 'compare-widget-rate-b';
       </div>
       <div class="ring-row">
         <div class="ring-field">
-          <label for={rateAId}>{toolAName} Quote: <strong data-widget-rate-a-val>$45/seat/mo</strong></label>
-          <input id={rateAId} data-widget-rate-a type="range" min="0" max="250" value="45" />
+          <label for={rateAId}>{toolAName} Quote: <strong data-widget-rate-a-val>${toolARate}{unitA}</strong></label>
+          <input id={rateAId} data-widget-rate-a type="range" min="0" max="250" value={toolARate} />
         </div>
         <div class="ring-field">
-          <label for={rateBId}>{toolBName} Quote: <strong data-widget-rate-b-val>$30/seat/mo</strong></label>
-          <input id={rateBId} data-widget-rate-b type="range" min="0" max="250" value="30" />
+          <label for={rateBId}>{toolBName} Quote: <strong data-widget-rate-b-val>${toolBRate}{unitB}</strong></label>
+          <input id={rateBId} data-widget-rate-b type="range" min="0" max="250" value={toolBRate} />
         </div>
       </div>
       <div class="ring-field">
@@ -55,9 +75,9 @@ const rateBId = 'compare-widget-rate-b';
         <circle data-widget-arc-b class="ring-arc" cx="105" cy="105" r="64" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round" />
       </svg>
       <div class="ring-readout" aria-live="polite">
-        <div class="ring-stat" data-widget-total-a><span class="ring-dot-a" aria-hidden="true"></span>{toolAName}: $8,100</div>
-        <div class="ring-stat" data-widget-total-b><span class="ring-dot-b" aria-hidden="true"></span>{toolBName}: $5,400</div>
-        <div class="ring-delta" data-widget-delta>{toolBName} is $2,700 lower over 12 mo</div>
+        <div class="ring-stat" data-widget-total-a><span class="ring-dot-a" aria-hidden="true"></span>{toolAName}: ${initialTotalA.toLocaleString('en-US')}</div>
+        <div class="ring-stat" data-widget-total-b><span class="ring-dot-b" aria-hidden="true"></span>{toolBName}: ${initialTotalB.toLocaleString('en-US')}</div>
+        <div class="ring-delta" data-widget-delta>{initialDiff === 0 ? `Equal 12-mo planning quote ($${initialTotalA.toLocaleString('en-US')})` : `${initialLower} is $${initialDiff.toLocaleString('en-US')} lower over 12 mo`}</div>
       </div>
     </div>
   </div>

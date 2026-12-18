@@ -35,11 +35,11 @@ const CANONICAL_GUIDE_URL = `${SITE_ORIGIN}/guides/crm-data-export-and-portabili
 test('Shorts report exposes sanitized provider failure details', () => {
   const report = formatShortsReportMarkdown({
     status: 'ai_error',
-    error: 'all_free_providers_failed: gemini/gemini-3-5-flash-lite HTTP 429 rate_limited: rate limited; openai/gpt-4o-mini HTTP 503 provider_unavailable: provider unavailable with [REDACTED]'
+    error: 'all_free_providers_failed: gemini/gemini-2-5-flash-lite HTTP 429 rate_limited: rate limited; gemini/gemini-2-5-flash HTTP 503 provider_unavailable: provider unavailable with [REDACTED]'
   });
 
   assert.match(report, /gemini.*HTTP 429.*rate_limited/);
-  assert.match(report, /openai.*HTTP 503.*provider_unavailable/);
+  assert.match(report, /gemini-2-5-flash.*HTTP 503.*provider_unavailable/);
   assert.doesNotMatch(report, /AIza|sk-proj|DUMMY123/);
 });
 

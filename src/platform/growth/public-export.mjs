@@ -1,7 +1,7 @@
 import {projectPricingHistory} from '../products/projection.mjs';
 
 const fail=()=>new Error('Public catalog operation failed');
-const productKeys=new Set(['id','name','category','bestFor','affiliateUrl','description','website','sources','verified','researchStatus','lastVerifiedAt','supportedTeams','budgetTiers','pricing']);
+const productKeys=new Set(['id','name','category','bestFor','affiliateUrl','description','website','sources','verified','researchStatus','lastVerifiedAt','supportedTeams','budgetTiers','pricing','startingPriceUsdPerSeat','billingModel']);
 const identifier=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const text=value=>typeof value==='string'&&value.trim()&&value.length<=120&&!/[<>\u0000-\u001f]/.test(value);
 

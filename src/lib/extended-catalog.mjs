@@ -174,11 +174,15 @@ export function validateExtendedCatalog(data, options = {}) {
 
   for (const rawProd of root.products) {
     const prod = assertPlainObject(rawProd, 'Invalid extended product entry');
-    assertAllowedKeys(
-      prod,
-      ['id', 'name', 'category', 'description', 'website', 'affiliateUrl', 'officialUrls', 'verifiedDocs', 'checklist', 'relatedComparisons'],
-      'Invalid or undeclared fields in extended product',
-    );
+    const requiredKeys = ['id', 'name', 'category', 'description', 'website', 'affiliateUrl', 'officialUrls', 'verifiedDocs', 'checklist', 'relatedComparisons'];
+    const optionalKeys = ['startingPriceUsdPerSeat', 'billingModel'];
+    const rawKeys = Object.keys(prod);
+    if (
+      requiredKeys.some(k => !Object.hasOwn(prod, k)) ||
+      rawKeys.some(k => !requiredKeys.includes(k) && !optionalKeys.includes(k))
+    ) {
+      fail('Invalid or undeclared fields in extended product');
+    }
 
     if (typeof prod.id !== 'string' || !SLUG_PATTERN.test(prod.id) || prod.id.length > 60) {
       fail(`Invalid product id: ${String(prod.id)}`);
@@ -245,6 +249,21 @@ export function validateExtendedCatalog(data, options = {}) {
       });
     }));
 
+    let startingPriceUsdPerSeat = null;
+    if (Object.hasOwn(prod, 'startingPriceUsdPerSeat')) {
+      if (typeof prod.startingPriceUsdPerSeat !== 'number' || !Number.isFinite(prod.startingPriceUsdPerSeat) || prod.startingPriceUsdPerSeat < 0) {
+        fail(`Invalid startingPriceUsdPerSeat for ${prod.id}`);
+      }
+      startingPriceUsdPerSeat = prod.startingPriceUsdPerSeat;
+    }
+    let billingModel = 'per-seat';
+    if (Object.hasOwn(prod, 'billingModel')) {
+      if (prod.billingModel !== 'per-seat' && prod.billingModel !== 'flat-monthly') {
+        fail(`Invalid billingModel for ${prod.id}`);
+      }
+      billingModel = prod.billingModel;
+    }
+
     normalizedProducts.push(Object.freeze({
       id: prod.id,
       name,
@@ -256,6 +275,8 @@ export function validateExtendedCatalog(data, options = {}) {
       verifiedDocs,
       checklist,
       relatedComparisons,
+      startingPriceUsdPerSeat,
+      billingModel,
     }));
   }
 

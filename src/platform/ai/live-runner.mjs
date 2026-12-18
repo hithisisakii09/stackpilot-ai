@@ -209,7 +209,11 @@ export async function executeLiveRoutedPrompt(input) {
 
         const shouldRetry = retry < 2 && [429, 503].includes(details.httpStatus);
         if (shouldRetry) {
-          await new Promise(resolve => setTimeout(resolve, 100 * (2 ** retry)));
+          const backoffMs = 100 * (2 ** retry);
+          const delayMs = details.httpStatus === 429 && Number.isFinite(providerErr.retryAfterMs)
+            ? Math.max(backoffMs, Math.min(providerErr.retryAfterMs, 30000))
+            : backoffMs;
+          await new Promise(resolve => setTimeout(resolve, delayMs));
           retry++;
           continue;
         }

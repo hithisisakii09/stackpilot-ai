@@ -70,13 +70,13 @@ test('Gemini adapter sends x-goog-api-key header (never query string), parses us
 
   const adapter = createGeminiFreeAdapter({ apiKey: DUMMY_GEMINI_KEY, fetchImpl, timeoutMs: 3000 });
   const out = await adapter.generate({
-    modelId: 'gemini-3.5-flash-lite',
+    modelId: 'gemini-2.5-flash-lite',
     prompt: 'Summarize',
     systemPrompt: 'Be concise.'
   });
 
   assert.equal(seen.length, 1);
-  assert.equal(seen[0].url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
+  assert.equal(seen[0].url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent');
   assert.equal(seen[0].url.includes('key='), false);
   assert.equal(seen[0].init.headers['x-goog-api-key'], DUMMY_GEMINI_KEY);
   assert.deepEqual(JSON.parse(seen[0].init.body).generationConfig, { maxOutputTokens: 512 });
@@ -92,7 +92,7 @@ test('Gemini adapter sends x-goog-api-key header (never query string), parses us
       candidates: [{ content: { parts: [{ text: 'No usage' }] }, finishReason: 'STOP' }]
     })
   });
-  const outNull = await nullUsageAdapter.generate({ modelId: 'gemini-3.5-flash-lite', prompt: 'Hi' });
+  const outNull = await nullUsageAdapter.generate({ modelId: 'gemini-2.5-flash-lite', prompt: 'Hi' });
   assert.equal(outNull.inputTokens, null);
   assert.equal(outNull.outputTokens, null);
 });
@@ -136,26 +136,32 @@ test('OpenAI fallback adapter sends Authorization Bearer header, caps max_tokens
   assert.equal(outNull.outputTokens, null);
 });
 
-test('runner falls back from Gemini 3.5 Flash-Lite -> Gemini 3.8 Flash -> OpenAI 200 and records attempts with zero cost', async () => {
+test('runner falls back from Gemini 2.5 Flash-Lite -> Gemini 2.5 Flash and excludes paid gpt-4o-mini from default free registry', async () => {
   const registry = createFreeTierModelRegistry();
-  assert.deepEqual(registry.map(m => m.id), ['gemini-3-5-flash-lite', 'gemini-3-8-flash', 'gpt-4o-mini']);
+  assert.deepEqual(registry.map(m => m.id), ['gemini-2-5-flash-lite', 'gemini-2-5-flash']);
   assert.equal(registry.every(m => m.tier === 'free' && m.estimatedCostMinor === 0), true);
 
+  let calls = 0;
   const geminiAdapter = createGeminiFreeAdapter({
     apiKey: DUMMY_GEMINI_KEY,
-    fetchImpl: async () => jsonResponse(429, { error: { message: `Quota exceeded for ${DUMMY_GEMINI_KEY}` } })
-  });
-  const openaiAdapter = createOpenAIFallbackAdapter({
-    apiKey: DUMMY_OPENAI_KEY,
-    fetchImpl: async () => jsonResponse(200, {
-      choices: [{ message: { content: 'Fallback ok' }, finish_reason: 'stop' }],
-      usage: { prompt_tokens: 9, completion_tokens: 3 }
-    })
+    fetchImpl: async () => {
+      calls++;
+      if (calls <= 3) {
+        return new Response(JSON.stringify({ error: { message: `Quota exceeded for ${DUMMY_GEMINI_KEY}` } }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json', 'Retry-After': '0' }
+        });
+      }
+      return jsonResponse(200, {
+        candidates: [{ content: { parts: [{ text: 'Fallback ok' }] }, finishReason: 'STOP' }],
+        usageMetadata: { promptTokenCount: 9, candidatesTokenCount: 3 }
+      });
+    }
   });
 
   const res = await executeLiveRoutedPrompt({
     router: { routeAiRequest },
-    adapters: { gemini: geminiAdapter, openai: openaiAdapter },
+    adapters: { gemini: geminiAdapter },
     request: {
       taskClass: 'classification',
       prompt: 'Classify: build passed',
@@ -166,20 +172,17 @@ test('runner falls back from Gemini 3.5 Flash-Lite -> Gemini 3.8 Flash -> OpenAI
   });
 
   assert.equal(res.ok, true);
-  assert.equal(res.provider, 'openai');
-  assert.equal(res.selectedModel, 'gpt-4o-mini');
+  assert.equal(res.provider, 'gemini');
+  assert.equal(res.selectedModel, 'gemini-2-5-flash');
   assert.equal(res.estimatedCostMinor, 0);
-  assert.equal(res.attemptedModels.length, 7);
-  assert.equal(res.attemptedModels[0].modelId, 'gemini-3-5-flash-lite');
+  assert.equal(res.attemptedModels.length, 4);
+  assert.equal(res.attemptedModels[0].modelId, 'gemini-2-5-flash-lite');
   assert.equal(res.attemptedModels[0].code, 'rate_limited');
-  assert.equal(res.attemptedModels[3].modelId, 'gemini-3-8-flash');
-  assert.equal(res.attemptedModels[3].code, 'rate_limited');
-  assert.equal(res.attemptedModels[6].provider, 'openai');
-  assert.equal(res.attemptedModels[6].ok, true);
+  assert.equal(res.attemptedModels[3].modelId, 'gemini-2-5-flash');
+  assert.equal(res.attemptedModels[3].ok, true);
 
   const serialized = JSON.stringify(res);
   assert.equal(serialized.includes(DUMMY_GEMINI_KEY), false);
-  assert.equal(serialized.includes(DUMMY_OPENAI_KEY), false);
 });
 
 test('runner falls back on timeout/503 and fails closed when all 3 models fail without leaking secrets', async () => {
@@ -210,13 +213,10 @@ test('runner falls back on timeout/503 and fails closed when all 3 models fail w
   assert.equal(res.ok, false);
   assert.equal(res.reason, 'all_free_providers_failed');
   assert.equal(res.estimatedCostMinor, 0);
-  assert.equal(res.attemptedModels.length, 5);
+  assert.equal(res.attemptedModels.length, 2);
   assert.equal(res.attemptedModels[0].code, 'timeout');
   assert.equal(res.attemptedModels[1].code, 'timeout');
-  assert.equal(res.attemptedModels[2].code, 'provider_unavailable');
-  assert.deepEqual(res.attemptedModels.slice(2).map(attempt => attempt.httpStatus), [503, 503, 503]);
   assert.match(res.errorMessage, /gemini.*timeout/i);
-  assert.match(res.errorMessage, /openai.*HTTP 503.*provider_unavailable/i);
   assert.doesNotMatch(res.errorMessage, /AIza|sk-proj|DUMMY123/);
 
   const serialized = JSON.stringify(res);
@@ -353,7 +353,7 @@ test('static leakage guard blocks Phase 11B live LLM files and OpenAI markers fr
   }
 });
 
-test('Gemini handles multi-part/thinking candidate parts and uses gemini-3.5-flash-lite endpoint', async () => {
+test('Gemini handles multi-part/thinking candidate parts and uses gemini-2.5-flash-lite endpoint', async () => {
   let requestedUrl = '';
   const adapter = createGeminiFreeAdapter({
     apiKey: DUMMY_GEMINI_KEY,
@@ -373,12 +373,31 @@ test('Gemini handles multi-part/thinking candidate parts and uses gemini-3.5-fla
       });
     }
   });
-  const out = await adapter.generate({ modelId: 'gemini-3-5-flash-lite', prompt: 'Reply OK' });
-  assert.equal(requestedUrl, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
+  const out = await adapter.generate({ modelId: 'gemini-2-5-flash-lite', prompt: 'Reply OK' });
+  assert.equal(requestedUrl, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent');
   assert.equal(out.text, 'OK!');
 });
 
-test('runner records sanitized httpStatus and falls back from Gemini 400/404 across both Gemini models to OpenAI 200 without leaking secrets', async () => {
+test('runner records sanitized httpStatus and falls back from Gemini 400/404 across both Gemini models to custom OpenAI fallback without leaking secrets', async () => {
+  const customRegistry = [
+    ...createFreeTierModelRegistry(),
+    {
+      id: 'gpt-4o-mini',
+      provider: 'openai',
+      tier: 'free',
+      estimatedCostMinor: 0,
+      maxContextTokens: 128000,
+      priority: 3,
+      capabilities: ['classification'],
+      dailyCallLimit: 250,
+      dailyTokenLimit: 1_000_000,
+      callsUsed: 0,
+      tokensUsed: 0,
+      healthy: true,
+      rateLimited: false,
+      circuitOpen: false
+    }
+  ];
   for (const [status, expectedCode] of [[400, 'invalid_provider_response'], [404, 'model_not_found']]) {
     const geminiAdapter = createGeminiFreeAdapter({
       apiKey: DUMMY_GEMINI_KEY,
@@ -394,6 +413,7 @@ test('runner records sanitized httpStatus and falls back from Gemini 400/404 acr
 
     const res = await executeLiveRoutedPrompt({
       router: { routeAiRequest },
+      registry: customRegistry,
       adapters: { gemini: geminiAdapter, openai: openaiAdapter },
       request: {
         taskClass: 'classification',

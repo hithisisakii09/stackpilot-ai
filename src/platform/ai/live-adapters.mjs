@@ -37,14 +37,30 @@ function scrubSecret(text, apiKey) {
 }
 
 export class ProviderCallError extends Error {
-  constructor({ code, retryable, provider, message, apiKey, httpStatus = null }) {
+  constructor({ code, retryable, provider, message, apiKey, httpStatus = null, retryAfterMs = null }) {
     super(scrubSecret(message, apiKey));
     this.name = 'ProviderCallError';
     this.code = code;
     this.retryable = Boolean(retryable);
     this.provider = provider;
     this.httpStatus = Number.isInteger(httpStatus) ? httpStatus : null;
+    this.retryAfterMs = Number.isFinite(retryAfterMs) && retryAfterMs >= 0 ? retryAfterMs : null;
   }
+}
+
+export function parseRetryAfterMs(headers) {
+  if (!headers || typeof headers.get !== 'function') return null;
+  const raw = headers.get('retry-after');
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const trimmed = raw.trim();
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    return Math.round(Number(trimmed) * 1000);
+  }
+  const dateMs = Date.parse(trimmed);
+  if (!Number.isNaN(dateMs)) {
+    return Math.max(0, dateMs - Date.now());
+  }
+  return null;
 }
 
 /**
@@ -88,7 +104,7 @@ export function validateProviderEndpoint(rawUrl, tier = 'free') {
 export function createFreeTierModelRegistry() {
   return Object.freeze([
     Object.freeze({
-      id: 'gemini-3-5-flash-lite',
+      id: 'gemini-2-5-flash-lite',
       provider: 'gemini',
       tier: 'free',
       estimatedCostMinor: 0,
@@ -111,7 +127,7 @@ export function createFreeTierModelRegistry() {
       circuitOpen: false
     }),
     Object.freeze({
-      id: 'gemini-3-8-flash',
+      id: 'gemini-2-5-flash',
       provider: 'gemini',
       tier: 'free',
       estimatedCostMinor: 0,
@@ -132,36 +148,13 @@ export function createFreeTierModelRegistry() {
       healthy: true,
       rateLimited: false,
       circuitOpen: false
-    }),
-    Object.freeze({
-      id: 'gpt-4o-mini',
-      provider: 'openai',
-      tier: 'free',
-      estimatedCostMinor: 0,
-      maxContextTokens: 128000,
-      priority: 3,
-      capabilities: Object.freeze([
-        'classification',
-        'extraction',
-        'editorial_draft',
-        'code_review',
-        'incident_triage',
-        'summarization'
-      ]),
-      dailyCallLimit: 250,
-      dailyTokenLimit: 1_000_000,
-      callsUsed: 0,
-      tokensUsed: 0,
-      healthy: true,
-      rateLimited: false,
-      circuitOpen: false
     })
   ]);
 }
 
 const API_MODEL_IDS = Object.freeze({
-  'gemini-3-5-flash-lite': 'gemini-3.5-flash-lite',
-  'gemini-3-8-flash': 'gemini-3.8-flash',
+  'gemini-2-5-flash-lite': 'gemini-2.5-flash-lite',
+  'gemini-2-5-flash': 'gemini-2.5-flash',
   'gpt-4o-mini': 'gpt-4o-mini'
 });
 
@@ -169,10 +162,11 @@ function resolveApiModelId(modelId) {
   return API_MODEL_IDS[modelId] ?? modelId;
 }
 
-function classifyHttpFailure(status, provider, detail, apiKey) {
+function classifyHttpFailure(status, provider, detail, apiKey, headers = null) {
   const httpStatus = Number.isInteger(status) ? status : null;
   if (status === 429) {
-    return new ProviderCallError({ code: 'rate_limited', retryable: true, provider, message: `${provider} rate limited (HTTP 429)`, apiKey, httpStatus });
+    const retryAfterMs = parseRetryAfterMs(headers);
+    return new ProviderCallError({ code: 'rate_limited', retryable: true, provider, message: `${provider} rate limited (HTTP 429)`, apiKey, httpStatus, retryAfterMs });
   }
   if (status === 401 || status === 403) {
     return new ProviderCallError({ code: 'provider_auth_failed', retryable: true, provider, message: `${provider} authentication failed (HTTP ${status})`, apiKey, httpStatus });
@@ -223,7 +217,7 @@ export function createGeminiFreeAdapter({ apiKey, fetchImpl = globalThis.fetch, 
   if (typeof fetchImpl !== 'function') fail('Missing fetch implementation for Gemini adapter');
   return Object.freeze({
     provider: 'gemini',
-    async generate({ modelId = 'gemini-3.5-flash-lite', prompt, systemPrompt, maxOutputTokens = 512, temperature }) {
+    async generate({ modelId = 'gemini-2.5-flash-lite', prompt, systemPrompt, maxOutputTokens = 512, temperature }) {
       if (typeof apiKey !== 'string' || apiKey.trim().length === 0) {
         throw new ProviderCallError({
           code: 'provider_auth_failed',
@@ -269,7 +263,7 @@ export function createGeminiFreeAdapter({ apiKey, fetchImpl = globalThis.fetch, 
       const latencyMs = Math.max(0, Date.now() - started);
       const rawText = await response.text();
       if (!response.ok) {
-        throw classifyHttpFailure(response.status, 'gemini', rawText, apiKey);
+        throw classifyHttpFailure(response.status, 'gemini', rawText, apiKey, response.headers);
       }
 
       let parsed;
@@ -376,7 +370,7 @@ export function createOpenAIFallbackAdapter({ apiKey, fetchImpl = globalThis.fet
       const latencyMs = Math.max(0, Date.now() - started);
       const rawText = await response.text();
       if (!response.ok) {
-        throw classifyHttpFailure(response.status, 'openai', rawText, apiKey);
+        throw classifyHttpFailure(response.status, 'openai', rawText, apiKey, response.headers);
       }
 
       let parsed;
