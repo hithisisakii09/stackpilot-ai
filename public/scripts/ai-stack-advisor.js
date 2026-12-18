@@ -1,0 +1,233 @@
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function loadEmbeddedData() {
+  const el = byId('advisor-catalog-data');
+  if (!el || !el.textContent) return { catalog: [], comparisons: [] };
+  try {
+    const parsed = JSON.parse(el.textContent);
+    return {
+      catalog: Array.isArray(parsed.catalog) ? parsed.catalog : [],
+      comparisons: Array.isArray(parsed.comparisons) ? parsed.comparisons : []
+    };
+  } catch {
+    return { catalog: [], comparisons: [] };
+  }
+}
+
+function estimateMonthlyUsd(item, seats) {
+  return item.billingModel === 'flat-monthly'
+    ? item.startingPriceUsdPerSeat
+    : item.startingPriceUsdPerSeat * seats;
+}
+
+function findComparisonSlug(comparisons, firstId, secondId) {
+  const match = comparisons.find(
+    (c) =>
+      (c.firstId === firstId && c.secondId === secondId) ||
+      (c.firstId === secondId && c.secondId === firstId)
+  );
+  return match ? match.slug : null;
+}
+
+function computeClientFallback(input, embedded) {
+  const candidates = embedded.catalog.filter((item) => item.category === input.category);
+  const terms = input.priority.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+  const currentLower = (input.currentTool || '').toLowerCase();
+
+  const scored = candidates.map((item) => {
+    const monthly = estimateMonthlyUsd(item, input.seats);
+    const withinBudget = input.monthlyBudgetUsd === 0 ? true : monthly <= input.monthlyBudgetUsd;
+    const budgetRatio = input.monthlyBudgetUsd > 0 ? monthly / input.monthlyBudgetUsd : 1;
+    const text = `${item.name} ${item.description} ${item.highlight}`.toLowerCase();
+    const keywordHits = terms.reduce((acc, term) => acc + (text.includes(term) ? 1 : 0), 0);
+    const isCurrent = currentLower && (item.id === currentLower || item.name.toLowerCase() === currentLower);
+
+    let score = 0;
+    if (withinBudget) score += 50;
+    else score -= Math.min(40, Math.round((budgetRatio - 1) * 20));
+    score += keywordHits * 15;
+    if (item.billingModel === 'flat-monthly' && input.seats >= 10) score += 10;
+    if (isCurrent) score -= 5;
+
+    return { item, monthly, withinBudget, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score || a.monthly - b.monthly || a.item.name.localeCompare(b.item.name));
+  const top = scored.slice(0, 3);
+  const primary = top[0];
+  const comparisonSlug = top.length >= 2 ? findComparisonSlug(embedded.comparisons, top[0].item.id, top[1].item.id) : null;
+
+  return {
+    ok: true,
+    mode: 'grounded-fallback',
+    category: input.category,
+    seats: input.seats,
+    monthlyBudgetUsd: input.monthlyBudgetUsd,
+    recommendedIds: top.map((e) => e.item.id),
+    recommendations: top.map((e) => ({
+      id: e.item.id,
+      name: e.item.name,
+      category: e.item.category,
+      startingPriceUsdPerSeat: e.item.startingPriceUsdPerSeat,
+      billingModel: e.item.billingModel,
+      estimatedMonthlyUsd: e.monthly,
+      estimatedAnnualUsd: e.monthly * 12,
+      highlight: e.item.highlight,
+      profileUrl: `/software/${e.item.id}/`
+    })),
+    comparisonUrl: comparisonSlug ? `/compare/${comparisonSlug}/` : '/compare/',
+    summary: primary
+      ? `Based on ${input.category} documentation snapshots for ${input.seats} ${input.seats === 1 ? 'seat' : 'seats'}, ${primary.item.name} (${primary.withinBudget ? 'within' : 'above'} your $${input.monthlyBudgetUsd}/mo budget at ~$${primary.monthly}/mo) is the closest starting-tier match for "${input.priority}".`
+      : 'No matching tools found in this category.',
+    tradeoffs: top.map((e) => `${e.item.name}: ~$${e.monthly}/mo (${e.item.billingModel}); ${e.item.highlight}`),
+    estimatedMonthlyUsd: primary ? primary.monthly : 0,
+    nextSteps: [
+      primary ? `Review ${primary.item.name}'s dated vendor-doc snapshot and limits before requesting a quote.` : 'Browse the software directory.',
+      comparisonSlug ? `Compare ${top[0].item.name} vs ${top[1].item.name} side-by-side.` : 'Run the interactive 12-36 month cost calculator with your vendor quotes.',
+      'Confirm annual vs. monthly billing and add-on fees directly with each vendor.'
+    ]
+  };
+}
+
+function renderResults(data) {
+  const resultsEl = byId('advisor-results');
+  const summaryEl = byId('advisor-summary');
+  const cardsEl = byId('advisor-cards');
+  const tradeoffsEl = byId('advisor-tradeoffs');
+  const stepsEl = byId('advisor-next-steps');
+  const compareCtaEl = byId('advisor-compare-cta');
+  if (!resultsEl || !summaryEl || !cardsEl || !tradeoffsEl || !stepsEl || !compareCtaEl) return;
+
+  summaryEl.textContent = `${data.summary} (Mode: ${data.mode === 'ai' ? 'AI-assisted' : 'Grounded catalog scorer'})`;
+
+  cardsEl.replaceChildren();
+  for (const rec of data.recommendations || []) {
+    const card = document.createElement('article');
+    card.className = 'card';
+
+    const title = document.createElement('h3');
+    title.textContent = rec.name;
+
+    const costLine = document.createElement('p');
+    const unit = rec.billingModel === 'flat-monthly' ? '/mo flat' : '/seat/mo';
+    costLine.textContent = `Starting tier: $${rec.startingPriceUsdPerSeat}${unit} · Est. $${rec.estimatedMonthlyUsd.toLocaleString('en-US')}/mo ($${rec.estimatedAnnualUsd.toLocaleString('en-US')}/yr)`;
+
+    const highlight = document.createElement('p');
+    highlight.textContent = rec.highlight;
+
+    const linkWrap = document.createElement('p');
+    const link = document.createElement('a');
+    link.href = rec.profileUrl || `/software/${rec.id}/`;
+    link.textContent = `View ${rec.name} profile →`;
+    linkWrap.append(link);
+
+    card.append(title, costLine, highlight, linkWrap);
+    cardsEl.append(card);
+  }
+
+  tradeoffsEl.replaceChildren();
+  for (const item of data.tradeoffs || []) {
+    const li = document.createElement('li');
+    li.textContent = item;
+    tradeoffsEl.append(li);
+  }
+
+  stepsEl.replaceChildren();
+  for (const step of data.nextSteps || []) {
+    const li = document.createElement('li');
+    li.textContent = step;
+    stepsEl.append(li);
+  }
+
+  compareCtaEl.replaceChildren();
+  if (data.comparisonUrl) {
+    const a = document.createElement('a');
+    a.href = data.comparisonUrl;
+    a.textContent = 'Open side-by-side comparison →';
+    compareCtaEl.append(a);
+  }
+
+  resultsEl.hidden = false;
+}
+
+function initAdvisor() {
+  const form = byId('advisor-form');
+  const statusEl = byId('advisor-status');
+  const resultsEl = byId('advisor-results');
+  const submitBtn = byId('advisor-submit');
+  if (!form) return;
+
+  const embedded = loadEmbeddedData();
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const category = byId('advisor-category')?.value || 'CRM';
+    const seats = Number.parseInt(byId('advisor-seats')?.value || '10', 10);
+    const monthlyBudgetUsd = Number.parseFloat(byId('advisor-budget')?.value || '250');
+    const priority = (byId('advisor-priority')?.value || '').trim();
+    const currentTool = (byId('advisor-current-tool')?.value || '').trim();
+
+    if (!Number.isInteger(seats) || seats < 1 || seats > 500) {
+      if (statusEl) statusEl.textContent = 'Enter a whole number of seats between 1 and 500.';
+      return;
+    }
+    if (!Number.isFinite(monthlyBudgetUsd) || monthlyBudgetUsd < 0 || monthlyBudgetUsd > 50000) {
+      if (statusEl) statusEl.textContent = 'Enter a monthly budget between $0 and $50,000.';
+      return;
+    }
+    if (!priority || priority.length > 200 || /[<>]/.test(priority)) {
+      if (statusEl) statusEl.textContent = 'Enter a priority (1–200 characters, no HTML tags).';
+      return;
+    }
+
+    const payload = { category, seats, monthlyBudgetUsd, priority, currentTool };
+    if (submitBtn) submitBtn.disabled = true;
+    if (statusEl) statusEl.textContent = 'Evaluating catalog snapshots...';
+
+    try {
+      const response = await fetch('/api/stack-advisor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.ok) {
+          renderResults(data);
+          if (statusEl) statusEl.textContent = `Shortlist ready (${data.recommendations?.length || 0} tools).`;
+          return;
+        }
+      }
+
+      if (response.status === 404 || response.status === 405 || response.status >= 500) {
+        const fallback = computeClientFallback(payload, embedded);
+        renderResults(fallback);
+        if (statusEl) statusEl.textContent = `Shortlist ready (${fallback.recommendations.length} tools, local catalog scorer).`;
+        return;
+      }
+
+      const errData = await response.json().catch(() => null);
+      if (statusEl) statusEl.textContent = errData?.error || 'Could not evaluate stack request.';
+    } catch {
+      const fallback = computeClientFallback(payload, embedded);
+      renderResults(fallback);
+      if (statusEl) statusEl.textContent = `Shortlist ready (${fallback.recommendations.length} tools, local catalog scorer).`;
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+
+  form.addEventListener('reset', () => {
+    if (resultsEl) resultsEl.hidden = true;
+    if (statusEl) statusEl.textContent = '';
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAdvisor);
+} else {
+  initAdvisor();
+}

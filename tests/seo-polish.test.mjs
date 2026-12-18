@@ -36,7 +36,8 @@ const PUBLIC_ROUTES = [
   '/tools/hosting-cutover-gates/',
   '/tools/backup-restore-drill/',
   '/tools/hosting-hidden-costs/',
-  '/tools/seo-audit-scope/'
+  '/tools/seo-audit-scope/',
+  '/tools/ai-stack-advisor/'
 ];
 
 const PRIVATE_ROUTES = [
@@ -69,7 +70,7 @@ test('canonicalUrl removes query and fragment and normalizes leading/trailing sl
 });
 
 test('public/sitemap.xml lists all required public routes and excludes private and workers.dev URLs', () => {
-  const expectedCount = 30 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length;
+  const expectedCount = 31 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length;
   assert.equal(PUBLIC_ROUTES.length, expectedCount);
   const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);

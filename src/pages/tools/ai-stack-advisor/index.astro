@@ -1,0 +1,136 @@
+---
+import { canonicalUrl } from '../../../lib/site-origin.mjs';
+import { buildBreadcrumbSchema, serializeJsonLd } from '../../../lib/structured-data.mjs';
+import products from '../../../data/products.json';
+import { getExtendedProducts, getExtendedComparisons } from '../../../lib/extended-catalog.mjs';
+import { PUBLIC_COMPARISON_ROUTES } from '../../../lib/public-comparison-routes.mjs';
+import PublicNav from '../../../components/PublicNav.astro';
+import PublicFooter from '../../../components/PublicFooter.astro';
+import SocialMeta from '../../../components/SocialMeta.astro';
+
+const extendedProducts = getExtendedProducts();
+const extendedComparisons = getExtendedComparisons();
+
+function normalizeCategory(raw) {
+  const key = String(raw || '').trim().toLowerCase();
+  if (key === 'crm' || key === 'sales') return 'CRM';
+  if (key === 'seo') return 'SEO';
+  if (key === 'hosting' || key === 'managed hosting') return 'Hosting';
+  return 'CRM';
+}
+
+const catalogData = [
+  ...products.map((p) => ({
+    id: p.id,
+    name: p.name,
+    category: normalizeCategory(p.category),
+    description: p.description,
+    startingPriceUsdPerSeat: typeof p.startingPriceUsdPerSeat === 'number' ? p.startingPriceUsdPerSeat : 20,
+    billingModel: p.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
+    highlight: p.sources?.[0]?.claim || p.description
+  })),
+  ...extendedProducts.map((p) => ({
+    id: p.id,
+    name: p.name,
+    category: normalizeCategory(p.category),
+    description: p.description,
+    startingPriceUsdPerSeat: typeof p.startingPriceUsdPerSeat === 'number' ? p.startingPriceUsdPerSeat : 20,
+    billingModel: p.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
+    highlight: p.verifiedDocs?.[0]?.summary || p.description
+  }))
+];
+
+const comparisonsData = [
+  ...PUBLIC_COMPARISON_ROUTES.map((r) => ({ slug: r.slug, firstId: r.firstId, secondId: r.secondId })),
+  ...extendedComparisons.map((c) => ({ slug: c.slug, firstId: c.first?.id || '', secondId: c.second?.id || '' }))
+];
+
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Tools', url: '/tools/' },
+  { name: 'AI Stack Advisor', url: '/tools/ai-stack-advisor/' }
+]);
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href={canonicalUrl('/tools/ai-stack-advisor/')} />
+  <meta name="description" content="Get a grounded B2B SaaS shortlist across 20 documented CRM, SEO, and Hosting tools based on seats, monthly budget, and priority." />
+  <title>AI Stack Advisor | StackPilot AI</title>
+  <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta
+    title="AI Stack Advisor | StackPilot AI"
+    description="Get a grounded B2B SaaS shortlist across 20 documented CRM, SEO, and Hosting tools based on seats, monthly budget, and priority."
+    canonicalPath="/tools/ai-stack-advisor/"
+  />
+  <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <PublicNav />
+  <main id="main">
+    <section class="hero">
+      <p class="accent">Grounded SaaS shortlist tool</p>
+      <h1>AI Stack Advisor</h1>
+      <p>Enter your category, team seat count, monthly budget, and top priority to shortlist up to 3 tools grounded strictly in StackPilot AI's 20 documented vendor snapshots.</p>
+      <p><strong>Privacy &amp; grounding:</strong> Only the parameters you submit below are sent to <code>/api/stack-advisor</code> (or evaluated locally in static preview). No tracking cookies or affiliate links are used.</p>
+    </section>
+
+    <section class="section" aria-labelledby="advisor-form-heading">
+      <h2 id="advisor-form-heading">Your stack requirements</h2>
+      <form id="advisor-form" class="panel" novalidate>
+        <div class="grid">
+          <div class="ring-field">
+            <label for="advisor-category">Software category</label>
+            <select id="advisor-category" name="category" required>
+              <option value="CRM">CRM</option>
+              <option value="SEO">SEO</option>
+              <option value="Hosting">Hosting</option>
+            </select>
+          </div>
+          <div class="ring-field">
+            <label for="advisor-seats">Team seats (1–500)</label>
+            <input id="advisor-seats" name="seats" type="number" min="1" max="500" step="1" value="10" required />
+          </div>
+          <div class="ring-field">
+            <label for="advisor-budget">Monthly budget (USD)</label>
+            <input id="advisor-budget" name="monthlyBudgetUsd" type="number" min="0" max="50000" step="10" value="250" required />
+          </div>
+          <div class="ring-field">
+            <label for="advisor-current-tool">Current tool (optional)</label>
+            <input id="advisor-current-tool" name="currentTool" type="text" maxlength="80" placeholder="e.g. HubSpot, Semrush, Kinsta" autocomplete="off" />
+          </div>
+        </div>
+        <div class="ring-field" style="margin-top: 14px;">
+          <label for="advisor-priority">Top priority (max 200 characters)</label>
+          <input id="advisor-priority" name="priority" type="text" maxlength="200" value="Predictable per-seat pricing and clean CSV export" required />
+        </div>
+        <div class="buttons" style="margin-top: 16px;">
+          <button type="submit" id="advisor-submit">Get grounded shortlist</button>
+          <button type="reset" id="advisor-reset" class="secondary">Reset</button>
+        </div>
+      </form>
+      <p id="advisor-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="advisor-results" class="section" aria-labelledby="advisor-results-heading" aria-live="polite" hidden>
+      <h2 id="advisor-results-heading">Recommended shortlist</h2>
+      <p id="advisor-summary" class="notice"></p>
+      <div id="advisor-cards" class="cards"></div>
+      <div class="panel" style="margin-top: 18px;">
+        <h3>Key tradeoffs</h3>
+        <ul id="advisor-tradeoffs"></ul>
+        <h3>Suggested next steps</h3>
+        <ul id="advisor-next-steps"></ul>
+        <p id="advisor-compare-cta" style="margin-top: 12px;"></p>
+      </div>
+    </section>
+  </main>
+  <PublicFooter />
+  <script id="advisor-catalog-data" type="application/json" set:html={JSON.stringify({ catalog: catalogData, comparisons: comparisonsData })}></script>
+  <script type="module" src="/scripts/ai-stack-advisor.js"></script>
+</body>
+</html>

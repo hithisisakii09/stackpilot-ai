@@ -34,7 +34,8 @@ export const BASE_PUBLIC_ROUTES = Object.freeze([
   '/tools/hosting-cutover-gates/',
   '/tools/backup-restore-drill/',
   '/tools/hosting-hidden-costs/',
-  '/tools/seo-audit-scope/'
+  '/tools/seo-audit-scope/',
+  '/tools/ai-stack-advisor/'
 ]);
 
 const DEFAULT_SITEMAP_LASTMOD = '2026-12-18';
