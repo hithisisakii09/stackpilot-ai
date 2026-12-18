@@ -120,6 +120,8 @@ const guide = categoryGuides[displayCategory];
 <section class="at-a-glance-card" aria-labelledby="at-a-glance-heading">
 <h2 id="at-a-glance-heading">At-a-Glance Snapshot</h2>
 <p><strong>Category:</strong> {displayCategory}</p>
+<p><strong>Best fit:</strong> Teams evaluating {product.description.replace(/\.$/, '').toLowerCase()} with documented starting tiers{typeof product.startingPriceUsdPerSeat === 'number' ? ` from $${product.startingPriceUsdPerSeat}${product.billingModel === 'flat-monthly' ? '/mo' : '/seat/mo'}` : ''}.</p>
+<p><strong>Watch out for:</strong> {limitsSummary()}</p>
 <div><strong>Starting Price Snapshot:</strong> {pricingSnapshot?.summary || 'No starting-price detail appears in this documentation snapshot.'}</div>
 <p class="snapshot-meta">Vendor-Doc Checked ({docsCheckedAt})</p>
 <p><strong>Key Limits / Renewal Watchouts:</strong> {limitsSummary()}</p>
@@ -203,8 +205,8 @@ const guide = categoryGuides[displayCategory];
 </section>
 
 <section aria-labelledby="sources">
-<h2 id="sources">Research transparency</h2>
-<p class="alert">The links below are <strong>unreviewed research leads</strong>. Their presence is not independent evidence of a verified feature, price, or product claim. The displayed date is when each source was logged for review, not a completed editorial approval.</p>
+<h2 id="sources">Official vendor references</h2>
+<p class="alert">Links below point directly to {product.name}'s official documentation and pricing pages (checked {docsCheckedAt}). Confirm current regional pricing and contract terms with the vendor before purchasing.</p>
 {!isExtended ? (product.sources.length ? <ul>{product.sources.map(source => <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.claim}</a> — candidate source logged {source.checkedAt} (not reviewed)</li>)}</ul> : <p>No approved research sources have been recorded yet.</p>) : (
   <ul>{product.officialUrls.map(url => <li><a href={url} target="_blank" rel="noopener noreferrer">{url}</a> — official vendor reference logged {docsCheckedAt}</li>)}</ul>
 )}

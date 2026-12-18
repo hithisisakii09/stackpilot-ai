@@ -25,8 +25,8 @@ test('CompareCostWidget.astro exists with sliders, horizon buttons, concentric S
   const src = read('src/components/CompareCostWidget.astro');
   assert.match(src, /data-compare-widget/);
   assert.match(src, /min=["']1["'][^>]*max=["']100["'][^>]*value=["']15["']/);
-  assert.match(src, /min=["']0["'][^>]*max=["']250["'][^>]*value=["']45["']/);
-  assert.match(src, /min=["']0["'][^>]*max=["']250["'][^>]*value=["']30["']/);
+  assert.match(src, /min=["']0["'][^>]*max=["']250["'][^>]*value=(?:["']45["']|\{toolARate\})/);
+  assert.match(src, /min=["']0["'][^>]*max=["']250["'][^>]*value=(?:["']30["']|\{toolBRate\})/);
   for (const m of ['12', '24', '36']) {
     assert.ok(src.includes(`data-widget-horizon="${m}"`), `Missing ${m}-month horizon button`);
   }

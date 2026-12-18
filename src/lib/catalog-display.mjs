@@ -38,6 +38,8 @@ export function formatCatalogForDisplay(products, extendedProducts) {
       badgeClass: categoryBadgeClass(displayCategory),
       monogram: toolMonogram(item.name),
       description: item.description,
+      startingPriceUsdPerSeat: typeof item.startingPriceUsdPerSeat === 'number' ? item.startingPriceUsdPerSeat : 45,
+      billingModel: item.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
     };
   });
 }

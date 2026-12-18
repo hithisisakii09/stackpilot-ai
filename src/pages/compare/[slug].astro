@@ -165,24 +165,34 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
     </section>
 
     <section aria-labelledby="profiles">
-      <h2 id="profiles">Candidate software profiles</h2>
+      <h2 id="profiles">Best fit &amp; watch-outs</h2>
       <div class="grid">
         <article class="card">
           <h3>{first.name}</h3>
-          <p>{first.description}</p>
+          <p><strong>Best fit:</strong> {first.description}</p>
+          <p><strong>Watch out for:</strong> {verifiedDocs.rows[0]?.first?.summary || 'Confirm seat minimums, add-on gates, and renewal terms with the vendor.'}</p>
           <p><strong>Category:</strong> {first.category}</p>
           <p><a href={`/software/${first.id}/`}>Explore full {first.name} profile →</a></p>
         </article>
         <article class="card">
           <h3>{second.name}</h3>
-          <p>{second.description}</p>
+          <p><strong>Best fit:</strong> {second.description}</p>
+          <p><strong>Watch out for:</strong> {verifiedDocs.rows[0]?.second?.summary || 'Confirm seat minimums, add-on gates, and renewal terms with the vendor.'}</p>
           <p><strong>Category:</strong> {second.category}</p>
           <p><a href={`/software/${second.id}/`}>Explore full {second.name} profile →</a></p>
         </article>
       </div>
     </section>
 
-    <CompareCostWidget toolAName={first.name} toolBName={second.name} category={first.category} />
+    <CompareCostWidget
+      toolAName={first.name}
+      toolBName={second.name}
+      category={first.category}
+      toolARate={first.startingPriceUsdPerSeat ?? 45}
+      toolBRate={second.startingPriceUsdPerSeat ?? 30}
+      toolABilling={first.billingModel ?? 'per-seat'}
+      toolBBilling={second.billingModel ?? 'per-seat'}
+    />
 
     {!isExtended && (
       <>

@@ -244,10 +244,12 @@ export function auditDeploymentConstraints({policy,headers,robots}={}) {
     "'self'"
   ],
   "connect-src": [
-    "'self'"
+    "'self'",
+    "https://formspree.io"
   ],
   "form-action": [
-    "'self'"
+    "'self'",
+    "https://formspree.io"
   ],
   "frame-ancestors": [
     "'none'"

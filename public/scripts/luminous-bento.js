@@ -184,6 +184,17 @@ function initRadialMatrix(catalog) {
   if (arcA) arcA.style.strokeDasharray = String(circA);
   if (arcB) arcB.style.strokeDasharray = String(circB);
 
+  function applySelectedRates() {
+    const itemA = catalog.find((item) => item.id === selA.value);
+    const itemB = catalog.find((item) => item.id === selB.value);
+    if (itemA && typeof itemA.startingPriceUsdPerSeat === 'number') {
+      rateAInput.value = String(Math.max(0, Math.min(250, Math.round(itemA.startingPriceUsdPerSeat))));
+    }
+    if (itemB && typeof itemB.startingPriceUsdPerSeat === 'number') {
+      rateBInput.value = String(Math.max(0, Math.min(250, Math.round(itemB.startingPriceUsdPerSeat))));
+    }
+  }
+
   function populateTools(category) {
     const list = catalog.filter((item) => item.category === category);
     [selA, selB].forEach((sel, idx) => {
@@ -196,6 +207,7 @@ function initRadialMatrix(catalog) {
       });
       if (list.length > idx) sel.selectedIndex = idx;
     });
+    applySelectedRates();
   }
 
   function ensureDistinctSelection(changedSelect) {
@@ -210,6 +222,10 @@ function initRadialMatrix(catalog) {
   }
 
   function update() {
+    const itemA = catalog.find((item) => item.id === selA.value);
+    const itemB = catalog.find((item) => item.id === selB.value);
+    const billingA = itemA?.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat';
+    const billingB = itemB?.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat';
     const parsedSeats = Number.parseInt(seatsInput.value, 10);
     const parsedRateA = Number.parseInt(rateAInput.value, 10);
     const parsedRateB = Number.parseInt(rateBInput.value, 10);
@@ -218,11 +234,11 @@ function initRadialMatrix(catalog) {
     const rateBCents = Math.max(0, Math.min(250, Number.isFinite(parsedRateB) ? parsedRateB : 0)) * 100;
 
     if (seatsVal) seatsVal.textContent = `${seats} ${seats === 1 ? 'seat' : 'seats'}`;
-    if (rateAVal) rateAVal.textContent = `$${rateACents / 100}/seat/mo`;
-    if (rateBVal) rateBVal.textContent = `$${rateBCents / 100}/seat/mo`;
+    if (rateAVal) rateAVal.textContent = `$${rateACents / 100}${billingA === 'flat-monthly' ? '/mo' : '/seat/mo'}`;
+    if (rateBVal) rateBVal.textContent = `$${rateBCents / 100}${billingB === 'flat-monthly' ? '/mo' : '/seat/mo'}`;
 
-    const totalACents = seats * rateACents * months;
-    const totalBCents = seats * rateBCents * months;
+    const totalACents = (billingA === 'flat-monthly' ? rateACents : seats * rateACents) * months;
+    const totalBCents = (billingB === 'flat-monthly' ? rateBCents : seats * rateBCents) * months;
     const maxCents = Math.max(totalACents, totalBCents, 100);
 
     if (arcA) arcA.style.strokeDashoffset = String(circA * (1 - totalACents / maxCents));
@@ -253,10 +269,12 @@ function initRadialMatrix(catalog) {
   });
   selA.addEventListener('change', () => {
     ensureDistinctSelection(selA);
+    applySelectedRates();
     update();
   });
   selB.addEventListener('change', () => {
     ensureDistinctSelection(selB);
+    applySelectedRates();
     update();
   });
   [seatsInput, rateAInput, rateBInput].forEach((el) => {
@@ -436,6 +454,8 @@ function initCompareWidgets() {
   for (const widget of widgets) {
     const nameA = widget.dataset.toolA || 'Option A';
     const nameB = widget.dataset.toolB || 'Option B';
+    const billingA = widget.dataset.billingA === 'flat-monthly' ? 'flat-monthly' : 'per-seat';
+    const billingB = widget.dataset.billingB === 'flat-monthly' ? 'flat-monthly' : 'per-seat';
     const seatsInput = widget.querySelector('[data-widget-seats]');
     const rateAInput = widget.querySelector('[data-widget-rate-a]');
     const rateBInput = widget.querySelector('[data-widget-rate-b]');
@@ -464,11 +484,11 @@ function initCompareWidgets() {
       const rateBCents = Math.max(0, Math.min(250, Number.isFinite(parsedRateB) ? parsedRateB : 0)) * 100;
 
       if (seatsVal) seatsVal.textContent = `${seats} ${seats === 1 ? 'seat' : 'seats'}`;
-      if (rateAVal) rateAVal.textContent = `$${rateACents / 100}/seat/mo`;
-      if (rateBVal) rateBVal.textContent = `$${rateBCents / 100}/seat/mo`;
+      if (rateAVal) rateAVal.textContent = `$${rateACents / 100}${billingA === 'flat-monthly' ? '/mo' : '/seat/mo'}`;
+      if (rateBVal) rateBVal.textContent = `$${rateBCents / 100}${billingB === 'flat-monthly' ? '/mo' : '/seat/mo'}`;
 
-      const totalACents = seats * rateACents * months;
-      const totalBCents = seats * rateBCents * months;
+      const totalACents = (billingA === 'flat-monthly' ? rateACents : seats * rateACents) * months;
+      const totalBCents = (billingB === 'flat-monthly' ? rateBCents : seats * rateBCents) * months;
       const maxCents = Math.max(totalACents, totalBCents, 100);
 
       if (arcA) arcA.style.strokeDashoffset = String(circA * (1 - totalACents / maxCents));

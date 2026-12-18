@@ -47,7 +47,9 @@
           "slug": "freshsales-vs-zoho-crm",
           "title": "Freshsales vs Zoho CRM"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 14,
+      "billingModel": "per-seat"
     },
     {
       "id": "close",
@@ -89,7 +91,9 @@
           "slug": "pipedrive-vs-close",
           "title": "Pipedrive vs Close"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 49,
+      "billingModel": "per-seat"
     },
     {
       "id": "freshsales",
@@ -132,7 +136,9 @@
           "slug": "freshsales-vs-zoho-crm",
           "title": "Freshsales vs Zoho CRM"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 9,
+      "billingModel": "per-seat"
     },
     {
       "id": "se-ranking",
@@ -175,7 +181,9 @@
           "slug": "semrush-vs-se-ranking",
           "title": "Semrush vs SE Ranking"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 103,
+      "billingModel": "flat-monthly"
     },
     {
       "id": "moz-pro",
@@ -218,7 +226,9 @@
           "slug": "ahrefs-vs-moz-pro",
           "title": "Ahrefs vs Moz Pro"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 49,
+      "billingModel": "flat-monthly"
     },
     {
       "id": "wp-engine",
@@ -261,7 +271,9 @@
           "slug": "kinsta-vs-wp-engine",
           "title": "Kinsta vs WP Engine"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 28,
+      "billingModel": "flat-monthly"
     },
     {
       "id": "siteground",
@@ -299,7 +311,9 @@
         "Confirm whether on-demand backups and WordPress staging require GrowBig or GoGeek.",
         "Verify storage limits, inode quotas, and renewal currency terms before prepaying."
       ],
-      "relatedComparisons": []
+      "relatedComparisons": [],
+      "startingPriceUsdPerSeat": 18,
+      "billingModel": "flat-monthly"
     },
     {
       "id": "salesforce-starter",
@@ -342,7 +356,9 @@
           "slug": "hubspot-vs-salesforce-starter",
           "title": "HubSpot vs Salesforce Starter"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 25,
+      "billingModel": "per-seat"
     },
     {
       "id": "monday-crm",
@@ -384,7 +400,9 @@
           "slug": "pipedrive-vs-monday-crm",
           "title": "Pipedrive vs monday CRM"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 12,
+      "billingModel": "per-seat"
     },
     {
       "id": "activecampaign",
@@ -427,7 +445,9 @@
           "slug": "hubspot-vs-activecampaign",
           "title": "HubSpot vs ActiveCampaign"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 15,
+      "billingModel": "flat-monthly"
     },
     {
       "id": "mangools",
@@ -469,7 +489,9 @@
           "slug": "ahrefs-vs-mangools",
           "title": "Ahrefs vs Mangools"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 29,
+      "billingModel": "flat-monthly"
     },
     {
       "id": "screaming-frog",
@@ -512,7 +534,9 @@
           "slug": "semrush-vs-screaming-frog",
           "title": "Semrush vs Screaming Frog SEO Spider"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 22,
+      "billingModel": "per-seat"
     },
     {
       "id": "pressable",
@@ -555,7 +579,9 @@
           "slug": "kinsta-vs-pressable",
           "title": "Kinsta vs Pressable"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 21,
+      "billingModel": "flat-monthly"
     },
     {
       "id": "flywheel",
@@ -598,7 +624,9 @@
           "slug": "wp-engine-vs-flywheel",
           "title": "WP Engine vs Flywheel"
         }
-      ]
+      ],
+      "startingPriceUsdPerSeat": 15,
+      "billingModel": "flat-monthly"
     }
   ],
   "comparisons": [
