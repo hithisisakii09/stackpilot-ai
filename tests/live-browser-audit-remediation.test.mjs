@@ -72,7 +72,7 @@ test('profile snapshot fields select distinct vendor documentation rows', () => 
 
 test('homepage Hosting comparison count matches its rendered hosting comparison cards', () => {
   const home = read('src/pages/index.astro');
-  assert.match(home, /extendedComparisons\.filter\([\s\S]*category === 'hosting'/);
+  assert.match(home, /allComparisons\.filter\([\s\S]*category === 'hosting'/);
   const path = join(rootPath, 'dist/index.html');
   if (!existsSync(path)) return;
   const html = readFileSync(path, 'utf8');

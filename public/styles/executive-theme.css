@@ -1195,6 +1195,11 @@ footer a {
   letter-spacing: 0.02em;
 }
 
+.sw-monogram::before,
+.mono-badge::before {
+  content: attr(data-monogram);
+}
+
 .sw-monogram-sm {
   width: 26px;
   height: 26px;

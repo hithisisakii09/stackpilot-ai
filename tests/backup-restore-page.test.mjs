@@ -35,7 +35,8 @@ test('client-only processing, export invalidation and accurate analytics notice'
  assert.match(s,/addEventListener\('input'/);
  assert.match(s,/addEventListener\('change'/);
  assert.match(s,/addEventListener\('reset'/);
- assert.match(s,/Netlify Web Analytics/);
+ assert.match(s,/Cloudflare edge hosting/);
+ assert.doesNotMatch(s,/Netlify Web Analytics/);
  assert.doesNotMatch(s,/https?:\/\/|<iframe|<form[^>]*action=|affiliateUrl|commission|guaranteed uptime/i);
 });
 test('planner discoverable and regression exercised in desktop/mobile browser acceptance',()=>{

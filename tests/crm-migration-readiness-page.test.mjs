@@ -21,7 +21,7 @@ test('labelled aggregate fields and five select gates require safe inputs',()=>{
 });
 test('browser-only guarded report and CSV do not leak user data via form/network',()=>{
  const html=page();
- for(const term of ['id="crm-form"','id="crm-report"','id="crm-download"','id="crm-copy"','formatCrmMigrationReadinessCsv','assessCrmMigrationReadiness','formatCrmMigrationReadinessReport','new Blob(','URL.revokeObjectURL','type="reset"','aria-live="polite"','Netlify Web Analytics']){
+ for(const term of ['id="crm-form"','id="crm-report"','id="crm-download"','id="crm-copy"','formatCrmMigrationReadinessCsv','assessCrmMigrationReadiness','formatCrmMigrationReadinessReport','new Blob(','URL.revokeObjectURL','type="reset"','aria-live="polite"','Cloudflare edge hosting']){
   assert.ok(html.includes(term),term);
  }
  assert.match(html,/download\.disabled=true/);

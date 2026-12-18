@@ -163,7 +163,7 @@ export function auditStaticRoutes(pages) {
 export function auditDeploymentConstraints({policy,headers,robots}={}) {
   const violations=[];
   const expected={policyVersion:1,monthlyBudgetINR:0,delegatedSpendINR:0,
-    hostingCandidate:'netlify-free',commercialHostingApproved:false,
+    hostingCandidate:'cloudflare-workers',commercialHostingApproved:false,
     productionLaunchApproved:true,affiliateActivationApproved:false,
     paidServicesApproved:false};
   for (const [key,value] of Object.entries(expected)) {

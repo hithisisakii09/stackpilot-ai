@@ -33,7 +33,7 @@ test('homepage briefing dot state is rendered from the current slide index', () 
 
 test('homepage All comparison count is based on the cards rendered by the same collection', () => {
   const home = read('../src/pages/index.astro');
-  assert.match(home, /data-ext-filter="All"[\s\S]{0,100}extendedComparisons\.length/);
+  assert.match(home, /data-ext-filter="All"[\s\S]{0,100}allComparisons\.length/);
 });
 
 test('home cost-share totals remain single-line and numeric totals do not wrap', () => {

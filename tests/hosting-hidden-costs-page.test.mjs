@@ -27,7 +27,7 @@ test('all model inputs are accessible, with private offline report/download',()=
 test('calculates solely in-browser and invalidates stale copies after edit/reset',()=>{
  const s=html();
  for(const word of ['calculateHostingHiddenCosts','formatHostingHiddenCostReport',
-  'formatHostingHiddenCostCsv','new Blob(','URL.revokeObjectURL','Netlify Web Analytics']){
+  'formatHostingHiddenCostCsv','new Blob(','URL.revokeObjectURL','Cloudflare edge hosting']){
   assert.ok(s.includes(word),word);
  }
  assert.match(s,/addEventListener\('input'/);

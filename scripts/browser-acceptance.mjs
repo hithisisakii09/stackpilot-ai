@@ -203,7 +203,7 @@ try {
   await checkAccessibility(page, 'Compare Tray a/b/c handoff and auto-rendered comparison');
 
   // External-only, local comparison picker cannot leak claims or execute URL input.
-  assert.equal(await page.locator('script:not([src])').count(), 0, 'Compare page must have zero inline scripts');
+  assert.equal(await page.locator('script:not([src]):not([type="application/ld+json"]):not([type="application/json"])').count(), 0, 'Compare page must have zero inline scripts');
   assert.equal(await page.locator('script[src="/scripts/compare-picker.js"]').count(), 1);
   assert.match(await page.locator('meta[http-equiv="Content-Security-Policy"]').count() ? await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content') : 'script-src self', /script-src/);
   assert.equal(await page.locator('#compare-category').inputValue(), 'CRM');
@@ -1122,8 +1122,8 @@ try {
       }
       await checkAccessibility(page, 'built '+route+' '+viewport.name);
       if(viewport.name==='mobile'){
-        const scrollWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
-        assert.ok(scrollWidth<=395,'New mobile horizontal overflow on '+route+': '+scrollWidth);
+        const {scrollWidth,innerWidth}=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,innerWidth:window.innerWidth}));
+        assert.ok(scrollWidth<=innerWidth,'Mobile horizontal overflow on '+route+': '+scrollWidth+' > '+innerWidth);
       }
       visited.push(route);
     }

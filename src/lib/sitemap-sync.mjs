@@ -37,11 +37,24 @@ export const BASE_PUBLIC_ROUTES = Object.freeze([
   '/tools/seo-audit-scope/'
 ]);
 
-export function buildSitemapXml(guidesData = rawGuidesData) {
+const DEFAULT_SITEMAP_LASTMOD = '2026-12-18';
+
+export function getPublicSitemapRoutes(guidesData = rawGuidesData) {
   const validated = validateAgentBuyerGuides(guidesData, rawVerifiedFacts, { today: '9999-12-31' });
   const guideRoutes = validated.guides.map(g => `/guides/${g.slug}/`);
-  const allRoutes = [...BASE_PUBLIC_ROUTES, ...guideRoutes];
-  const urlLines = allRoutes.map(route => `  <url><loc>${canonicalUrl(route)}</loc></url>`);
+  return [...BASE_PUBLIC_ROUTES, ...guideRoutes];
+}
+
+export function buildSitemapXml(guidesData = rawGuidesData, { lastmod = DEFAULT_SITEMAP_LASTMOD } = {}) {
+  const validated = validateAgentBuyerGuides(guidesData, rawVerifiedFacts, { today: '9999-12-31' });
+  const guideLastmodByRoute = new Map(
+    validated.guides.map(g => [`/guides/${g.slug}/`, typeof g.generatedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(g.generatedAt) ? g.generatedAt.slice(0, 10) : lastmod])
+  );
+  const allRoutes = [...BASE_PUBLIC_ROUTES, ...validated.guides.map(g => `/guides/${g.slug}/`)];
+  const urlLines = allRoutes.map(route => {
+    const mod = guideLastmodByRoute.get(route) || lastmod;
+    return `  <url><loc>${canonicalUrl(route)}</loc><lastmod>${mod}</lastmod></url>`;
+  });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

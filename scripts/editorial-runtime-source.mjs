@@ -37,7 +37,7 @@ function walk(path,found){
  }
 }
 export function auditCurrentEditorialRuntimeSurface(){
- const paths=['astro.config.mjs','netlify.toml'];
+ const paths=['astro.config.mjs'];
  for(const segment of roots){
   const dir=join(root,segment);
   if(existsSync(dir))walk(dir,paths);
@@ -46,8 +46,7 @@ export function auditCurrentEditorialRuntimeSurface(){
   !(Object.hasOwn(reviewedLocalControlSources,path)&&isReviewedLocalControlSource(path,readFileSync(join(root,path)))));
  const result=auditEditorialRuntimeSurface({
   paths:auditedPaths,
-  astroConfig:readFileSync(join(root,'astro.config.mjs'),'utf8'),
-  netlifyConfig:readFileSync(join(root,'netlify.toml'),'utf8')
+  astroConfig:readFileSync(join(root,'astro.config.mjs'),'utf8')
  });
  for(const path of Object.keys(reviewedLocalControlSources)) if(!paths.includes(path)) result.violations.push('Missing reviewed local control-plane source');
  if(result.violations.length) result.status='BLOCKED';

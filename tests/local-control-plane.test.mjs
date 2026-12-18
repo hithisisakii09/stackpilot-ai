@@ -57,8 +57,7 @@ test('CLI imports are inert and missing explicit startup configuration exits saf
 
 test('unreviewed local control entry points are blocked by the source contract',()=>{
  const astroConfig=readFileSync(new URL('../astro.config.mjs',import.meta.url),'utf8');
- const netlifyConfig=readFileSync(new URL('../netlify.toml',import.meta.url),'utf8');
  for(const path of ['src/control-plane/server.mjs','src/control-plane/unreviewed.mjs','scripts/platform-control-plane.mjs']) {
-  assert.equal(auditEditorialRuntimeSurface({paths:['astro.config.mjs','netlify.toml',path],astroConfig,netlifyConfig}).status,'BLOCKED');
+  assert.equal(auditEditorialRuntimeSurface({paths:['astro.config.mjs',path],astroConfig}).status,'BLOCKED');
  }
 });

@@ -15,7 +15,7 @@ import {evaluateEditorialAuthorization} from './editorial-authorization.mjs';
 export function buildProductionReadinessReport({policy,products,ledger,claims,revocations,triage,proposals,captures,trustAnchors,receipts,reviewHistory,today=new Date().toISOString().slice(0,10)}={}){
  const expected={
   policyVersion:1,monthlyBudgetINR:0,delegatedSpendINR:0,
-  hostingCandidate:'netlify-free',commercialHostingApproved:false,
+  hostingCandidate:'cloudflare-workers',commercialHostingApproved:false,
   productionLaunchApproved:true,affiliateActivationApproved:false,
   paidServicesApproved:false
  };

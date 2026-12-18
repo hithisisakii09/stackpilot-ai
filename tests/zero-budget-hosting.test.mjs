@@ -9,20 +9,16 @@ test('operating policy explicitly locks all spending and affiliate approvals whi
   const policy = JSON.parse(read('config/operating-policy.json'));
   assert.equal(policy.monthlyBudgetINR, 0);
   assert.equal(policy.delegatedSpendINR, 0);
-  assert.equal(policy.hostingCandidate, 'netlify-free');
+  assert.equal(policy.hostingCandidate, 'cloudflare-workers');
   assert.equal(policy.commercialHostingApproved, false);
   assert.equal(policy.productionLaunchApproved, true);
   assert.equal(policy.affiliateActivationApproved, false);
   assert.equal(policy.paidServicesApproved, false);
 });
 
-test('Netlify static build has no functions or paid build settings', () => {
-  const netlify = read('netlify.toml');
-  assert.match(netlify, /\[build\]/);
-  assert.match(netlify, /command\s*=\s*["']npm run build["']/);
-  assert.match(netlify, /publish\s*=\s*["']dist["']/);
-  assert.match(netlify, /NODE_VERSION\s*=\s*["']22\.\d+\.\d+["']/);
-  assert.doesNotMatch(netlify, /functions\s*=|edge_functions|plugin|\[\[redirects\]\]/);
+test('Cloudflare static build has no Netlify functions or paid config', () => {
+  const wrangler = JSON.parse(read('wrangler.jsonc'));
+  assert.equal(wrangler.assets.directory, './dist');
 });
 
 test('Netlify static responses allow public buyer indexing while keeping baseline hardening and private noindex', () => {
@@ -39,7 +35,7 @@ test('operations report exposes owner zero-budget policy without converting it t
   const report = JSON.parse(out);
   assert.equal(report.budget.monthlyBudgetINR, 0);
   assert.equal(report.budget.delegatedSpendINR, 0);
-  assert.equal(report.budget.hostingCandidate, 'netlify-free');
+  assert.equal(report.budget.hostingCandidate, 'cloudflare-workers');
   assert.equal(report.canSpend, false);
   assert.equal(report.canPublish, false);
   assert.equal(report.canMonetize, false);

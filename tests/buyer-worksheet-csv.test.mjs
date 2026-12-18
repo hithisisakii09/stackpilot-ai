@@ -51,5 +51,6 @@ test('private worksheet UI provides locally generated CSV and prevents stale exp
   assert.match(html,/downloadButton\.disabled=true/);
   assert.match(html,/saved on your device/i);
   assert.match(html,/worksheet does not send your selections to StackPilot/i);
-  assert.match(html,/Netlify Web Analytics is enabled at the hosting layer/);
+  assert.match(html,/Cloudflare edge services may process request metadata/);
+  assert.doesNotMatch(html,/Netlify Web Analytics/);
 });
