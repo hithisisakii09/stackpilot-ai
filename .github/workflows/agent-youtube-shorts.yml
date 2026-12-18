@@ -108,18 +108,25 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         run: |
           DATE=$(date -u +%Y-%m-%d)
-          BRANCH="agent/youtube-shorts-${DATE}-${GITHUB_RUN_ID}"
+          BRANCH="agent/youtube-shorts-latest"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add src/data/agent-youtube-shorts.json
-          git commit -m "feat(agent-3b): publish YouTube Short [${DATE}] [skip ci]"
-          git push -u origin "${BRANCH}"
-          PR_URL=$(gh pr create \
-            --base main \
-            --head "$BRANCH" \
-            --title "Agent 3B: YouTube Short published [${DATE}]" \
-            --body-file /tmp/youtube-shorts-report.md)
+          git commit -m "feat(agent-3b): publish YouTube Short [${DATE}]"
+          git fetch origin "${BRANCH}" 2>/dev/null || true
+          git push -u --force-with-lease origin "${BRANCH}"
+          EXISTING=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --title "Agent 3B: YouTube Short published [${DATE}]" --body-file /tmp/youtube-shorts-report.md
+            PR_URL=$(gh pr view "$EXISTING" --json url --jq '.url')
+          else
+            PR_URL=$(gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "Agent 3B: YouTube Short published [${DATE}]" \
+              --body-file /tmp/youtube-shorts-report.md)
+          fi
           gh pr merge --auto --squash --delete-branch "$PR_URL" || echo "Auto-merge not enabled on repo settings yet; PR ready for manual merge."
         env:
           GH_TOKEN: ${{ secrets.GH_AGENT_PAT }}

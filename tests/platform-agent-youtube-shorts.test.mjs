@@ -605,18 +605,18 @@ test('upload history rejects repeated target slugs', () => {
   assert.ok(validation.violations.some(violation => /duplicate targetSlug/.test(violation)));
 });
 
-test('.github/workflows/agent-youtube-shorts.yml uses node 22.23.4, unique GITHUB_RUN_ID branch, live flags, and never pushes to main', () => {
+test('.github/workflows/agent-youtube-shorts.yml uses node 22.23.4, rolling latest branch with force-with-lease, live flags, and never pushes to main', () => {
   const wf = readFileSync(join(root, '.github/workflows/agent-youtube-shorts.yml'), 'utf8');
   assert.match(wf, /node-version:\s*'22\.23\.4'/);
   assert.match(wf, /STACKPILOT_ALLOW_LIVE_YOUTUBE:\s*'true'/);
   assert.match(wf, /STACKPILOT_ALLOW_LIVE_AI:\s*'true'/);
-  assert.match(wf, /agent\/youtube-shorts-\$\{?DATE\}?-\$\{?GITHUB_RUN_ID\}?/);
+  assert.match(wf, /agent\/youtube-shorts-latest/);
   assert.ok(!/git push[^\n]*\bmain\b/.test(wf));
   assert.match(wf, /set \+e[\s\S]*PUBLISHER_EXIT=\$\?[\s\S]*cat \/tmp\/youtube-shorts-report\.md >> "\$GITHUB_STEP_SUMMARY"[\s\S]*exit "\$PUBLISHER_EXIT"/);
   assert.match(wf, /gh pr merge --auto --squash --delete-branch/);
   assert.match(wf, /0 6 \* \* \*/, 'scheduled uploads run daily');
   assert.match(wf, /GH_AGENT_PAT/);
-  assert.ok(wf.indexOf('git push -u origin') < wf.indexOf('gh pr create'));
+  assert.ok(wf.indexOf('git push -u --force-with-lease origin') < wf.indexOf('gh pr create'));
   assert.ok(wf.indexOf('gh pr create') < wf.indexOf('gh pr merge --auto'));
   assert.doesNotMatch(wf, /- name: Validate, test, build, and preflight/,
     'the required PR checks must run after the upload-history branch is pushed');

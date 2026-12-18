@@ -6,7 +6,29 @@ import {randomUUID} from 'node:crypto';
 import {createServer} from 'node:net';
 import pg from 'pg';
 
-const bin = process.env.STACKPILOT_PG_BIN ?? (process.platform==='win32'?'C:\\Program Files\\PostgreSQL\\18-FixKart\\bin':execFileSync('pg_config',['--bindir'],{encoding:'utf8',windowsHide:true}).trim());
+function resolvePgBin() {
+  if (process.env.STACKPILOT_PG_BIN) return process.env.STACKPILOT_PG_BIN;
+  try {
+    const bindir = execFileSync('pg_config', ['--bindir'], { encoding: 'utf8', windowsHide: true }).trim();
+    if (bindir) return bindir;
+  } catch {
+    // Fall through to PATH lookup for initdb
+  }
+  const locator = process.platform === 'win32' ? 'where.exe' : 'which';
+  const located = spawnSync(locator, ['initdb'], { encoding: 'utf8', windowsHide: true });
+  if (located.status === 0 && located.stdout) {
+    const first = located.stdout.split(/\r?\n/).map(line => line.trim()).find(Boolean);
+    if (first && existsSync(first)) return dirname(first);
+  }
+  if (process.platform === 'win32') {
+    for (const candidate of ['C:\\Program Files\\PostgreSQL\\18\\bin', 'C:\\Program Files\\PostgreSQL\\16\\bin']) {
+      if (existsSync(join(candidate, 'initdb.exe'))) return candidate;
+    }
+  }
+  throw new Error('Approved PostgreSQL binaries unavailable. Set STACKPILOT_PG_BIN or add PostgreSQL bin directory to PATH.');
+}
+
+const bin = resolvePgBin();
 const executable = name => join(bin,name+(process.platform==='win32'?'.exe':''));
 if (!existsSync(executable('initdb'))) throw new Error('Approved PostgreSQL binaries unavailable');
 const version = execFileSync(executable('postgres'),['--version'],{encoding:'utf8',windowsHide:true}).trim();

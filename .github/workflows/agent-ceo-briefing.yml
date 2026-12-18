@@ -67,16 +67,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_AGENT_PAT || github.token }}
         run: |
           DATE=$(date -u +%Y-%m-%d)
-          BRANCH="agent/ceo-briefing-${DATE}-${GITHUB_RUN_ID}"
+          BRANCH="agent/ceo-briefing-latest"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add src/data/agent-ceo-briefings.json
-          git commit -m "chore(agent-5): weekly CEO briefing [${DATE}] [skip ci]"
-          git push -u origin "${BRANCH}"
-          EXISTING=$(gh pr list --head "$BRANCH" --base main --json number --jq '.[0].number // empty')
+          git commit -m "chore(agent-5): weekly CEO briefing [${DATE}]"
+          git fetch origin "${BRANCH}" 2>/dev/null || true
+          git push -u --force-with-lease origin "${BRANCH}"
+          EXISTING=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING" ]; then
-            gh pr edit "$EXISTING" --body-file /tmp/ceo-briefing-report.md
+            gh pr edit "$EXISTING" --title "Agent 5: Weekly CEO Briefing [${DATE}]" --body-file /tmp/ceo-briefing-report.md
             PR_URL=$(gh pr view "$EXISTING" --json url --jq '.url')
           else
             PR_URL=$(gh pr create \
