@@ -54,23 +54,37 @@ const {
   exchangeYouTubeRefreshToken,
   fetchRecentYouTubeUploads,
   findLiveUploadedTargets,
+  syncExistingUploadPrivacyStatuses,
   uploadYouTubeShort,
   resolveYouTubePrivacyStatus,
   runYouTubeShortsAgent,
   formatShortsReportMarkdown,
+  formatFailureSummaryMarkdown,
   generateTranceWavBuffer,
   buildFfmpegShortsArgs,
 } = await import('../src/platform/agents/youtube-shorts.mjs');
+
+const { routeAiRequest, redactSecrets } = await import('../src/platform/ai/router.mjs');
+
+function writeFailureSummary(outPath, stage, safeMessage) {
+  if (!outPath) return;
+  try {
+    const md = formatFailureSummaryMarkdown(stage, redactSecrets(String(safeMessage || 'Unknown error')));
+    writeFileSync(outPath, md + '\n', 'utf8');
+  } catch {
+    // Best-effort diagnostics write; never mask original exit code
+  }
+}
 
 let privacyStatus;
 try {
   privacyStatus = resolveYouTubePrivacyStatus();
 } catch {
-  process.stderr.write('[agent-youtube-shorts] Invalid STACKPILOT_YOUTUBE_PRIVACY_STATUS; expected private, unlisted, or public.\n');
+  const msg = 'Invalid STACKPILOT_YOUTUBE_PRIVACY_STATUS; expected private, unlisted, or public.';
+  process.stderr.write(`[agent-youtube-shorts] ${msg}\n`);
+  writeFailureSummary(reportOutPath, 'privacy_status_validation', msg);
   process.exit(1);
 }
-
-const { routeAiRequest, redactSecrets } = await import('../src/platform/ai/router.mjs');
 const {
   createFreeTierModelRegistry,
   createGeminiFreeAdapter,
@@ -130,14 +144,24 @@ const registry = createFreeTierModelRegistry();
 
 let youtubeAccessToken;
 let liveUploads = [];
+let privacySync = { updatedCount: 0, updatedSlugs: [] };
 if (allowLiveYouTube && allowLiveAi) {
+  let auth;
   try {
-    const auth = await exchangeYouTubeRefreshToken({
+    auth = await exchangeYouTubeRefreshToken({
       clientId: process.env.YOUTUBE_CLIENT_ID ?? '',
       clientSecret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
       refreshToken: process.env.YOUTUBE_REFRESH_TOKEN ?? '',
     });
     youtubeAccessToken = auth.accessToken;
+  } catch (err) {
+    const safeErr = redactSecrets(err.message || String(err));
+    process.stderr.write(`[agent-youtube-shorts] OAuth refresh failed: ${safeErr}\n`);
+    writeFailureSummary(reportOutPath, 'oauth_refresh', safeErr);
+    process.exit(1);
+  }
+
+  try {
     const channelVideos = await fetchRecentYouTubeUploads({ accessToken: youtubeAccessToken });
     liveUploads = findLiveUploadedTargets({
       guides,
@@ -146,10 +170,15 @@ if (allowLiveYouTube && allowLiveAi) {
       videos: channelVideos,
       siteOrigin: SITE_ORIGIN,
     });
+    privacySync = syncExistingUploadPrivacyStatuses({ existingUploads, channelVideos });
+    if (privacySync.updatedCount > 0) {
+      process.stderr.write(`[agent-youtube-shorts] Synced privacyStatus for ${privacySync.updatedCount} existing upload(s): ${privacySync.updatedSlugs.join(', ')}\n`);
+    }
     process.stderr.write(`[agent-youtube-shorts] Live channel scan matched ${liveUploads.length} existing target(s).\n`);
   } catch (err) {
     const safeErr = redactSecrets(err.message || String(err));
     process.stderr.write(`[agent-youtube-shorts] Live channel duplicate check failed closed: ${safeErr}\n`);
+    writeFailureSummary(reportOutPath, 'channel_scan', safeErr);
     process.exit(1);
   }
 }
@@ -274,6 +303,7 @@ try {
 } catch (err) {
   const safeErr = redactSecrets(err.message || String(err));
   process.stderr.write(`[agent-youtube-shorts] Error: ${safeErr}\n`);
+  writeFailureSummary(reportOutPath, 'render_or_upload', safeErr);
   process.exit(1);
 }
 
@@ -298,14 +328,16 @@ if (result.status === 'ai_error' || result.status === 'invalid_ai_response') {
   process.exit(1);
 }
 
-if (result.status === 'uploaded' && result.newUpload && isWrite) {
-  existingUploads.uploads.push(result.newUpload);
+if (isWrite && (privacySync.updatedCount > 0 || (result.status === 'uploaded' && result.newUpload))) {
+  if (result.status === 'uploaded' && result.newUpload) {
+    existingUploads.uploads.push(result.newUpload);
+    process.stderr.write(`[agent-youtube-shorts] Uploaded Short for: ${result.newUpload.targetSlug}\n`);
+  }
   writeFileSync(
     join(root, 'src/data/agent-youtube-shorts.json'),
     JSON.stringify(existingUploads, null, 2) + '\n',
     'utf8',
   );
-  process.stderr.write(`[agent-youtube-shorts] Uploaded Short for: ${result.newUpload.targetSlug}\n`);
 }
 
 process.exit(0);
