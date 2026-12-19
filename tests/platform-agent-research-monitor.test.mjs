@@ -8,8 +8,10 @@ import {
   computeDocumentFingerprint,
   fetchVendorDocument,
   runResearchMonitor,
+  refreshVerifiedFactsCheckedAt,
   formatMonitorReportMarkdown
 } from '../src/platform/agents/research-monitor.mjs';
+import { validateVerifiedVendorFacts } from '../src/lib/verified-vendor-facts.mjs';
 import { auditLocalControlPlaneExport } from '../src/lib/local-control-plane-export.mjs';
 import { routeAiRequest } from '../src/platform/ai/router.mjs';
 import {
@@ -314,4 +316,36 @@ test('runResearchMonitor wires cleanly through real executeLiveRoutedPrompt and 
   const changedItem = res.results.find(r => r.status === 'changed');
   assert.equal(changedItem.aiAnalysis.meaningfulChange, true);
   assert.equal(changedItem.aiAnalysis.summary, 'Pricing tier wording updated.');
+});
+
+test('refreshVerifiedFactsCheckedAt bumps only pairs whose URLs are all unchanged (HTTP 200)', () => {
+  const slugs = Object.keys(verifiedFacts);
+  const unchangedSlug = slugs[0];
+  const changedSlug = slugs[1];
+  const errorSlug = slugs[2];
+
+  const urlsFor = (slug) => verifiedFacts[slug].rows.flatMap((r) => [r.first.sourceUrl, r.second.sourceUrl]);
+  const changedUrls = urlsFor(changedSlug);
+  const errorUrls = urlsFor(errorSlug);
+
+  const monitorResult = {
+    results: [
+      ...urlsFor(unchangedSlug).map((url) => ({ url, status: 'unchanged', httpStatus: 200 })),
+      { url: changedUrls[0], status: 'changed', httpStatus: 200 },
+      ...changedUrls.slice(1).map((url) => ({ url, status: 'unchanged', httpStatus: 200 })),
+      { url: errorUrls[0], status: 'error', httpStatus: 503 },
+      ...errorUrls.slice(1).map((url) => ({ url, status: 'unchanged', httpStatus: 200 }))
+    ]
+  };
+
+  const originalUnchangedDate = verifiedFacts[unchangedSlug].checkedAt;
+  const updated = refreshVerifiedFactsCheckedAt(verifiedFacts, monitorResult, '2026-12-19T02:30:00.000Z');
+
+  assert.equal(updated[unchangedSlug].checkedAt, '2026-12-19');
+  assert.equal(updated[changedSlug].checkedAt, verifiedFacts[changedSlug].checkedAt);
+  assert.equal(updated[errorSlug].checkedAt, verifiedFacts[errorSlug].checkedAt);
+  // Original input must not be mutated
+  assert.equal(verifiedFacts[unchangedSlug].checkedAt, originalUnchangedDate);
+  // Schema remains valid
+  assert.doesNotThrow(() => validateVerifiedVendorFacts(updated));
 });

@@ -408,6 +408,49 @@ export async function runResearchMonitor({
 }
 
 /**
+ * Returns an updated copy of verified-vendor-facts.json where ONLY entries
+ * whose monitored sourceUrls were all fetched cleanly (HTTP 200 / status === 'unchanged')
+ * have their checkedAt date updated to YYYY-MM-DD (UTC).
+ */
+export function refreshVerifiedFactsCheckedAt(verifiedFacts, monitorResult, dateIso) {
+  if (!verifiedFacts || typeof verifiedFacts !== 'object' || Array.isArray(verifiedFacts)) {
+    throw new Error('Invalid verifiedFacts input');
+  }
+  const dateStr = typeof dateIso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateIso)
+    ? dateIso.slice(0, 10)
+    : new Date().toISOString().slice(0, 10);
+
+  const unchangedUrls = new Set();
+  for (const entry of monitorResult?.results ?? []) {
+    if (entry && entry.status === 'unchanged' && entry.httpStatus === 200 && typeof entry.url === 'string') {
+      unchangedUrls.add(entry.url);
+    }
+  }
+
+  const next = {};
+  for (const [slug, pair] of Object.entries(verifiedFacts)) {
+    if (!pair || typeof pair !== 'object' || !Array.isArray(pair.rows)) {
+      next[slug] = pair;
+      continue;
+    }
+    const urls = pair.rows
+      .flatMap((row) => [row?.first?.sourceUrl, row?.second?.sourceUrl])
+      .filter((url) => typeof url === 'string' && url.length > 0);
+    const allUnchanged = urls.length > 0 && urls.every((url) => unchangedUrls.has(url));
+    next[slug] = {
+      ...pair,
+      checkedAt: allUnchanged ? dateStr : pair.checkedAt,
+      rows: pair.rows.map((row) => ({
+        ...row,
+        first: row?.first ? { ...row.first } : row?.first,
+        second: row?.second ? { ...row.second } : row?.second
+      }))
+    };
+  }
+  return next;
+}
+
+/**
  * Formats a Markdown drift report for GitHub Step Summary and PR bodies.
  */
 export function formatMonitorReportMarkdown(result) {

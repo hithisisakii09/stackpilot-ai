@@ -4,8 +4,12 @@ import { fileURLToPath } from 'node:url';
 import {
   collectMonitoredVendorUrls,
   runResearchMonitor,
+  refreshVerifiedFactsCheckedAt,
   formatMonitorReportMarkdown
 } from '../src/platform/agents/research-monitor.mjs';
+import { validateExtendedCatalog } from '../src/lib/extended-catalog.mjs';
+import { validateVerifiedVendorFacts } from '../src/lib/verified-vendor-facts.mjs';
+import { syncPublicSitemap } from '../src/lib/sitemap-sync.mjs';
 import { routeAiRequest, redactSecrets } from '../src/platform/ai/router.mjs';
 import {
   createFreeTierModelRegistry,
@@ -21,6 +25,7 @@ const reportIdx = process.argv.indexOf('--report-out');
 const reportOut = reportIdx >= 0 ? process.argv[reportIdx + 1] : null;
 
 const factsPath = join(root, 'src', 'data', 'verified-vendor-facts.json');
+const extendedCatalogPath = join(root, 'src', 'data', 'extended-catalog.json');
 const fingerprintsPath = join(root, 'src', 'data', 'vendor-doc-fingerprints.json');
 
 const verifiedFacts = JSON.parse(readFileSync(factsPath, 'utf8'));
@@ -73,6 +78,41 @@ if (!liveMode) {
   if (result.ok && updateFingerprints) {
     const serialized = JSON.stringify(result.updatedFingerprints, null, 2) + '\n';
     writeFileSync(fingerprintsPath, serialized, 'utf8');
+
+    const todayIso = now.slice(0, 10);
+    const updatedFacts = refreshVerifiedFactsCheckedAt(verifiedFacts, result, todayIso);
+    const prevFactsJson = JSON.stringify(verifiedFacts, null, 2) + '\n';
+    const nextFactsJson = JSON.stringify(updatedFacts, null, 2) + '\n';
+    const hasFreshlyVerified = (result.counts?.unchanged ?? 0) > 0;
+    let factsOrCatalogChanged = false;
+
+    if (nextFactsJson !== prevFactsJson) {
+      try {
+        validateVerifiedVendorFacts(updatedFacts);
+        writeFileSync(factsPath, nextFactsJson, 'utf8');
+        factsOrCatalogChanged = true;
+      } catch {
+        // Keep existing verified-vendor-facts.json untouched if validation fails
+      }
+    }
+
+    if (hasFreshlyVerified) {
+      const extCatalog = JSON.parse(readFileSync(extendedCatalogPath, 'utf8'));
+      if (extCatalog && typeof extCatalog === 'object' && extCatalog.checkedAt !== todayIso) {
+        const candidateExt = { ...extCatalog, checkedAt: todayIso };
+        try {
+          validateExtendedCatalog(candidateExt, { today: todayIso });
+          writeFileSync(extendedCatalogPath, JSON.stringify(candidateExt, null, 2) + '\n', 'utf8');
+          factsOrCatalogChanged = true;
+        } catch {
+          // Keep existing extended-catalog.json untouched if validation fails
+        }
+      }
+    }
+
+    if (factsOrCatalogChanged) {
+      syncPublicSitemap(root);
+    }
   }
 
   const markdown = formatMonitorReportMarkdown(result);
