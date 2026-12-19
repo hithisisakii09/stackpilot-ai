@@ -16,13 +16,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 
 const rawCatalog = JSON.parse(readFileSync(join(root, 'src/data/extended-catalog.json'), 'utf8'));
+const TODAY = new Date().toISOString().slice(0, 10);
 
 function cloneCatalog() {
   return JSON.parse(JSON.stringify(rawCatalog));
 }
 
 test('src/data/extended-catalog.json passes validateExtendedCatalog and returns deeply frozen objects', () => {
-  const validated = validateExtendedCatalog(rawCatalog, { today: '2026-11-28' });
+  const validated = validateExtendedCatalog(rawCatalog, { today: TODAY });
   assert.strictEqual(validated.schemaVersion, 1);
   assert.strictEqual(validated.products.length, rawCatalog.products.length);
   assert.strictEqual(validated.comparisons.length, rawCatalog.comparisons.length);
@@ -50,44 +51,44 @@ test('src/data/extended-catalog.json passes validateExtendedCatalog and returns 
 test('validateExtendedCatalog rejects non-null affiliateUrl', () => {
   const bad = cloneCatalog();
   bad.products[0].affiliateUrl = 'https://zoho.com/?aff=123';
-  assert.throws(() => validateExtendedCatalog(bad, { today: '2026-11-28' }), /affiliateUrl/i);
+  assert.throws(() => validateExtendedCatalog(bad, { today: TODAY }), /affiliateUrl/i);
 });
 
 test('validateExtendedCatalog rejects non-HTTPS URLs', () => {
   const bad = cloneCatalog();
   bad.products[0].officialUrls[0] = 'http://www.zoho.com/crm/';
-  assert.throws(() => validateExtendedCatalog(bad, { today: '2026-11-28' }), /HTTPS/i);
+  assert.throws(() => validateExtendedCatalog(bad, { today: TODAY }), /HTTPS/i);
 });
 
 test('validateExtendedCatalog rejects non-allowlisted domains', () => {
   const bad = cloneCatalog();
   bad.products[0].officialUrls[0] = 'https://unverified-third-party-blog.com/zoho-review';
-  assert.throws(() => validateExtendedCatalog(bad, { today: '2026-11-28' }), /allowlist|domain/i);
+  assert.throws(() => validateExtendedCatalog(bad, { today: TODAY }), /allowlist|domain/i);
 });
 
 test('validateExtendedCatalog rejects UTM and affiliate query parameters', () => {
   const bad = cloneCatalog();
   bad.products[0].officialUrls[0] = 'https://www.zoho.com/crm/?utm_source=stackpilot';
-  assert.throws(() => validateExtendedCatalog(bad, { today: '2026-11-28' }), /tracking|query/i);
+  assert.throws(() => validateExtendedCatalog(bad, { today: TODAY }), /tracking|query/i);
 
   const bad2 = cloneCatalog();
   bad2.comparisons[0].rows[0].first.sourceUrl = 'https://www.zoho.com/crm/?ref=partner';
-  assert.throws(() => validateExtendedCatalog(bad2, { today: '2026-11-28' }), /tracking|query/i);
+  assert.throws(() => validateExtendedCatalog(bad2, { today: TODAY }), /tracking|query/i);
 });
 
 test('validateExtendedCatalog rejects slug collisions with legacy products and comparison pairs', () => {
   const badProd = cloneCatalog();
   badProd.products[0].id = 'hubspot';
-  assert.throws(() => validateExtendedCatalog(badProd, { today: '2026-11-28' }), /collides|legacy/i);
+  assert.throws(() => validateExtendedCatalog(badProd, { today: TODAY }), /collides|legacy/i);
 
   const badComp = cloneCatalog();
   badComp.comparisons[0].slug = 'hubspot-vs-pipedrive';
-  assert.throws(() => validateExtendedCatalog(badComp, { today: '2026-11-28' }), /collides|legacy/i);
+  assert.throws(() => validateExtendedCatalog(badComp, { today: TODAY }), /collides|legacy/i);
 });
 
 test('validateExtendedCatalog rejects Proxy and prototype-polluted payloads', () => {
   const proxied = new Proxy(cloneCatalog(), {});
-  assert.throws(() => validateExtendedCatalog(proxied, { today: '2026-11-28' }), /Invalid/i);
+  assert.throws(() => validateExtendedCatalog(proxied, { today: TODAY }), /Invalid/i);
 });
 
 test('public/sitemap.xml includes all 7 extended /software/* and 6 extended /compare/* routes with zero private routes', () => {

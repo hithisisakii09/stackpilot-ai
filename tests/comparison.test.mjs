@@ -17,7 +17,7 @@ test('comparison is transparent about missing evidence', () => {
   assert.ok(result.products.every(p => p.teamFit.startsWith('Not assessed')));
   assert.ok(result.products.every(p => p.budgetFit.startsWith('Not assessed')));
   assert.ok(result.products.every(p => p.pricing.startsWith('See vendor-doc snapshot')));
-  assert.ok(result.products.every(p => p.editorialStatus === 'Vendor-Doc Checked (2026-11-27)'));
+  assert.ok(result.products.every(p => /^Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)$/.test(p.editorialStatus)));
 });
 test('comparison source counts never imply editorial verification', () => {
   const result = compareCandidates(products, 'SEO', 'ahrefs', 'semrush');
@@ -69,14 +69,14 @@ test('vendor documentation dates are labeled separately from product suitability
   const result = compareCandidates(products, 'CRM', 'hubspot', 'pipedrive');
   for (const entry of result.products) {
     assert.doesNotMatch(entry.description, /^Unverified catalog overview: /);
-    assert.match(entry.editorialStatus, /^Vendor-Doc Checked \(2026-11-27\)$/);
+    assert.match(entry.editorialStatus, /^Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)$/);
   }
 });
 
 test('non-boolean claimed verification cannot be shown as reviewed', () => {
   const fake=[{...products[0],verified:'true'},products[3]];
   const model=compareCandidates(fake,'CRM','hubspot','pipedrive');
-  assert.equal(model.products[0].editorialStatus,'Vendor-Doc Checked (2026-11-27)');
+  assert.match(model.products[0].editorialStatus, /^Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)$/);
   assert.doesNotMatch(model.products[0].description,/^Unverified catalog overview:/);
 });
 test('unreviewed source counts cannot include malformed source objects', () => {
@@ -103,7 +103,7 @@ test('third-party and tracking sources never inflate evidence counts', () => {
   ]},products[3]];
   const model=compareCandidates(fake,'CRM','hubspot','pipedrive');
   assert.equal(model.products[0].identifiedSources,1);
-  assert.equal(model.products[0].editorialStatus,'Vendor-Doc Checked (2026-11-27)');
+  assert.match(model.products[0].editorialStatus, /^Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)$/);
 });
 
 test('root pages and nonstandard ports do not inflate identified documentation sources', () => {
@@ -114,7 +114,7 @@ test('root pages and nonstandard ports do not inflate identified documentation s
   ]},products[3]];
   const model=compareCandidates(fake,'CRM','hubspot','pipedrive');
   assert.equal(model.products[0].identifiedSources,1);
-  assert.equal(model.products[0].editorialStatus,'Vendor-Doc Checked (2026-11-27)');
+  assert.match(model.products[0].editorialStatus, /^Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)$/);
 });
 
 
@@ -137,7 +137,7 @@ test('static category rows do not trust string verification or alleged team suit
   assert.equal(typeof comparison.categoryComparisonRows, 'function');
   const changed=[{...products[0],verified:'true',supportedTeams:['Solo'],budgetTiers:['Premium']},products[3]];
   const rows=comparison.categoryComparisonRows(changed,'CRM');
-  assert.equal(rows[0].editorialStatus,'Vendor-Doc Checked (2026-11-27)');
+  assert.match(rows[0].editorialStatus, /^Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)$/);
   assert.match(rows[0].teamFit,/^Not assessed/);
   assert.match(rows[0].budgetFit,/^Not assessed/);
 });

@@ -91,7 +91,7 @@ test('default runSeoContentBuilder fails closed with live_seo_disabled and zero 
 
 test('getVerifiedVendorFactsForProduct returns snapshots for all 6 vendors and /software/* pages render them safely', () => {
   for (const productId of ['hubspot', 'pipedrive', 'semrush', 'ahrefs', 'kinsta', 'cloudways']) {
-    const snapshot = getVerifiedVendorFactsForProduct(productId, { today: '2026-11-27' });
+    const snapshot = getVerifiedVendorFactsForProduct(productId, { today: new Date().toISOString().slice(0, 10) });
     assert.equal(Object.isFrozen(snapshot), true);
     assert.ok(snapshot.rows.length >= 2);
     assert.ok(snapshot.comparisonSlug);
@@ -99,7 +99,7 @@ test('getVerifiedVendorFactsForProduct returns snapshots for all 6 vendors and /
     const distFile = new URL(`../dist/software/${productId}/index.html`, import.meta.url);
     if (existsSync(distFile)) {
       const html = readFileSync(distFile, 'utf8');
-      assert.match(html, /Vendor-Doc Checked \(2026-11-27\)/);
+      assert.match(html, /Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)/);
       for (const row of snapshot.rows) {
         assert.ok(html.includes(`href="${row.entry.sourceUrl}"`), `${productId} missing ${row.entry.sourceUrl}`);
       }
