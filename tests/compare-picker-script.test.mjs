@@ -137,7 +137,7 @@ test('compare picker hydrates validated a/b/c slugs and bounded planning values'
   assert.match(source, /navigator\.clipboard\.writeText/);
   assert.doesNotMatch(source, /\.innerHTML\b/);
   const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
-  assert.match(headers, /default-src 'none'; script-src 'self';/);
+  assert.match(headers, /default-src 'none'; script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
   assert.match(headers, /img-src 'self' data:;.*frame-src 'none'/s);
   assert.doesNotMatch(html, /<script(?! type="application\/ld\+json")[^>]*>(?!\s*<\/script>)/i);
 });

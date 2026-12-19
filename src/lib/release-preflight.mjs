@@ -223,14 +223,15 @@ export function auditDeploymentConstraints({policy,headers,robots}={}) {
       violations.push('Missing or malformed private X-Robots-Tag: noindex on '+privateScope);
   }
 
-  // Browser enforcement on Netlify: a single restrictive wildcard CSP.
+  // Browser enforcement on Cloudflare Workers: a single restrictive wildcard CSP.
   // This protects scripts and passive connections that evade static HTML scans.
   const expectedCsp={
   "default-src": [
     "'none'"
   ],
   "script-src": [
-    "'self'"
+    "'self'",
+    "https://static.cloudflareinsights.com"
   ],
   "style-src": [
     "'self'",
@@ -244,7 +245,8 @@ export function auditDeploymentConstraints({policy,headers,robots}={}) {
     "'self'"
   ],
   "connect-src": [
-    "'self'"
+    "'self'",
+    "https://cloudflareinsights.com"
   ],
   "form-action": [
     "'self'"
