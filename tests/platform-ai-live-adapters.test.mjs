@@ -70,13 +70,13 @@ test('Gemini adapter sends x-goog-api-key header (never query string), parses us
 
   const adapter = createGeminiFreeAdapter({ apiKey: DUMMY_GEMINI_KEY, fetchImpl, timeoutMs: 3000 });
   const out = await adapter.generate({
-    modelId: 'gemini-2.5-flash-lite',
+    modelId: 'gemini-3.5-flash-lite',
     prompt: 'Summarize',
     systemPrompt: 'Be concise.'
   });
 
   assert.equal(seen.length, 1);
-  assert.equal(seen[0].url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent');
+  assert.equal(seen[0].url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
   assert.equal(seen[0].url.includes('key='), false);
   assert.equal(seen[0].init.headers['x-goog-api-key'], DUMMY_GEMINI_KEY);
   assert.deepEqual(JSON.parse(seen[0].init.body).generationConfig, { maxOutputTokens: 512 });
@@ -92,7 +92,7 @@ test('Gemini adapter sends x-goog-api-key header (never query string), parses us
       candidates: [{ content: { parts: [{ text: 'No usage' }] }, finishReason: 'STOP' }]
     })
   });
-  const outNull = await nullUsageAdapter.generate({ modelId: 'gemini-2.5-flash-lite', prompt: 'Hi' });
+  const outNull = await nullUsageAdapter.generate({ modelId: 'gemini-3.5-flash-lite', prompt: 'Hi' });
   assert.equal(outNull.inputTokens, null);
   assert.equal(outNull.outputTokens, null);
 });
@@ -138,7 +138,7 @@ test('OpenAI fallback adapter sends Authorization Bearer header, caps max_tokens
 
 test('runner falls back from Gemini 2.5 Flash-Lite -> Gemini 2.5 Flash and excludes paid gpt-4o-mini from default free registry', async () => {
   const registry = createFreeTierModelRegistry();
-  assert.deepEqual(registry.map(m => m.id), ['gemini-2-5-flash-lite', 'gemini-2-5-flash']);
+  assert.deepEqual(registry.map(m => m.id), ['gemini-3-5-flash-lite', 'gemini-3-8-flash']);
   assert.equal(registry.every(m => m.tier === 'free' && m.estimatedCostMinor === 0), true);
 
   let calls = 0;
@@ -173,12 +173,12 @@ test('runner falls back from Gemini 2.5 Flash-Lite -> Gemini 2.5 Flash and exclu
 
   assert.equal(res.ok, true);
   assert.equal(res.provider, 'gemini');
-  assert.equal(res.selectedModel, 'gemini-2-5-flash');
+  assert.equal(res.selectedModel, 'gemini-3-8-flash');
   assert.equal(res.estimatedCostMinor, 0);
   assert.equal(res.attemptedModels.length, 4);
-  assert.equal(res.attemptedModels[0].modelId, 'gemini-2-5-flash-lite');
+  assert.equal(res.attemptedModels[0].modelId, 'gemini-3-5-flash-lite');
   assert.equal(res.attemptedModels[0].code, 'rate_limited');
-  assert.equal(res.attemptedModels[3].modelId, 'gemini-2-5-flash');
+  assert.equal(res.attemptedModels[3].modelId, 'gemini-3-8-flash');
   assert.equal(res.attemptedModels[3].ok, true);
 
   const serialized = JSON.stringify(res);
@@ -353,7 +353,7 @@ test('static leakage guard blocks Phase 11B live LLM files and OpenAI markers fr
   }
 });
 
-test('Gemini handles multi-part/thinking candidate parts and uses gemini-2.5-flash-lite endpoint', async () => {
+test('Gemini handles multi-part/thinking candidate parts and uses gemini-3.5-flash-lite endpoint', async () => {
   let requestedUrl = '';
   const adapter = createGeminiFreeAdapter({
     apiKey: DUMMY_GEMINI_KEY,
@@ -373,8 +373,8 @@ test('Gemini handles multi-part/thinking candidate parts and uses gemini-2.5-fla
       });
     }
   });
-  const out = await adapter.generate({ modelId: 'gemini-2-5-flash-lite', prompt: 'Reply OK' });
-  assert.equal(requestedUrl, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent');
+  const out = await adapter.generate({ modelId: 'gemini-3-5-flash-lite', prompt: 'Reply OK' });
+  assert.equal(requestedUrl, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
   assert.equal(out.text, 'OK!');
 });
 
