@@ -49,11 +49,34 @@ function hasEmail(str) {
   return /\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/.test(str);
 }
 
-function hasTrackingParamsInText(str) {
+const ALLOWED_YOUTUBE_UTM = Object.freeze({
+  utm_source: 'youtube',
+  utm_medium: 'shorts',
+});
+
+function isAllowedFirstPartyYouTubeUtmUrl(url) {
+  const host = url.hostname.toLowerCase();
+  const siteHost = new URL(SITE_ORIGIN).hostname.toLowerCase();
+  if (url.protocol !== 'https:' || (host !== siteHost && host !== 'stackpilotai.app')) {
+    return false;
+  }
+  for (const [key] of url.searchParams.entries()) {
+    if (!Object.hasOwn(ALLOWED_YOUTUBE_UTM, key)) return false;
+    if (url.searchParams.get(key) !== ALLOWED_YOUTUBE_UTM[key]) return false;
+  }
+  return url.searchParams.has('utm_source') || url.searchParams.has('utm_medium');
+}
+
+function hasTrackingParamsInText(str, { allowYouTubeUtm = false } = {}) {
   const urlMatches = str.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+  let stripped = str;
   for (const raw of urlMatches) {
     try {
       const u = new URL(raw);
+      if (allowYouTubeUtm && isAllowedFirstPartyYouTubeUtmUrl(u)) {
+        stripped = stripped.replace(raw, '');
+        continue;
+      }
       for (const key of TRACKING_PARAMS) {
         if (u.searchParams.has(key)) return true;
       }
@@ -61,7 +84,7 @@ function hasTrackingParamsInText(str) {
       // Ignore malformed URL fragments
     }
   }
-  return /[?&](?:utm_source|utm_medium|utm_campaign|ref|aff|affiliate|partner|click_id)=/i.test(str);
+  return /[?&](?:utm_source|utm_medium|utm_campaign|ref|aff|affiliate|partner|click_id)=/i.test(stripped);
 }
 
 function escapeHtml(str) {
@@ -274,7 +297,9 @@ export function validateShortsStoryboard(storyboard, allowedCanonicalUrl) {
   }
   if (hasHtml(normalizedDesc)) errors.push('description contains HTML');
   if (hasEmail(normalizedDesc)) errors.push('description contains email address');
-  if (hasTrackingParamsInText(normalizedDesc)) errors.push('description contains tracking or affiliate params');
+  if (hasTrackingParamsInText(normalizedDesc, { allowYouTubeUtm: true })) {
+    errors.push('description contains tracking or affiliate params');
+  }
   if (FABRICATED_CLAIM_RE.test(normalizedDesc)) errors.push('description contains fabricated claim');
 
   // Hashtags: 3–6 clean #Hashtag items
@@ -707,19 +732,46 @@ export async function fetchRecentYouTubeUploads({
   const videos = [];
   for (let offset = 0; offset < videoIds.length; offset += 50) {
     const videosUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
-    videosUrl.search = new URLSearchParams({ part: 'snippet', id: videoIds.slice(offset, offset + 50).join(','), maxResults: '50' });
+    videosUrl.search = new URLSearchParams({ part: 'snippet,status', id: videoIds.slice(offset, offset + 50).join(','), maxResults: '50' });
     const videoData = await youtubeApiGetJson(videosUrl, accessToken, fetchImpl, timeoutMs);
     for (const video of videoData.items || []) {
       if (typeof video?.id !== 'string') continue;
+      const livePrivacy = typeof video.status?.privacyStatus === 'string' && ALLOWED_PRIVACY_STATUS_SET.has(video.status.privacyStatus)
+        ? video.status.privacyStatus
+        : null;
       videos.push(Object.freeze({
         id: video.id,
         title: typeof video.snippet?.title === 'string' ? video.snippet.title : '',
         description: typeof video.snippet?.description === 'string' ? video.snippet.description : '',
         publishedAt: typeof video.snippet?.publishedAt === 'string' ? video.snippet.publishedAt : null,
+        privacyStatus: livePrivacy,
       }));
     }
   }
   return Object.freeze(videos);
+}
+
+/** Syncs live YouTube privacyStatus (e.g. private -> public) back into stored upload records. */
+export function syncExistingUploadPrivacyStatuses({ existingUploads, channelVideos = [] } = {}) {
+  const uploads = Array.isArray(existingUploads)
+    ? existingUploads
+    : (Array.isArray(existingUploads?.uploads) ? existingUploads.uploads : []);
+  const byVideoId = new Map();
+  for (const video of channelVideos) {
+    if (video && typeof video.id === 'string' && ALLOWED_PRIVACY_STATUS_SET.has(video.privacyStatus)) {
+      byVideoId.set(video.id, video.privacyStatus);
+    }
+  }
+  const updatedSlugs = [];
+  for (const item of uploads) {
+    if (!item || typeof item !== 'object' || typeof item.videoId !== 'string') continue;
+    const liveStatus = byVideoId.get(item.videoId);
+    if (liveStatus && item.privacyStatus !== liveStatus) {
+      item.privacyStatus = liveStatus;
+      if (typeof item.targetSlug === 'string') updatedSlugs.push(item.targetSlug);
+    }
+  }
+  return { updatedCount: updatedSlugs.length, updatedSlugs };
 }
 
 function normalizeTitleForMatch(value) {
@@ -969,11 +1021,79 @@ function appendCanonicalUrlToDescription(storyboard, canonicalUrl) {
   }
   if (canonical.protocol !== 'https:' || canonical.username || canonical.password) return storyboard;
 
-  const suffix = `\n\nRead the full breakdown: ${canonicalUrl}`;
+  const suffix = `\n\nFull comparison & calculator: ${canonicalUrl}`;
   const maxPrefixLength = 2500 - suffix.length;
   if (maxPrefixLength < 0) return storyboard;
   const description = trimToWordBoundary(storyboard.description, maxPrefixLength).trimEnd() + suffix;
   return { ...storyboard, description };
+}
+
+function parseJsonWithFences(rawText) {
+  const cleaned = stripFences(rawText);
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error('Response is not valid JSON');
+  }
+}
+
+export function normalizeAiStoryboard(storyboard, target) {
+  if (!isPlainObject(storyboard)) return storyboard;
+  const out = { ...storyboard };
+
+  if (typeof out.title === 'string') {
+    let title = out.title.trim();
+    if (title && !/#shorts\b/i.test(title)) {
+      title = `${trimToWordBoundary(title, 92)} #Shorts`;
+    } else if (title.length > 100) {
+      const withoutTag = title.replace(/\s*#shorts\b/gi, '').trim();
+      title = `${trimToWordBoundary(withoutTag, 92)} #Shorts`;
+    }
+    out.title = title;
+  }
+
+  if (typeof out.description === 'string') {
+    let desc = out.description.trim();
+    if (desc.length > 2500) {
+      desc = trimToWordBoundary(desc, 2500);
+    }
+    out.description = desc;
+  }
+
+  const withUrl = appendCanonicalUrlToDescription(out, target?.canonicalUrl);
+
+  if (Array.isArray(withUrl.slides)) {
+    withUrl.slides = withUrl.slides.map((slide) => {
+      if (!isPlainObject(slide)) return slide;
+      return {
+        ...slide,
+        kicker: typeof slide.kicker === 'string' ? trimToWordBoundary(slide.kicker.trim(), 50) : slide.kicker,
+        headline: typeof slide.headline === 'string' ? trimToWordBoundary(slide.headline.trim(), 80) : slide.headline,
+        body: typeof slide.body === 'string' ? trimToWordBoundary(slide.body.trim(), 220) : slide.body,
+      };
+    });
+  }
+
+  return withUrl;
+}
+
+export function formatFailureSummaryMarkdown(stage, safeMessage) {
+  const cleanStage = String(stage || 'unknown').replace(/[`\r\n]+/g, ' ').trim();
+  const cleanMessage = scrubSecrets(String(safeMessage || 'Unknown failure'));
+  return [
+    '## Agent 3B — YouTube Shorts Publisher Report',
+    '',
+    '**Status:** `failed`',
+    `**Stage:** \`${cleanStage}\``,
+    `**Estimated cost:** 0 minor units`,
+    '',
+    `**Error:** ${cleanMessage}`,
+  ].join('\n');
 }
 
 export async function runYouTubeShortsAgent({
@@ -1031,42 +1151,55 @@ export async function runYouTubeShortsAgent({
   }
 
   const prompt = buildShortsScriptPrompt({ target, siteOrigin });
-  let rawText;
-  try {
-    rawText = await runAiPrompt({
-      taskClass: 'editorial_draft',
-      prompt,
-      systemPrompt: 'You draft factual 4-slide YouTube Shorts storyboards for a software comparison website. Respond ONLY with valid JSON.',
-      maxOutputTokens: 1024,
-      estimatedCostMinor: 0,
-    });
-  } catch (err) {
-    return {
-      ...baseResult,
-      status: 'ai_error',
-      error: `AI call failed: ${scrubSecrets(err.message)}`,
-    };
+  const systemPrompt = 'You draft factual 4-slide YouTube Shorts storyboards for a software comparison website. Respond ONLY with valid JSON.';
+
+  let validation = null;
+  let lastError = 'invalid_ai_response';
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const attemptPrompt = attempt === 0
+      ? prompt
+      : `${prompt} | Previous output failed validation (${lastError}). Fix those exact issues and respond ONLY with valid JSON.`;
+
+    let rawText;
+    try {
+      rawText = await runAiPrompt({
+        taskClass: 'editorial_draft',
+        prompt: attemptPrompt,
+        systemPrompt,
+        maxOutputTokens: 1024,
+        estimatedCostMinor: 0,
+      });
+    } catch (err) {
+      return {
+        ...baseResult,
+        status: 'ai_error',
+        error: `AI call failed: ${scrubSecrets(err.message)}`,
+      };
+    }
+
+    let parsed;
+    try {
+      parsed = parseJsonWithFences(rawText);
+    } catch (err) {
+      lastError = `JSON parse error: ${err.message}`;
+      continue;
+    }
+
+    const normalized = normalizeAiStoryboard(parsed, target);
+    const check = validateShortsStoryboard(normalized, target.canonicalUrl);
+    if (check.ok) {
+      validation = check;
+      break;
+    }
+    lastError = check.error;
   }
 
-  let parsed;
-  try {
-    parsed = JSON.parse(stripFences(rawText));
-  } catch (err) {
+  if (!validation) {
     return {
       ...baseResult,
       status: 'invalid_ai_response',
-      error: `JSON parse error: ${err.message}`,
-    };
-  }
-
-  parsed = appendCanonicalUrlToDescription(parsed, target.canonicalUrl);
-
-  const validation = validateShortsStoryboard(parsed, target.canonicalUrl);
-  if (!validation.ok) {
-    return {
-      ...baseResult,
-      status: 'invalid_ai_response',
-      error: validation.error,
+      error: lastError,
     };
   }
 

@@ -13,10 +13,12 @@ import {
   exchangeYouTubeRefreshToken,
   fetchRecentYouTubeUploads,
   findLiveUploadedTargets,
+  syncExistingUploadPrivacyStatuses,
   uploadYouTubeShort,
   validateShortsUploads,
   runYouTubeShortsAgent,
   formatShortsReportMarkdown,
+  formatFailureSummaryMarkdown,
   generateTranceWavBuffer,
   buildFfmpegShortsArgs,
 } from '../src/platform/agents/youtube-shorts.mjs';
@@ -377,7 +379,7 @@ test('runYouTubeShortsAgent appends a missing canonical URL before strict storyb
 
   assert.equal(result.status, 'storyboard_ready');
   assert.ok(result.storyboard.description.includes(CANONICAL_GUIDE_URL));
-  assert.match(result.storyboard.description, /Read the full breakdown: https:\/\/stackpilotai\.app\/guides\/crm-data-export-and-portability-guide\/$/);
+  assert.match(result.storyboard.description, /Full comparison & calculator: https:\/\/stackpilotai\.app\/guides\/crm-data-export-and-portability-guide\/$/);
   assert.ok(result.storyboard.description.length <= 2500);
   assert.equal(validateShortsStoryboard(result.storyboard, result.target.canonicalUrl).ok, true);
 
@@ -728,4 +730,116 @@ test('auditLocalControlPlaneExport blocks youtube-shorts files and markers from 
     const res = auditLocalControlPlaneExport([c]);
     assert.ok(res.violations.length > 0, `Expected leakage violation for ${c.path}`);
   }
+});
+
+// ── 9. Phase P1 hardening tests ────────────────────────────────────────────
+
+test('runYouTubeShortsAgent normalizes fenced/over-length AI output and retries once on validation failure', async () => {
+  let calls = 0;
+  const res = await runYouTubeShortsAgent({
+    guides: SYNTHETIC_GUIDES,
+    verifiedVendorFacts: {},
+    existingUploads: { schemaVersion: 1, uploads: [] },
+    allowLiveYouTube: true,
+    allowLiveAi: true,
+    runAiPrompt: async () => {
+      calls++;
+      if (calls === 1) {
+        // First response has invalid slides count (only 2 slides) to trigger 1 retry with feedback
+        return '```json\n{"title":"Bad","description":"Short","hashtags":["#SaaS"],"slides":[{"kicker":"A","headline":"B","body":"C"},{"kicker":"A","headline":"B","body":"C"}]}\n```';
+      }
+      // Second response is fenced, missing #Shorts, missing URL, and has slightly over-limit kicker/body
+      const overLongBody = 'Verify CSV export rights and seat billing rules directly on vendor documentation before signing an annual contract. '.repeat(3);
+      return '```json\n' + JSON.stringify({
+        title: 'CRM Data Export and Portability Guide for Small Agencies Comparing HubSpot and Pipedrive Plans Today',
+        description: 'Key CRM data export and seat billing checks for small agencies evaluating CRM tools before annual commitment.',
+        hashtags: ['#CRM', '#SaaS', '#Shorts'],
+        slides: [
+          { kicker: '01 / OVERVIEW WITH EXTRA WORDS TO EXCEED FIFTY CHARACTERS', headline: 'Check CRM Export Rights Before Signing', body: overLongBody },
+          { kicker: '02 / SEATS', headline: 'Audit Inactive Licenses', body: 'Check seat minimums and renewal windows before upgrading.' },
+          { kicker: '03 / PORTABILITY', headline: 'Test Full CSV Exports', body: 'Confirm deal, contact, and activity history exports cleanly.' },
+          { kicker: '04 / NEXT', headline: 'Compare Vendor Docs', body: 'Review side-by-side vendor documentation snapshots on StackPilot AI.' },
+        ],
+      }) + '\n```';
+    },
+  });
+
+  assert.equal(calls, 2, 'should retry once when first AI output fails schema validation');
+  assert.equal(res.status, 'storyboard_ready');
+  assert.ok(res.storyboard.title.endsWith('#Shorts'));
+  assert.ok(res.storyboard.title.length <= 100);
+  assert.ok(res.storyboard.description.includes(CANONICAL_GUIDE_URL));
+  assert.ok(res.storyboard.slides[0].kicker.length <= 50);
+  assert.ok(res.storyboard.slides[0].body.length <= 220);
+});
+
+test('syncExistingUploadPrivacyStatuses updates private -> public from live YouTube channel scan', async () => {
+  const existing = {
+    schemaVersion: 1,
+    uploads: [
+      { id: 'short-1', targetSlug: 'crm-data-export-and-portability-guide', videoId: 'vid_abc', privacyStatus: 'private' },
+      { id: 'short-2', targetSlug: 'hubspot-vs-pipedrive', videoId: 'vid_def', privacyStatus: 'public' },
+    ],
+  };
+
+  const mockFetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/channels?')) {
+      return new Response(JSON.stringify({ items: [{ contentDetails: { relatedPlaylists: { uploads: 'UU123' } } }] }), { status: 200 });
+    }
+    if (u.includes('/playlistItems?')) {
+      return new Response(JSON.stringify({ items: [{ contentDetails: { videoId: 'vid_abc' } }, { contentDetails: { videoId: 'vid_def' } }] }), { status: 200 });
+    }
+    if (u.includes('/videos?')) {
+      assert.ok(u.includes('part=snippet%2Cstatus'), 'videos scan must request snippet,status');
+      return new Response(JSON.stringify({
+        items: [
+          { id: 'vid_abc', snippet: { title: 'Test', description: '' }, status: { privacyStatus: 'public' } },
+          { id: 'vid_def', snippet: { title: 'Test 2', description: '' }, status: { privacyStatus: 'public' } },
+        ],
+      }), { status: 200 });
+    }
+    throw new Error('Unexpected URL: ' + u);
+  };
+
+  const channelVideos = await fetchRecentYouTubeUploads({ accessToken: 'tok_123', fetchImpl: mockFetch });
+  const sync = syncExistingUploadPrivacyStatuses({ existingUploads: existing, channelVideos });
+  assert.equal(sync.updatedCount, 1);
+  assert.deepEqual(sync.updatedSlugs, ['crm-data-export-and-portability-guide']);
+  assert.equal(existing.uploads[0].privacyStatus, 'public');
+});
+
+test('formatFailureSummaryMarkdown redacts secrets and records failure stage', () => {
+  const md = formatFailureSummaryMarkdown('oauth_refresh', 'Token error with AIzaSecretKey123456789012345 and Bearer sk-secret-1234567890');
+  assert.match(md, /\*\*Status:\*\* `failed`/);
+  assert.match(md, /\*\*Stage:\*\* `oauth_refresh`/);
+  assert.doesNotMatch(md, /AIzaSecretKey|sk-secret-/);
+});
+
+test('validateShortsStoryboard allows first-party YouTube UTM attribution while blocking affiliate/third-party tracking', () => {
+  const validWithUtm = validateShortsStoryboard({
+    title: 'CRM Data Export Guide #Shorts',
+    description: `Compare CRM export rights and seat limits before signing an annual contract. Full guide: ${CANONICAL_GUIDE_URL}?utm_source=youtube&utm_medium=shorts`,
+    hashtags: ['#CRM', '#SaaS', '#Shorts'],
+    slides: [
+      { kicker: '01 / OVERVIEW', headline: 'Check Export Rights', body: 'Review CSV export terms before signing.' },
+      { kicker: '02 / SEATS', headline: 'Audit Seat Costs', body: 'Check minimum seats and renewal clauses.' },
+      { kicker: '03 / DATA', headline: 'Verify Field Mapping', body: 'Confirm custom objects export cleanly.' },
+      { kicker: '04 / NEXT', headline: 'Compare Docs', body: 'Read the full guide on StackPilot AI.' },
+    ],
+  }, CANONICAL_GUIDE_URL);
+  assert.equal(validWithUtm.ok, true);
+
+  const blockedAffiliate = validateShortsStoryboard({
+    title: 'CRM Data Export Guide #Shorts',
+    description: `Compare CRM export rights and seat limits before signing an annual contract. Full guide: ${CANONICAL_GUIDE_URL}?utm_source=youtube&utm_medium=shorts&ref=partner123`,
+    hashtags: ['#CRM', '#SaaS', '#Shorts'],
+    slides: [
+      { kicker: '01 / OVERVIEW', headline: 'Check Export Rights', body: 'Review CSV export terms before signing.' },
+      { kicker: '02 / SEATS', headline: 'Audit Seat Costs', body: 'Check minimum seats and renewal clauses.' },
+      { kicker: '03 / DATA', headline: 'Verify Field Mapping', body: 'Confirm custom objects export cleanly.' },
+      { kicker: '04 / NEXT', headline: 'Compare Docs', body: 'Read the full guide on StackPilot AI.' },
+    ],
+  }, CANONICAL_GUIDE_URL);
+  assert.equal(blockedAffiliate.ok, false);
 });
