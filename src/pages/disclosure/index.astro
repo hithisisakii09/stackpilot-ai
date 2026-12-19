@@ -1,8 +1,12 @@
 ---
 import { canonicalUrl } from '../../lib/site-origin.mjs';
+import { getActiveAffiliateSlugs, hasActiveAffiliates } from '../../lib/outbound-links.mjs';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
+
+const affiliatesActive = hasActiveAffiliates();
+const activeSlugs = getActiveAffiliateSlugs();
 ---
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="robots" content="index, follow"/><link rel="canonical" href={canonicalUrl('/disclosure/')} /><meta name="description" content="Current affiliate disclosure and editorial independence principles for StackPilot AI."/>
@@ -10,7 +14,14 @@ import SocialMeta from '../../components/SocialMeta.astro';
 <SocialMeta title="Affiliate disclosure | StackPilot AI" description="Affiliate disclosure and editorial independence principles for StackPilot AI." canonicalPath="/disclosure/" />
 </head><body><a href="#main" class="skip-link">Skip to main content</a><PublicNav /><main id="main">
 <h1>Affiliate disclosure</h1>
-<p><strong>There are currently no active affiliate tracking links or paid placements.</strong> Links to vendors in our catalog lead to official vendor websites, not affiliate tracking destinations.</p>
+{affiliatesActive ? (
+  <>
+    <p><strong>StackPilot AI participates in affiliate programs for selected software vendors.</strong> When you follow a marked affiliate link (<code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>) and make a qualifying purchase, we may earn a commission at no additional cost to you.</p>
+    <p>Active affiliate partner slugs: {activeSlugs.join(', ')}.</p>
+  </>
+) : (
+  <p><strong>There are currently no active affiliate tracking links or paid placements.</strong> Links to vendors in our catalog lead to official vendor websites, not affiliate tracking destinations.</p>
+)}
 <p>Our profiles and comparisons use dated vendor-documentation snapshots, with source dates shown where available. We describe how those snapshots are collected and their limits in our <a href="/methodology/">research methodology</a>; confirm current terms and claims directly with vendors.</p>
 <p>Any future affiliate activation will require program approval, suitable disclosures, verified destination links, and an explicit release decision. Any affiliate relationship will be disclosed before activation.</p>
 </main><PublicFooter /></body></html>

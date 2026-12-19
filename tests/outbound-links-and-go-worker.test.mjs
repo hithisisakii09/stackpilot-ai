@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildGoRedirectMap,
+  getActiveAffiliateSlugs,
+  getOutboundLink,
+  hasActiveAffiliates
+} from '../src/lib/outbound-links.mjs';
+import { handleGoRedirectRequest } from '../worker/index.mjs';
+
+const sampleProducts = [
+  { id: 'hubspot', website: 'https://www.hubspot.com/' },
+  { id: 'pipedrive', website: 'https://www.pipedrive.com/' }
+];
+const sampleExtended = {
+  products: [
+    { id: 'zoho-crm', website: 'https://www.zoho.com/crm/' }
+  ]
+};
+const inactivePrograms = [
+  { productId: 'hubspot', acceptedByProgram: false, acceptedTerms: false, trackingUrl: null },
+  { productId: 'pipedrive', acceptedByProgram: true, acceptedTerms: false, trackingUrl: 'https://aff.pipedrive.example/click' }
+];
+const activePrograms = [
+  { productId: 'hubspot', acceptedByProgram: true, acceptedTerms: true, trackingUrl: 'https://partners.hubspot.example/track' },
+  { productId: 'pipedrive', acceptedByProgram: false, acceptedTerms: false, trackingUrl: null }
+];
+
+test('hasActiveAffiliates and getActiveAffiliateSlugs toggle strictly on approval + terms + https trackingUrl', () => {
+  assert.equal(hasActiveAffiliates(inactivePrograms), false);
+  assert.deepEqual(getActiveAffiliateSlugs(inactivePrograms), []);
+  assert.equal(hasActiveAffiliates([{ productId: 'hubspot', acceptedByProgram: true, acceptedTerms: true, trackingUrl: 'http://insecure.example/x' }]), false);
+
+  assert.equal(hasActiveAffiliates(activePrograms), true);
+  assert.deepEqual(getActiveAffiliateSlugs(activePrograms), ['hubspot']);
+});
+
+test('getOutboundLink sets proper href and rel for inactive, active, and unknown slugs', () => {
+  const inactiveLink = getOutboundLink('hubspot', {
+    products: sampleProducts,
+    extendedCatalog: sampleExtended,
+    programs: inactivePrograms
+  });
+  assert.deepEqual(inactiveLink, {
+    href: '/go/hubspot',
+    destinationUrl: 'https://www.hubspot.com/',
+    isAffiliate: false,
+    rel: 'noopener noreferrer'
+  });
+
+  const activeLink = getOutboundLink('hubspot', {
+    products: sampleProducts,
+    extendedCatalog: sampleExtended,
+    programs: activePrograms
+  });
+  assert.deepEqual(activeLink, {
+    href: '/go/hubspot',
+    destinationUrl: 'https://partners.hubspot.example/track',
+    isAffiliate: true,
+    rel: 'sponsored noopener noreferrer'
+  });
+
+  assert.equal(getOutboundLink('unknown-vendor', { products: sampleProducts, extendedCatalog: sampleExtended, programs: activePrograms }), null);
+  assert.equal(getOutboundLink('https://evil.com', { products: sampleProducts, extendedCatalog: sampleExtended, programs: activePrograms }), null);
+});
+
+test('Worker /go/[slug] returns 302 with noindex headers for known vendors and 404 for unknown/open-redirect attempts', async () => {
+  const inactiveMap = buildGoRedirectMap({ products: sampleProducts, extendedCatalog: sampleExtended, programs: inactivePrograms });
+  const res = handleGoRedirectRequest(new Request('https://stackpilotai.app/go/hubspot', { method: 'GET' }), inactiveMap);
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('Location'), 'https://www.hubspot.com/');
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+  assert.equal(res.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
+
+  const activeMap = buildGoRedirectMap({ products: sampleProducts, extendedCatalog: sampleExtended, programs: activePrograms });
+  const activeRes = handleGoRedirectRequest(new Request('https://stackpilotai.app/go/HUBSPOT/', { method: 'HEAD' }), activeMap);
+  assert.equal(activeRes.status, 302);
+  assert.equal(activeRes.headers.get('Location'), 'https://partners.hubspot.example/track');
+
+  const unknownRes = handleGoRedirectRequest(new Request('https://stackpilotai.app/go/unknown-vendor', { method: 'GET' }), activeMap);
+  assert.equal(unknownRes.status, 404);
+  assert.deepEqual(await unknownRes.json(), { error: 'unknown_vendor_slug' });
+
+  const evilRes = handleGoRedirectRequest(new Request('https://stackpilotai.app/go/https://evil.com', { method: 'GET' }), activeMap);
+  assert.equal(evilRes.status, 404);
+});

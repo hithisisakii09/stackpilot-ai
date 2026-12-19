@@ -11,6 +11,7 @@ import {auditStaticAssetReferences} from '../src/lib/static-asset-audit.mjs';
 import {auditInternalResearchLeaks} from '../src/lib/internal-research-leak-audit.mjs';
 import {COMPARISON_PAIRS} from '../src/lib/comparison-pairs.mjs';
 import {auditLocalControlPlaneExport} from '../src/lib/local-control-plane-export.mjs';
+import {buildGoRedirectMap} from '../src/lib/outbound-links.mjs';
 
 const root=new URL('../',import.meta.url);
 const dist=new URL('../dist/',import.meta.url);
@@ -30,7 +31,8 @@ try {
   const pages=allFiles.filter(path=>path.endsWith('.html')).map(path=>({
     path,html:readFileSync(join(distPath,path),'utf8')
   }));
-  navigation=auditInternalNavigation(pages,allFiles);
+  const allowedRedirectPaths=new Set(Object.keys(buildGoRedirectMap()).map(slug=>'/go/'+slug));
+  navigation=auditInternalNavigation(pages,allFiles,allowedRedirectPaths);
   const stylesheets=allFiles.filter(path=>/\.css$/i.test(path)).map(path=>({
     path,content:readFileSync(join(distPath,path),'utf8')
   }));

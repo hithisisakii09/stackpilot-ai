@@ -4,6 +4,7 @@ import { buildSoftwareApplicationSchema, buildBreadcrumbSchema, serializeJsonLd 
 import { canonicalUrl } from '../../lib/site-origin.mjs';
 import { getVerifiedVendorFactsForProduct } from '../../lib/verified-vendor-facts.mjs';
 import { getExtendedProducts, validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
+import { getOutboundLink } from '../../lib/outbound-links.mjs';
 import rawExtendedCatalog from '../../data/extended-catalog.json';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
@@ -22,6 +23,7 @@ export function getStaticPaths() {
   return [...legacyPaths, ...extendedPaths];
 }
 const { product, isExtended, checkedAt } = Astro.props;
+const outboundLink = getOutboundLink(product.id);
 const legacyVerifiedDocs = !isExtended ? getVerifiedVendorFactsForProduct(product.id) : null;
 const extendedDocsRows = isExtended ? product.verifiedDocs : [];
 const docsCheckedAt = isExtended ? checkedAt : legacyVerifiedDocs.checkedAt;
@@ -210,8 +212,10 @@ const guide = categoryGuides[displayCategory];
 {!isExtended ? (product.sources.length ? <ul>{product.sources.map(source => <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.claim}</a> — candidate source logged {source.checkedAt} (not reviewed)</li>)}</ul> : <p>No approved research sources have been recorded yet.</p>) : (
   <ul>{product.officialUrls.map(url => <li><a href={url} target="_blank" rel="noopener noreferrer">{url}</a> — official vendor reference logged {docsCheckedAt}</li>)}</ul>
 )}
-<p>No affiliate tracking links are active. The link below opens the vendor's official site.</p>
-<a href={product.website} target="_blank" rel="noopener noreferrer">Visit official website ↗</a>
+<p>{outboundLink?.isAffiliate
+  ? `Disclosure: This outbound link may earn StackPilot AI a commission at no extra cost to you. See our `
+  : `No affiliate tracking links are active. The link below opens the vendor's official site.`}{outboundLink?.isAffiliate && <><a href="/disclosure/">affiliate disclosure</a>.</>}</p>
+<a href={outboundLink ? outboundLink.href : product.website} target="_blank" rel={outboundLink ? outboundLink.rel : 'noopener noreferrer'}>Visit official website ↗</a>
 </section>
 </main>
 <PublicFooter />

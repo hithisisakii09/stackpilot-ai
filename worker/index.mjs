@@ -1,6 +1,9 @@
 import legacyProducts from '../src/data/products.json' with { type: 'json' };
 import extendedCatalog from '../src/data/extended-catalog.json' with { type: 'json' };
 import { PUBLIC_COMPARISON_ROUTES } from '../src/lib/public-comparison-routes.mjs';
+import { buildGoRedirectMap } from '../src/lib/outbound-links.mjs';
+
+const DEFAULT_GO_REDIRECT_MAP = Object.freeze(buildGoRedirectMap());
 
 const GEMINI_MODELS = Object.freeze(['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
 const geminiEndpointFor = (model) =>
@@ -451,6 +454,38 @@ export async function handlePricingAlertRequest(request, env = {}, fetchImpl = g
   }
 }
 
+export function handleGoRedirectRequest(request, redirectMap = DEFAULT_GO_REDIRECT_MAP) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return Response.json({ error: 'method_not_allowed' }, { status: 405 });
+  }
+  let pathname;
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    return Response.json({ error: 'unknown_vendor_slug' }, { status: 404 });
+  }
+  if (!pathname.startsWith('/go/')) {
+    return Response.json({ error: 'unknown_vendor_slug' }, { status: 404 });
+  }
+  const slug = pathname.slice('/go/'.length).replace(/\/+$/, '').toLowerCase();
+  if (!slug || !Object.hasOwn(redirectMap, slug)) {
+    return Response.json({ error: 'unknown_vendor_slug' }, { status: 404 });
+  }
+  const destinationUrl = redirectMap[slug];
+  if (typeof destinationUrl !== 'string' || !destinationUrl.startsWith('https://')) {
+    return Response.json({ error: 'unknown_vendor_slug' }, { status: 404 });
+  }
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: destinationUrl,
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Referrer-Policy': 'strict-origin-when-cross-origin'
+    }
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -459,6 +494,9 @@ export default {
     }
     if (url.pathname === '/api/pricing-alert') {
       return handlePricingAlertRequest(request, env);
+    }
+    if (url.pathname.startsWith('/go/')) {
+      return handleGoRedirectRequest(request);
     }
     return env.ASSETS.fetch(request);
   }
