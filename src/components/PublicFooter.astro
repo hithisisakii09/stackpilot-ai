@@ -1,6 +1,8 @@
 ---
 // PublicFooter — 3-column structured footer
+import { hasActiveAffiliates } from '../lib/outbound-links.mjs';
 const year = new Date().getFullYear();
+const affiliatesActive = hasActiveAffiliates();
 ---
 <footer>
   <div class="footer-grid">
@@ -24,5 +26,5 @@ const year = new Date().getFullYear();
       <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a>
     </div>
   </div>
-  <p class="footer-copy">&copy; {year} StackPilot AI. Independent B2B SaaS research. No paid placements or active affiliate links.</p>
+  <p class="footer-copy">&copy; {year} StackPilot AI. Independent B2B SaaS research. {affiliatesActive ? 'Some outbound vendor links are affiliate links — see our disclosure.' : 'No paid placements or active affiliate links.'}</p>
 </footer>

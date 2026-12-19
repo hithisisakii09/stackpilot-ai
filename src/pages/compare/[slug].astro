@@ -7,6 +7,7 @@ import { buildFAQSchema, buildBreadcrumbSchema, serializeJsonLd } from '../../li
 import { canonicalUrl } from '../../lib/site-origin.mjs';
 import { getVerifiedVendorFacts } from '../../lib/verified-vendor-facts.mjs';
 import { validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
+import { getOutboundLink, hasActiveAffiliates } from '../../lib/outbound-links.mjs';
 import rawExtendedCatalog from '../../data/extended-catalog.json';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
@@ -48,6 +49,9 @@ const verifiedDocs = isExtended
   ? { checkedAt, rows: extendedComp.rows }
   : getVerifiedVendorFacts(pair.slug);
 const extendedQuestions = isExtended ? extendedComp.questions : [];
+const firstOutbound = getOutboundLink(first.id);
+const secondOutbound = getOutboundLink(second.id);
+const affiliatesActive = hasActiveAffiliates();
 
 const breadcrumbs = [
   { name: 'Home', url: '/' },
@@ -90,7 +94,7 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
     <h1>{pair.title}</h1>
     <ShortPreview targetSlug={pair.slug} targetType="compare" />
     <p class="notice">
-      <strong>Evidence boundary:</strong> The dated excerpts below reflect vendor documentation, not a complete feature comparison or product-fit assessment. Buyer questions are prompts to verify directly with each provider; no winner is calculated. No paid placements or active affiliate links exist.
+      <strong>Evidence boundary:</strong> The dated excerpts below reflect vendor documentation, not a complete feature comparison or product-fit assessment. Buyer questions are prompts to verify directly with each provider; no winner is calculated. {affiliatesActive ? <>Some outbound vendor links may be affiliate links; see our <a href="/disclosure/">affiliate disclosure</a>.</> : 'No paid placements or active affiliate links exist.'}
     </p>
 
     <section aria-labelledby="verified-docs">
@@ -173,6 +177,9 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
           <p><strong>Watch out for:</strong> {verifiedDocs.rows[0]?.first?.summary || 'Confirm seat minimums, add-on gates, and renewal terms with the vendor.'}</p>
           <p><strong>Category:</strong> {first.category}</p>
           <p><a href={`/software/${first.id}/`}>Explore full {first.name} profile →</a></p>
+          {firstOutbound && (
+            <p><a href={firstOutbound.href} target="_blank" rel={firstOutbound.rel}>Visit {first.name} ↗</a></p>
+          )}
         </article>
         <article class="card">
           <h3>{second.name}</h3>
@@ -180,6 +187,9 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
           <p><strong>Watch out for:</strong> {verifiedDocs.rows[0]?.second?.summary || 'Confirm seat minimums, add-on gates, and renewal terms with the vendor.'}</p>
           <p><strong>Category:</strong> {second.category}</p>
           <p><a href={`/software/${second.id}/`}>Explore full {second.name} profile →</a></p>
+          {secondOutbound && (
+            <p><a href={secondOutbound.href} target="_blank" rel={secondOutbound.rel}>Visit {second.name} ↗</a></p>
+          )}
         </article>
       </div>
     </section>

@@ -24,7 +24,7 @@ function assetFor(pathname){
  const leaf=raw.split('/').at(-1);
  return leaf.includes('.')?raw:raw+'/index.html';
 }
-export function auditInternalNavigation(pages,files){
+export function auditInternalNavigation(pages,files,allowedRedirectPaths=new Set()){
  const violations=[];
  let checkedLinks=0;
  if(!Array.isArray(files)||!files.length){
@@ -75,6 +75,7 @@ export function auditInternalNavigation(pages,files){
     if(u.origin!=='https://stackpilot-local.invalid'||u.username||u.password||
        /%2f|%5c|%00/i.test(u.pathname))
       throw new Error('Invalid URL scheme or encoded path');
+    if(allowedRedirectPaths instanceof Set && allowedRedirectPaths.has(u.pathname))continue;
     const target=assetFor(u.pathname);
     if(!validFile(target)||!inventory.has(target))
      violations.push(name+': broken internal navigation href: '+value+' (missing '+target+')');
