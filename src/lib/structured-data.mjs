@@ -3,7 +3,7 @@
  * Pure, deterministic functions that produce valid Schema.org vocabulary objects.
  * Sanitized against script breakouts to ensure XSS safety in HTML templates.
  */
-import { canonicalUrl } from './site-origin.mjs';
+import { SITE_ORIGIN, canonicalUrl } from './site-origin.mjs';
 
 export function buildSoftwareApplicationSchema(product) {
   if (!product || typeof product !== 'object' || typeof product.name !== 'string') {
@@ -110,6 +110,58 @@ export function buildItemListSchema({ name, url, items } = {}) {
       url: canonicalUrl(item.url)
     }))
   };
+}
+
+export function buildWebApplicationSchema({ name, description, url, category = 'BusinessApplication' } = {}) {
+  if (typeof name !== 'string' || !name.trim()) {
+    throw new Error('Invalid WebApplication schema: name must be a non-empty string');
+  }
+  if (typeof description !== 'string' || !description.trim()) {
+    throw new Error('Invalid WebApplication schema: description must be a non-empty string');
+  }
+  if (typeof url !== 'string' || !url.trim()) {
+    throw new Error('Invalid WebApplication schema: url must be a non-empty string');
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name,
+    description,
+    url: canonicalUrl(url),
+    applicationCategory: category,
+    operatingSystem: 'Any'
+  };
+}
+
+export function buildArticleSchema({ headline, description, url, dateModified } = {}) {
+  if (typeof headline !== 'string' || !headline.trim()) {
+    throw new Error('Invalid Article schema: headline must be a non-empty string');
+  }
+  if (typeof description !== 'string' || !description.trim()) {
+    throw new Error('Invalid Article schema: description must be a non-empty string');
+  }
+  if (typeof url !== 'string' || !url.trim()) {
+    throw new Error('Invalid Article schema: url must be a non-empty string');
+  }
+  const pageUrl = canonicalUrl(url);
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline,
+    description,
+    url: pageUrl,
+    mainEntityOfPage: pageUrl,
+    publisher: {
+      '@type': 'Organization',
+      name: 'StackPilot AI',
+      url: `${SITE_ORIGIN}/`
+    }
+  };
+  if (typeof dateModified === 'string' && dateModified.trim()) {
+    schema.dateModified = dateModified.trim();
+  }
+  return schema;
 }
 
 export function serializeJsonLd(schema) {

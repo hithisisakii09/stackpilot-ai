@@ -1,9 +1,21 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
+import { buildBreadcrumbSchema, buildWebApplicationSchema, serializeJsonLd } from '../../../lib/structured-data.mjs';
 import { listCategories } from '../../../lib/buyer-worksheet.mjs';
 import PublicNav from '../../../components/PublicNav.astro';
 import PublicFooter from '../../../components/PublicFooter.astro';
 import SocialMeta from '../../../components/SocialMeta.astro';
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Tools', url: '/tools/' },
+  { name: 'Requirements checklist', url: '/tools/requirements-checklist/' },
+]);
+const appSchema = buildWebApplicationSchema({
+  name: 'Software requirements worksheet',
+  description: 'Plan your software purchase using a private, independent requirements checklist.',
+  url: '/tools/requirements-checklist/',
+  category: 'BusinessApplication',
+});
 ---
 <!doctype html>
 <html lang="en">
@@ -15,6 +27,8 @@ import SocialMeta from '../../../components/SocialMeta.astro';
   <title>Software requirements worksheet | StackPilot AI</title>
   <link rel="stylesheet" href="/styles/executive-theme.css" />
   <SocialMeta title="Software requirements worksheet | StackPilot AI" description="Plan your software purchase using a private, independent requirements checklist." canonicalPath="/tools/requirements-checklist/" />
+  <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+  <script type="application/ld+json" set:html={serializeJsonLd(appSchema)} />
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>

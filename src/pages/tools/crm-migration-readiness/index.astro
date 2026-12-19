@@ -1,5 +1,6 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
+import { buildBreadcrumbSchema, buildWebApplicationSchema, serializeJsonLd } from '../../../lib/structured-data.mjs';
 import {CRM_MIGRATION_GATES} from '../../../lib/crm-migration-readiness.mjs';
 import PublicNav from '../../../components/PublicNav.astro';
 import PublicFooter from '../../../components/PublicFooter.astro';
@@ -10,6 +11,17 @@ const numericInputs=[
  {id:'cutoverWindowMinutes',label:'Proposed cutover window (minutes)',hint:'The duration reserved for the controlled migration plan (1–1,440).'},
  {id:'measuredRollbackMinutes',label:'Measured rollback rehearsal (minutes)',hint:'Measured duration from an authorized rollback rehearsal, not a guess (1–1,440).'}
 ];
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Tools', url: '/tools/' },
+  { name: 'CRM migration readiness', url: '/tools/crm-migration-readiness/' },
+]);
+const appSchema = buildWebApplicationSchema({
+  name: 'CRM migration readiness worksheet',
+  description: 'Private browser-only CRM migration readiness worksheet using aggregate record reconciliation and rollback gates.',
+  url: '/tools/crm-migration-readiness/',
+  category: 'BusinessApplication',
+});
 ---
 <!doctype html>
 <html lang="en">
@@ -21,6 +33,8 @@ const numericInputs=[
 <title>CRM migration readiness worksheet | StackPilot AI</title>
 <link rel="stylesheet" href="/styles/executive-theme.css" />
 <SocialMeta title="CRM migration readiness worksheet | StackPilot AI" description="Private browser-only CRM migration readiness worksheet using aggregate record reconciliation and rollback gates." canonicalPath="/tools/crm-migration-readiness/" />
+<script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+<script type="application/ld+json" set:html={serializeJsonLd(appSchema)} />
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>
