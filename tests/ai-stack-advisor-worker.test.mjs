@@ -102,7 +102,7 @@ test('handleStackAdvisorRequest uses Gemini 2.5 Flash-Lite when key is set and g
   });
   const res = await handleStackAdvisorRequest(req, { GEMINI_API_KEY: 'AIzaTestKey1234567890' }, mockFetch);
   assert.equal(res.status, 200);
-  assert.equal(calledUrl, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent');
+  assert.equal(calledUrl, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
   assert.equal(calledHeaderKey, 'AIzaTestKey1234567890');
 
   const data = await res.json();

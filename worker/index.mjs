@@ -2,8 +2,9 @@ import legacyProducts from '../src/data/products.json' with { type: 'json' };
 import extendedCatalog from '../src/data/extended-catalog.json' with { type: 'json' };
 import { PUBLIC_COMPARISON_ROUTES } from '../src/lib/public-comparison-routes.mjs';
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent';
+const GEMINI_MODELS = Object.freeze(['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+const geminiEndpointFor = (model) =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 const ALLOWED_CATEGORIES = new Set(['CRM', 'SEO', 'Hosting']);
 const RATE_LIMIT_MAX_PER_MIN = 10;
 
@@ -277,35 +278,41 @@ export async function handleStackAdvisorRequest(request, env = {}, fetchImpl = g
       'Return strict JSON with keys: recommendedIds (array of 2-3 catalog ids), summary (string), tradeoffs (array of short strings), nextSteps (array of short strings).'
     ].join('\n');
 
-    try {
-      const response = await fetchImpl(GEMINI_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 512,
-            responseMimeType: 'application/json'
-          }
-        }),
-        redirect: 'manual',
-        signal: AbortSignal.timeout(12000)
-      });
+    for (const model of GEMINI_MODELS) {
+      try {
+        const response = await fetchImpl(geminiEndpointFor(model), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 512,
+              responseMimeType: 'application/json'
+            }
+          }),
+          redirect: 'manual',
+          signal: AbortSignal.timeout(12000)
+        });
 
-      if (response.ok) {
-        const rawText = await response.text();
-        const aiJson = extractGeminiJson(rawText);
-        const validated = validateAiResponse(aiJson, input.category, input.seats);
-        if (validated) {
-          return Response.json({ ...validated, monthlyBudgetUsd: input.monthlyBudgetUsd }, { status: 200 });
+        if (response.ok) {
+          const rawText = await response.text();
+          const aiJson = extractGeminiJson(rawText);
+          const validated = validateAiResponse(aiJson, input.category, input.seats);
+          if (validated) {
+            return Response.json({ ...validated, monthlyBudgetUsd: input.monthlyBudgetUsd }, { status: 200 });
+          }
+          break;
         }
+        if (![404, 429, 503].includes(response.status)) {
+          break;
+        }
+      } catch {
+        // Fall through to next Gemini model or deterministic fallback without leaking errors or secrets
       }
-    } catch {
-      // Fall through to deterministic grounded fallback without leaking errors or secrets
     }
   }
 

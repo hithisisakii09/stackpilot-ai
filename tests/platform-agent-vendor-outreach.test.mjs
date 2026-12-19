@@ -127,7 +127,7 @@ test('runVendorOutreachAgent wires cleanly through real executeLiveRoutedPrompt,
   const draft = sampleDraft();
   const capturedBodies = [];
   const mockFetch = async (url, init) => {
-    assert.match(String(url), /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-2\.5-flash-lite:generateContent$/);
+    assert.match(String(url), /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-3\.5-flash-lite:generateContent$/);
     capturedBodies.push(JSON.parse(init.body));
     return {
       ok: true,
@@ -193,7 +193,7 @@ test('runVendorOutreachAgent wires cleanly through real executeLiveRoutedPrompt,
 
   assert.equal(res.ok, true);
   assert.equal(res.status, 'draft_created');
-  assert.equal(res.selectedModel, 'gemini-2-5-flash-lite');
+  assert.equal(res.selectedModel, 'gemini-3-5-flash-lite');
   assert.equal(res.estimatedCostMinor, 0);
   assert.equal(capturedBodies.length, 1);
   assert.equal(capturedBodies[0].generationConfig.maxOutputTokens, 1536);

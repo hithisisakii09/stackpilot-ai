@@ -104,7 +104,7 @@ export function validateProviderEndpoint(rawUrl, tier = 'free') {
 export function createFreeTierModelRegistry() {
   return Object.freeze([
     Object.freeze({
-      id: 'gemini-2-5-flash-lite',
+      id: 'gemini-3-5-flash-lite',
       provider: 'gemini',
       tier: 'free',
       estimatedCostMinor: 0,
@@ -127,7 +127,7 @@ export function createFreeTierModelRegistry() {
       circuitOpen: false
     }),
     Object.freeze({
-      id: 'gemini-2-5-flash',
+      id: 'gemini-3-8-flash',
       provider: 'gemini',
       tier: 'free',
       estimatedCostMinor: 0,
@@ -153,8 +153,8 @@ export function createFreeTierModelRegistry() {
 }
 
 const API_MODEL_IDS = Object.freeze({
-  'gemini-2-5-flash-lite': 'gemini-2.5-flash-lite',
-  'gemini-2-5-flash': 'gemini-2.5-flash',
+  'gemini-3-5-flash-lite': 'gemini-3.5-flash-lite',
+  'gemini-3-8-flash': 'gemini-3.8-flash',
   'gpt-4o-mini': 'gpt-4o-mini'
 });
 
@@ -217,7 +217,7 @@ export function createGeminiFreeAdapter({ apiKey, fetchImpl = globalThis.fetch, 
   if (typeof fetchImpl !== 'function') fail('Missing fetch implementation for Gemini adapter');
   return Object.freeze({
     provider: 'gemini',
-    async generate({ modelId = 'gemini-2.5-flash-lite', prompt, systemPrompt, maxOutputTokens = 512, temperature }) {
+    async generate({ modelId = 'gemini-3.5-flash-lite', prompt, systemPrompt, maxOutputTokens = 512, temperature }) {
       if (typeof apiKey !== 'string' || apiKey.trim().length === 0) {
         throw new ProviderCallError({
           code: 'provider_auth_failed',
