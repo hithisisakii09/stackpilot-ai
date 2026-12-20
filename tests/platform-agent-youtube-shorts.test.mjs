@@ -11,6 +11,7 @@ import {
   validateShortsStoryboard,
   renderSlideHtml,
   exchangeYouTubeRefreshToken,
+  verifyAuthenticatedYouTubeChannel,
   fetchRecentYouTubeUploads,
   findLiveUploadedTargets,
   syncExistingUploadPrivacyStatuses,
@@ -842,4 +843,56 @@ test('validateShortsStoryboard allows first-party YouTube UTM attribution while 
     ],
   }, CANONICAL_GUIDE_URL);
   assert.equal(blockedAffiliate.ok, false);
+});
+
+test('verifyAuthenticatedYouTubeChannel validates expectedChannelId and fails closed on mismatch or missing channel', async () => {
+  const makeFetch = (payload) => async (url) => {
+    const u = String(url);
+    assert.ok(u.includes('https://www.googleapis.com/youtube/v3/channels?'));
+    assert.ok(u.includes('part=id%2Csnippet'));
+    assert.ok(u.includes('mine=true'));
+    return new Response(JSON.stringify(payload), { status: 200 });
+  };
+
+  // Matching expectedChannelId passes
+  const matched = await verifyAuthenticatedYouTubeChannel({
+    accessToken: 'tok_secret_123',
+    expectedChannelId: '  UC_EXPECTED_01  ',
+    fetchImpl: makeFetch({ items: [{ id: 'UC_EXPECTED_01', snippet: { title: 'StackPilot AI' } }] }),
+  });
+  assert.deepEqual(matched, { channelId: 'UC_EXPECTED_01', channelTitle: 'StackPilot AI' });
+
+  // Empty / omitted expectedChannelId passes
+  const omitted = await verifyAuthenticatedYouTubeChannel({
+    accessToken: 'tok_secret_123',
+    expectedChannelId: '',
+    fetchImpl: makeFetch({ items: [{ id: 'UC_ANY_02', snippet: { title: 'Channel Two' } }] }),
+  });
+  assert.deepEqual(omitted, { channelId: 'UC_ANY_02', channelTitle: 'Channel Two' });
+
+  // Mismatched expectedChannelId fails closed without leaking tokens
+  await assert.rejects(
+    () => verifyAuthenticatedYouTubeChannel({
+      accessToken: 'tok_secret_123',
+      expectedChannelId: 'UC_EXPECTED_01',
+      fetchImpl: makeFetch({ items: [{ id: 'UC_WRONG_99', snippet: { title: 'Other Channel' } }] }),
+    }),
+    (err) => {
+      assert.match(err.message, /YouTube channel mismatch: authenticated channel does not match YOUTUBE_EXPECTED_CHANNEL_ID/);
+      assert.doesNotMatch(err.message, /tok_secret_123/);
+      assert.doesNotMatch(err.message, /UC_EXPECTED_01/);
+      assert.doesNotMatch(err.message, /UC_WRONG_99/);
+      return true;
+    },
+  );
+
+  // Missing channel in API response fails closed
+  await assert.rejects(
+    () => verifyAuthenticatedYouTubeChannel({
+      accessToken: 'tok_secret_123',
+      expectedChannelId: 'UC_EXPECTED_01',
+      fetchImpl: makeFetch({ items: [] }),
+    }),
+    /YouTube channel verification failed: no channel returned/,
+  );
 });

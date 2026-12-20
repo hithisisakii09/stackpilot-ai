@@ -52,6 +52,7 @@ const {
   selectNextTargetForShort,
   renderSlideHtml,
   exchangeYouTubeRefreshToken,
+  verifyAuthenticatedYouTubeChannel,
   fetchRecentYouTubeUploads,
   findLiveUploadedTargets,
   syncExistingUploadPrivacyStatuses,
@@ -121,6 +122,7 @@ if (isDryRun || !isLive) {
       process.env.YOUTUBE_CLIENT_SECRET &&
       process.env.YOUTUBE_REFRESH_TOKEN
     ),
+    expectedChannelIdConfigured: Boolean(process.env.YOUTUBE_EXPECTED_CHANNEL_ID?.trim()),
     geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
     eligibleCount: eligibleTargets.length,
     uploadedCount: (existingUploads.uploads || []).length,
@@ -158,6 +160,19 @@ if (allowLiveYouTube && allowLiveAi) {
     const safeErr = redactSecrets(err.message || String(err));
     process.stderr.write(`[agent-youtube-shorts] OAuth refresh failed: ${safeErr}\n`);
     writeFailureSummary(reportOutPath, 'oauth_refresh', safeErr);
+    process.exit(1);
+  }
+
+  try {
+    const verifiedChannel = await verifyAuthenticatedYouTubeChannel({
+      accessToken: youtubeAccessToken,
+      expectedChannelId: process.env.YOUTUBE_EXPECTED_CHANNEL_ID,
+    });
+    process.stderr.write(`[agent-youtube-shorts] Verified authenticated YouTube channel (${verifiedChannel.channelId}).\n`);
+  } catch (err) {
+    const safeErr = redactSecrets(err.message || String(err));
+    process.stderr.write(`[agent-youtube-shorts] YouTube channel verification failed: ${safeErr}\n`);
+    writeFailureSummary(reportOutPath, 'channel_verification', safeErr);
     process.exit(1);
   }
 
