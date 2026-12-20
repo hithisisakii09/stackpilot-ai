@@ -100,6 +100,26 @@
         "https://stackpilotai.app/compare/hubspot-vs-pipedrive/"
       ],
       "ownerApprovalRequired": true
+    },
+    {
+      "id": "outreach-semrush-2026-12-20",
+      "vendorSlug": "semrush",
+      "outreachType": "partner_program_inquiry",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-20",
+      "recipientTarget": "Official Partner Program Portal / Vendor Partnerships Team",
+      "subject": "Semrush Partnership Program Inquiry and Directory Documentation Review",
+      "body": "Hello Semrush Partnerships Team,\n\nWe are currently updating our software directory profiles at StackPilot AI to ensure prospective enterprise buyers have access to precise, verified pricing and governance data for your platform. \n\nTo ensure our coverage is completely accurate, we have published an overview and a comparative analysis at https://stackpilotai.app/software/semrush/ and https://stackpilotai.app/compare/semrush-vs-ahrefs/.\n\nOur documentation currently reflects your tiered plans as detailed on your official pricing page (https://www.semrush.com/pricing/seo-ai-search/), noting specific tiers such as SEO at $139/month, Starter at $199/month, Pro+ at $299/month, and custom Advanced options. We also outline your multi-seat licensing and usage governance structures based on your user management documentation (https://www.semrush.com/kb/1409-user-management).\n\nAdditionally, we are writing to inquire about your official partner and affiliate terms. Could you please direct us to the correct contact or application process for your official partner initiatives, such as the details outlined at https://www.semrush.com/lp/affiliate-program/en/? We want to make sure our referral links and partnership details align properly with your official guidelines.\n\nThank you for your time and assistance in verifying these details.\n\nBest regards,\nStackPilot AI Directory Team",
+      "referencedOfficialUrls": [
+        "https://www.semrush.com/lp/affiliate-program/en/",
+        "https://www.semrush.com/pricing/seo-ai-search/",
+        "https://www.semrush.com/kb/1409-user-management"
+      ],
+      "liveSiteUrls": [
+        "https://stackpilotai.app/software/semrush/",
+        "https://stackpilotai.app/compare/semrush-vs-ahrefs/"
+      ],
+      "ownerApprovalRequired": true
     }
   ]
 }
