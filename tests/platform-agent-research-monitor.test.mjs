@@ -9,8 +9,11 @@ import {
   fetchVendorDocument,
   runResearchMonitor,
   refreshVerifiedFactsCheckedAt,
+  extractOfficialVendorEmails,
+  discoverVendorContacts,
   formatMonitorReportMarkdown
 } from '../src/platform/agents/research-monitor.mjs';
+import { validateAffiliateCandidates } from '../src/lib/affiliate-readiness.mjs';
 import { validateVerifiedVendorFacts } from '../src/lib/verified-vendor-facts.mjs';
 import { auditLocalControlPlaneExport } from '../src/lib/local-control-plane-export.mjs';
 import { routeAiRequest } from '../src/platform/ai/router.mjs';
@@ -348,4 +351,135 @@ test('refreshVerifiedFactsCheckedAt bumps only pairs whose URLs are all unchange
   assert.equal(verifiedFacts[unchangedSlug].checkedAt, originalUnchangedDate);
   // Schema remains valid
   assert.doesNotThrow(() => validateVerifiedVendorFacts(updated));
+});
+
+test('extractOfficialVendorEmails filters third-party/noreply/privacy/assets and ranks partners/affiliates first', () => {
+  const html = `
+    <html>
+      <body>
+        <a href="mailto:hello@hubspot.com">Say hi</a>
+        <a href="mailto:privacy@hubspot.com">Privacy</a>
+        <a href="mailto:no-reply@hubspot.com">No reply</a>
+        <a href="mailto:partners@hubspot.com?subject=Hi">Partners</a>
+        <a href="mailto:affiliates@marketing.hubspot.com">Affiliates</a>
+        <a href="mailto:partners@evil.example">Third party</a>
+        <img src="banner@2x.png" alt="logo@hubspot.com.png" />
+        <p>Write to support@hubspot.com or billing@hubspot.com or legal@hubspot.com or dpo@hubspot.com or mailer-daemon@hubspot.com.</p>
+      </body>
+    </html>
+  `;
+  const emails = extractOfficialVendorEmails(html, 'hubspot.com');
+  assert.deepEqual(emails, [
+    'affiliates@marketing.hubspot.com',
+    'partners@hubspot.com',
+    'support@hubspot.com',
+    'hello@hubspot.com'
+  ]);
+});
+
+test('discoverVendorContacts preserves existing verified contacts and fails closed on HTTP 403/401/network errors', async () => {
+  const products = JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url), 'utf8'));
+  const baseCandidates = [
+    {
+      productId: 'hubspot',
+      programUrl: 'https://www.hubspot.com/partners/affiliates',
+      researchStatus: 'candidate',
+      sourceLoggedOn: '2026-10-31',
+      lastReviewedOn: '2026-11-04',
+      applicationStatus: 'not-applied',
+      applicationSubmittedAt: null,
+      acceptedByProgram: false,
+      acceptedTerms: false,
+      trackingUrl: null,
+      earningsReported: null,
+      nextResearchAction: 'assess-eligibility',
+      contactEmail: 'existing-partner@hubspot.com',
+      contactEmailSourceUrl: 'https://www.hubspot.com/partners/affiliates',
+      contactEmailVerified: true
+    },
+    {
+      productId: 'pipedrive',
+      programUrl: 'https://www.pipedrive.com/en/affiliate-partnership',
+      researchStatus: 'candidate',
+      sourceLoggedOn: '2026-10-31',
+      lastReviewedOn: '2026-11-04',
+      applicationStatus: 'not-applied',
+      applicationSubmittedAt: null,
+      acceptedByProgram: false,
+      acceptedTerms: false,
+      trackingUrl: null,
+      earningsReported: null,
+      nextResearchAction: 'assess-eligibility'
+    },
+    {
+      productId: 'kinsta',
+      programUrl: 'https://kinsta.com/affiliates/',
+      researchStatus: 'candidate',
+      sourceLoggedOn: '2026-10-31',
+      lastReviewedOn: '2026-11-04',
+      applicationStatus: 'not-applied',
+      applicationSubmittedAt: null,
+      acceptedByProgram: false,
+      acceptedTerms: false,
+      trackingUrl: null,
+      earningsReported: null,
+      nextResearchAction: 'check-content-depth'
+    }
+  ];
+
+  const requestedUrls = [];
+  const fetchImpl = async (url) => {
+    requestedUrls.push(url);
+    if (url.includes('pipedrive.com/en/affiliate-partnership')) {
+      return { ok: true, status: 200, async text() { return '<a href="mailto:affiliates@pipedrive.com">Join</a>'; } };
+    }
+    if (url.includes('kinsta.com/affiliates')) {
+      return { ok: false, status: 403, async text() { return 'Forbidden'; } };
+    }
+    if (url.includes('kinsta.com/docs')) {
+      return { ok: false, status: 401, async text() { return 'Unauthorized'; } };
+    }
+    throw new Error('ECONNRESET');
+  };
+
+  const result = await discoverVendorContacts({
+    candidates: baseCandidates,
+    products,
+    verifiedVendorFacts: verifiedFacts,
+    fetchImpl,
+    nowIso: '2026-12-20T02:30:00.000Z'
+  });
+
+  assert.deepEqual(result.skippedVerified, ['hubspot']);
+  assert.ok(requestedUrls.every(u => !u.includes('hubspot.com')), 'Must not re-fetch already verified vendor');
+  assert.equal(result.discovered.length, 1);
+  assert.deepEqual(result.discovered[0], {
+    productId: 'pipedrive',
+    contactEmail: 'affiliates@pipedrive.com',
+    contactEmailSourceUrl: 'https://www.pipedrive.com/en/affiliate-partnership',
+    contactEmailVerified: true
+  });
+  assert.deepEqual(result.notFound, ['kinsta']);
+  assert.ok(result.errors.some(e => e.productId === 'kinsta' && e.httpStatus === 403));
+
+  const updated = baseCandidates.map(c => c.productId === 'pipedrive' ? { ...c, ...result.discovered[0] } : c);
+  assert.equal(validateAffiliateCandidates(updated, products, { today: '2026-12-20' }), 3);
+
+  assert.throws(
+    () => validateAffiliateCandidates([{ ...baseCandidates[1], contactEmail: 'evil@other.example', contactEmailSourceUrl: 'https://www.pipedrive.com/en/affiliate-partnership', contactEmailVerified: true }], products, { today: '2026-12-20' }),
+    /contactEmail/i
+  );
+  assert.throws(
+    () => validateAffiliateCandidates([{ ...baseCandidates[1], contactEmail: 'affiliates@pipedrive.com', contactEmailSourceUrl: 'http://www.pipedrive.com/en/affiliate-partnership', contactEmailVerified: true }], products, { today: '2026-12-20' }),
+    /contactEmailSourceUrl/i
+  );
+  assert.throws(
+    () => validateAffiliateCandidates([{ ...baseCandidates[1], contactEmail: null, contactEmailSourceUrl: null, contactEmailVerified: true }], products, { today: '2026-12-20' }),
+    /Verified contact email/i
+  );
+
+  const md = formatMonitorReportMarkdown({ updatedAt: '2026-12-20T02:30:00.000Z', counts: {}, results: [] }, result);
+  assert.match(md, /## Discovered Vendor Contacts/);
+  assert.match(md, /pipedrive/);
+  assert.doesNotMatch(md, /affiliates@pipedrive\.com/);
 });

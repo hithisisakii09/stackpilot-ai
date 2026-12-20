@@ -5,8 +5,11 @@ import {
   collectMonitoredVendorUrls,
   runResearchMonitor,
   refreshVerifiedFactsCheckedAt,
+  discoverVendorContacts,
   formatMonitorReportMarkdown
 } from '../src/platform/agents/research-monitor.mjs';
+import { collectAllowedOfficialUrls } from '../src/platform/agents/vendor-outreach.mjs';
+import { validateAffiliateCandidates } from '../src/lib/affiliate-readiness.mjs';
 import { validateExtendedCatalog } from '../src/lib/extended-catalog.mjs';
 import { validateVerifiedVendorFacts } from '../src/lib/verified-vendor-facts.mjs';
 import { syncPublicSitemap } from '../src/lib/sitemap-sync.mjs';
@@ -27,6 +30,8 @@ const reportOut = reportIdx >= 0 ? process.argv[reportIdx + 1] : null;
 const factsPath = join(root, 'src', 'data', 'verified-vendor-facts.json');
 const extendedCatalogPath = join(root, 'src', 'data', 'extended-catalog.json');
 const fingerprintsPath = join(root, 'src', 'data', 'vendor-doc-fingerprints.json');
+const affiliateProgramsPath = join(root, 'src', 'data', 'affiliate-programs.json');
+const productsPath = join(root, 'src', 'data', 'products.json');
 
 const verifiedFacts = JSON.parse(readFileSync(factsPath, 'utf8'));
 const fingerprints = JSON.parse(readFileSync(fingerprintsPath, 'utf8'));
@@ -75,6 +80,7 @@ if (!liveMode) {
     })
   });
 
+  let vendorContacts = null;
   if (result.ok && updateFingerprints) {
     const serialized = JSON.stringify(result.updatedFingerprints, null, 2) + '\n';
     writeFileSync(fingerprintsPath, serialized, 'utf8');
@@ -115,7 +121,7 @@ if (!liveMode) {
     }
   }
 
-  const markdown = formatMonitorReportMarkdown(result);
+  const markdown = formatMonitorReportMarkdown(result, vendorContacts);
   if (reportOut) {
     writeFileSync(reportOut, markdown, 'utf8');
   }

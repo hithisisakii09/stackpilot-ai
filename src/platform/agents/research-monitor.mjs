@@ -1,6 +1,49 @@
 import { createHash } from 'node:crypto';
 import { SITE_ORIGIN } from '../../lib/site-origin.mjs';
 import { validateVerifiedVendorFacts } from '../../lib/verified-vendor-facts.mjs';
+import { collectAllowedOfficialUrls } from './vendor-outreach.mjs';
+
+const VENDOR_DOMAIN_BY_ID = Object.freeze({
+  hubspot: 'hubspot.com',
+  pipedrive: 'pipedrive.com',
+  semrush: 'semrush.com',
+  ahrefs: 'ahrefs.com',
+  kinsta: 'kinsta.com',
+  cloudways: 'cloudways.com'
+});
+
+const IGNORED_EMAIL_LOCALS = new Set([
+  'noreply',
+  'no-reply',
+  'donotreply',
+  'privacy',
+  'legal',
+  'security',
+  'abuse',
+  'dpo',
+  'gdpr',
+  'billing',
+  'postmaster',
+  'webmaster',
+  'mailer-daemon'
+]);
+
+const EMAIL_PRIORITY_PREFIXES = Object.freeze([
+  'affiliate',
+  'affiliates',
+  'partner',
+  'partners',
+  'partnerships',
+  'press',
+  'media',
+  'contact',
+  'support',
+  'hello'
+]);
+
+const ASSET_EXTENSION_PATTERN = /\.(?:png|jpe?g|gif|svg|webp|ico|css|js|mjs|woff2?|ttf|eot|pdf|zip|json|xml|map)$/i;
+const EMAIL_SCAN_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const MAILTO_SCAN_PATTERN = /mailto:([^"'?\s<>]+)/gi;
 
 const OFFICIAL_VENDOR_DOMAINS = Object.freeze([
   'hubspot.com',
@@ -450,10 +493,225 @@ export function refreshVerifiedFactsCheckedAt(verifiedFacts, monitorResult, date
   return next;
 }
 
+function rankVendorEmailLocal(localPart) {
+  const normalized = localPart.toLowerCase();
+  for (let i = 0; i < EMAIL_PRIORITY_PREFIXES.length; i++) {
+    const prefix = EMAIL_PRIORITY_PREFIXES[i];
+    if (normalized === prefix || normalized.startsWith(prefix + '+') || normalized.startsWith(prefix + '.')) {
+      return i;
+    }
+  }
+  return EMAIL_PRIORITY_PREFIXES.length;
+}
+
+/**
+ * Extracts and ranks official-domain emails from HTML (mailto: links and plain text).
+ * Filters out third-party domains, noreply/compliance/billing aliases, and asset strings.
+ */
+export function extractOfficialVendorEmails(html, officialDomain) {
+  if (typeof html !== 'string' || !html || typeof officialDomain !== 'string') return [];
+  const targetDomain = officialDomain.trim().toLowerCase().replace(/^\.+|\.+$/g, '');
+  if (!targetDomain || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(targetDomain)) return [];
+
+  const candidates = new Set();
+  const collectCandidate = (rawEmail) => {
+    if (typeof rawEmail !== 'string') return;
+    const cleaned = decodeBasicEntities(rawEmail).trim().replace(/^[,;:(<]+|[,;:)>.\]]+$/g, '').toLowerCase();
+    if (!cleaned || cleaned.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleaned)) return;
+    if (ASSET_EXTENSION_PATTERN.test(cleaned)) return;
+    const [localPart, host] = cleaned.split('@');
+    if (!localPart || !host) return;
+    if (host !== targetDomain && !host.endsWith('.' + targetDomain)) return;
+    if (IGNORED_EMAIL_LOCALS.has(localPart)) return;
+    if (/(?:noreply|no-reply|donotreply|mailer-daemon)/i.test(localPart)) return;
+    if (/\b\d+x\b/i.test(localPart)) return;
+    candidates.add(cleaned);
+  };
+
+  let match;
+  MAILTO_SCAN_PATTERN.lastIndex = 0;
+  while ((match = MAILTO_SCAN_PATTERN.exec(html)) !== null) {
+    try {
+      collectCandidate(decodeURIComponent(match[1]));
+    } catch {
+      collectCandidate(match[1]);
+    }
+  }
+
+  const plainText = normalizeDocumentText(html);
+  EMAIL_SCAN_PATTERN.lastIndex = 0;
+  while ((match = EMAIL_SCAN_PATTERN.exec(plainText)) !== null) {
+    collectCandidate(match[0]);
+  }
+
+  return [...candidates].sort((a, b) => {
+    const rankDiff = rankVendorEmailLocal(a.split('@')[0]) - rankVendorEmailLocal(b.split('@')[0]);
+    if (rankDiff !== 0) return rankDiff;
+    return a.localeCompare(b, 'en');
+  });
+}
+
+async function fetchRawVendorHtml({
+  url,
+  fetchImpl,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxBytes = DEFAULT_MAX_BYTES
+}) {
+  let currentUrl = assertAllowedVendorUrl(url);
+  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
+    let response;
+    try {
+      response = await fetchImpl(currentUrl, {
+        method: 'GET',
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1'
+        },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+    } catch (err) {
+      const errorCode = err && typeof err === 'object' && (err.name === 'AbortError' || err.name === 'TimeoutError')
+        ? 'timeout'
+        : 'network_error';
+      return { ok: false, url, httpStatus: null, html: null, errorCode };
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers?.get?.('location');
+      if (!location || hop === MAX_REDIRECT_HOPS) {
+        return { ok: false, url, httpStatus: response.status, html: null, errorCode: 'redirect_blocked' };
+      }
+      try {
+        currentUrl = assertAllowedVendorUrl(new URL(location, currentUrl).href);
+        continue;
+      } catch {
+        return { ok: false, url, httpStatus: response.status, html: null, errorCode: 'redirect_blocked' };
+      }
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        url,
+        httpStatus: Number.isInteger(response.status) ? response.status : null,
+        html: null,
+        errorCode: `http_${response.status}`
+      };
+    }
+
+    const html = await response.text();
+    if (Buffer.byteLength(html, 'utf8') > maxBytes) {
+      return { ok: false, url, httpStatus: response.status, html: null, errorCode: 'response_too_large' };
+    }
+
+    return { ok: true, url: currentUrl, httpStatus: response.status, html, errorCode: null };
+  }
+  return { ok: false, url, httpStatus: null, html: null, errorCode: 'redirect_blocked' };
+}
+
+/**
+ * Checks each unverified vendor's official programUrl and monitored verified-vendor-facts URLs
+ * for a genuine official-domain contact email. Never fabricates emails and fails closed on errors.
+ */
+export async function discoverVendorContacts({
+  candidates,
+  products,
+  verifiedVendorFacts,
+  fetchImpl = globalThis.fetch,
+  nowIso = new Date().toISOString(),
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxBytes = DEFAULT_MAX_BYTES
+} = {}) {
+  if (!Array.isArray(candidates)) throw new Error('Affiliate candidates must be an array');
+  if (typeof fetchImpl !== 'function') throw new Error('Missing fetch implementation');
+
+  const allowedUrls = collectAllowedOfficialUrls(candidates, verifiedVendorFacts);
+  const monitoredUrls = collectMonitoredVendorUrls(verifiedVendorFacts).map(entry => entry.url);
+  const productIds = Array.isArray(products) ? new Set(products.map(p => p.id)) : null;
+
+  const discovered = [];
+  const skippedVerified = [];
+  const notFound = [];
+  const errors = [];
+
+  for (const candidate of candidates) {
+    const productId = candidate?.productId;
+    if (typeof productId !== 'string' || !productId) continue;
+    if (productIds && !productIds.has(productId)) continue;
+
+    if (candidate.contactEmailVerified === true && typeof candidate.contactEmail === 'string' && candidate.contactEmail) {
+      skippedVerified.push(productId);
+      continue;
+    }
+
+    const officialDomain = VENDOR_DOMAIN_BY_ID[productId];
+    if (!officialDomain) {
+      notFound.push(productId);
+      continue;
+    }
+
+    const candidateUrls = [];
+    if (typeof candidate.programUrl === 'string' && allowedUrls.has(candidate.programUrl)) {
+      candidateUrls.push(candidate.programUrl);
+    }
+    for (const url of monitoredUrls) {
+      if (!allowedUrls.has(url) || candidateUrls.includes(url)) continue;
+      try {
+        const host = new URL(url).hostname.toLowerCase();
+        if (host === officialDomain || host.endsWith('.' + officialDomain)) {
+          candidateUrls.push(url);
+        }
+      } catch {
+        // Ignore malformed URLs
+      }
+    }
+
+    let foundForVendor = null;
+    for (const sourceUrl of candidateUrls) {
+      const fetched = await fetchRawVendorHtml({ url: sourceUrl, fetchImpl, timeoutMs, maxBytes });
+      if (!fetched.ok) {
+        errors.push(Object.freeze({
+          productId,
+          url: sourceUrl,
+          httpStatus: fetched.httpStatus,
+          errorCode: fetched.errorCode
+        }));
+        continue;
+      }
+      const emails = extractOfficialVendorEmails(fetched.html, officialDomain);
+      if (emails.length > 0) {
+        foundForVendor = Object.freeze({
+          productId,
+          contactEmail: emails[0],
+          contactEmailSourceUrl: sourceUrl,
+          contactEmailVerified: true
+        });
+        break;
+      }
+    }
+
+    if (foundForVendor) {
+      discovered.push(foundForVendor);
+    } else {
+      notFound.push(productId);
+    }
+  }
+
+  return Object.freeze({
+    ok: true,
+    checkedAt: nowIso,
+    discovered: Object.freeze(discovered),
+    skippedVerified: Object.freeze(skippedVerified),
+    notFound: Object.freeze(notFound),
+    errors: Object.freeze(errors)
+  });
+}
+
 /**
  * Formats a Markdown drift report for GitHub Step Summary and PR bodies.
  */
-export function formatMonitorReportMarkdown(result) {
+export function formatMonitorReportMarkdown(result, vendorContacts = null) {
   const lines = [
     '# Agent 1 — Daily Vendor Documentation & Pricing Monitor',
     '',
@@ -490,6 +748,19 @@ export function formatMonitorReportMarkdown(result) {
     for (const err of errors) {
       lines.push(`- ${err.url} — \`${err.errorCode}\` (HTTP ${err.httpStatus ?? 'null'})`);
     }
+    lines.push('');
+  }
+
+  if (vendorContacts && typeof vendorContacts === 'object') {
+    const discoveredSlugs = (vendorContacts.discovered ?? []).map(d => d.productId);
+    const skippedCount = (vendorContacts.skippedVerified ?? []).length;
+    const notFoundSlugs = vendorContacts.notFound ?? [];
+    const errorCount = (vendorContacts.errors ?? []).length;
+    lines.push('## Discovered Vendor Contacts', '');
+    lines.push(`- **Newly discovered:** ${discoveredSlugs.length}${discoveredSlugs.length > 0 ? ` (${discoveredSlugs.join(', ')})` : ''}`);
+    lines.push(`- **Already verified (skipped):** ${skippedCount}`);
+    lines.push(`- **No official email found:** ${notFoundSlugs.length}${notFoundSlugs.length > 0 ? ` (${notFoundSlugs.join(', ')})` : ''}`);
+    lines.push(`- **Fetch errors:** ${errorCount}`);
     lines.push('');
   }
 
