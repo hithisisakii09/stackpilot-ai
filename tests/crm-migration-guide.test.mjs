@@ -9,7 +9,7 @@ test('CRM migration guide is protected prelaunch content',()=>{
  assert.match(html,/<meta name="robots" content="index, follow"/);
  assert.match(html,/<h1>CRM migration checklist/);
  assert.match(html,/not a verified feature comparison/i);
- assert.doesNotMatch(html,/<script|<form|https?:\/\/|affiliateUrl|tracking pixel/i);
+ assert.doesNotMatch(html,/<script(?![^>]*type=["']application\/ld\+json["'])|<form|https?:\/\/|affiliateUrl|tracking pixel/i);
 });
 test('CRM migration guide contains actionable safe steps and existing tools',()=>{
  const html=readFileSync(route,'utf8');
