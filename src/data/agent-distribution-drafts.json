@@ -27,6 +27,36 @@
         "https://knowledge.hubspot.com/import-and-export/export-records",
         "https://support.pipedrive.com/en/article/how-can-i-free-up-space"
       ]
+    },
+    {
+      "id": "dist-df0cd1937892",
+      "targetSlug": "hubspot-vs-pipedrive-seat-scaling-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-20T14:53:04.206Z",
+      "ownerApprovalRequired": true,
+      "channels": {
+        "linkedin": "Evaluating HubSpot vs Pipedrive for your growing sales team? Our new seat scaling and license guide breaks down the hidden costs, tier transitions, and user permission models of both platforms. Avoid unexpected billing surprises as your team expands by understanding how user tiers and add-on hubs impact your total cost of ownership. Read the full analysis here: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/ For official pricing and catalog details, check the HubSpot Product and Services Catalog at https://legal.hubspot.com/hubspot-product-and-services-catalog.",
+        "xThread": [
+          "Scaling a sales team means navigating complex CRM pricing tiers. How do HubSpot and Pipedrive handle seat scaling, minimum user requirements, and feature gates as you grow? 1/3",
+          "HubSpot requires managing tiered hubs and mandatory user minimums, while Pipedrive relies on per-user subscription plans with specific administrative visibility controls. 2/3",
+          "Read our complete seat scaling and license guide to compare costs, data migration options, and storage management before upgrading: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/ 3/3"
+        ],
+        "reddit": {
+          "title": "HubSpot vs Pipedrive Seat Scaling and License Guide",
+          "body": "When scaling a sales team from 5 to 50 users, the pricing mechanics of HubSpot and Pipedrive differ significantly. HubSpot's model involves shifting hub tiers, minimum seat requirements, and modular add-ons, whereas Pipedrive uses a more straightforward per-seat subscription model with tiered feature sets.\n\nWe put together a guide examining how seat scaling, user permissions, and data export/cleanup work on both platforms as organizations grow. You can review the full comparison here: https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/\n\nFor official documentation on product definitions, consult the HubSpot Product and Services Catalog (https://legal.hubspot.com/hubspot-product-and-services-catalog) and Pipedrive support resources (https://support.pipedrive.com/en/article/visibility-and-permissions-overview)."
+        },
+        "newsletterBlurb": "Planning to scale your sales team? Our latest guide breaks down the seat scaling mechanics, license tiers, and cost implications of HubSpot versus Pipedrive. Learn how to navigate user minimums, feature gates, and data management as your organization grows. Read the full breakdown at https://stackpilotai.app/guides/hubspot-vs-pipedrive-seat-scaling-guide/"
+      },
+      "referencedOfficialUrls": [
+        "https://legal.hubspot.com/hubspot-product-and-services-catalog",
+        "https://www.pipedrive.com/en/crm/solutions/nimble-alternative",
+        "https://knowledge.hubspot.com/import-and-export/export-records",
+        "https://support.pipedrive.com/en/article/how-can-i-free-up-space",
+        "https://knowledge.hubspot.com/",
+        "https://support.pipedrive.com/en/article/visibility-and-permissions-overview"
+      ]
     }
   ]
 }
