@@ -111,7 +111,7 @@ if (!liveMode) {
     }
 
     if (factsOrCatalogChanged) {
-      syncPublicSitemap(root);
+      syncPublicSitemap(root, { lastmod: todayIso });
     }
   }
 
