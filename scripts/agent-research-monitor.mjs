@@ -119,44 +119,6 @@ if (!liveMode) {
     if (factsOrCatalogChanged) {
       syncPublicSitemap(root, { lastmod: todayIso });
     }
-
-    if (allowLiveMonitor) {
-      const candidates = JSON.parse(readFileSync(affiliateProgramsPath, 'utf8'));
-      const products = JSON.parse(readFileSync(productsPath, 'utf8'));
-      const allowedOfficialUrls = collectAllowedOfficialUrls(candidates, verifiedFacts);
-      vendorContacts = await discoverVendorContacts({
-        candidates,
-        products,
-        verifiedVendorFacts: verifiedFacts,
-        nowIso: now
-      });
-
-      const discoveredByProduct = new Map(
-        vendorContacts.discovered
-          .filter(d => allowedOfficialUrls.has(d.contactEmailSourceUrl) && d.contactEmailVerified === true)
-          .map(d => [d.productId, d])
-      );
-
-      if (discoveredByProduct.size > 0) {
-        const nextCandidates = candidates.map((entry) => {
-          if (entry.contactEmailVerified === true) return entry;
-          const found = discoveredByProduct.get(entry.productId);
-          if (!found) return entry;
-          return {
-            ...entry,
-            contactEmail: found.contactEmail,
-            contactEmailSourceUrl: found.contactEmailSourceUrl,
-            contactEmailVerified: true
-          };
-        });
-        try {
-          validateAffiliateCandidates(nextCandidates, products, { today: todayIso });
-          writeFileSync(affiliateProgramsPath, JSON.stringify(nextCandidates, null, 2) + '\n', 'utf8');
-        } catch {
-          // Keep existing affiliate-programs.json untouched if validation fails
-        }
-      }
-    }
   }
 
   const markdown = formatMonitorReportMarkdown(result, vendorContacts);
