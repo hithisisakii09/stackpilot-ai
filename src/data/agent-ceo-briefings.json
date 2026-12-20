@@ -84,6 +84,48 @@
       ],
       "aiSynthesized": true,
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "ceo-briefing-2026-12-20",
+      "generatedAt": "2026-12-20",
+      "snapshot": {
+        "researchMonitor": {
+          "monitoredUrlCount": 12,
+          "baselinedUrlCount": 12,
+          "lastUpdatedAt": "2026-12-20T08:38:38.704Z"
+        },
+        "seoBuilder": {
+          "publishedGuidesCount": 9,
+          "pendingTopicsCount": 9,
+          "publicSitemapUrlCount": 67
+        },
+        "trafficDistribution": {
+          "pendingPacksCount": 1,
+          "uncoveredPublishedCount": 11
+        },
+        "vendorOutreach": {
+          "totalCatalogVendors": 6,
+          "pendingDraftsCount": 5,
+          "remainingVendorsCount": 1,
+          "activeAffiliateLinksCount": 0
+        },
+        "governanceAndRevenue": {
+          "monthlyBudgetINR": 0,
+          "affiliateActivationApproved": false,
+          "verifiedRevenueMinorUnits": 0,
+          "externalClicksLast7d": null,
+          "externalImpressionsLast7d": null,
+          "estimatedAiSpendMinor": 0
+        }
+      },
+      "executiveSummary": "StackPilot AI currently monitors 12 baselined URLs while maintaining 9 published guides and 67 public sitemap URLs. Vendor outreach catalog stands at 6 vendors with 5 pending drafts, and affiliate activation remains unapproved with zero verified revenue and uncollected external analytics data. Operations continue with zero monthly budget expenditure and 1 pending traffic distribution pack.",
+      "topPriorities": [
+        "Process the remaining 5 vendor outreach pending drafts to expand catalog engagement within the vendor ecosystem.",
+        "Resolve the 9 pending SEO builder topics to increase the published guide inventory and sitemap coverage.",
+        "Address the pending traffic distribution pack to cover the 11 uncovered published assets."
+      ],
+      "aiSynthesized": true,
+      "estimatedCostMinor": 0
     }
   ]
 }
