@@ -49,7 +49,7 @@ jobs:
       - name: Check for fingerprint changes
         id: diff
         run: |
-          if git diff --quiet src/data/vendor-doc-fingerprints.json src/data/verified-vendor-facts.json src/data/extended-catalog.json public/sitemap.xml; then
+          if git diff --quiet src/data/vendor-doc-fingerprints.json src/data/verified-vendor-facts.json src/data/extended-catalog.json public/sitemap.xml src/data/affiliate-programs.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No vendor documentation changes detected"
           else
@@ -73,7 +73,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add src/data/vendor-doc-fingerprints.json src/data/verified-vendor-facts.json src/data/extended-catalog.json public/sitemap.xml
+          git add src/data/vendor-doc-fingerprints.json src/data/verified-vendor-facts.json src/data/extended-catalog.json public/sitemap.xml src/data/affiliate-programs.json
           git commit -m "chore(agent-1): update vendor documentation fingerprints (${DATE})"
           git fetch origin "${BRANCH}" 2>/dev/null || true
           git push -u --force-with-lease origin "${BRANCH}"

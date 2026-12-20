@@ -5,9 +5,11 @@
 const fields = [
   'productId','programUrl','researchStatus','sourceLoggedOn','lastReviewedOn','applicationStatus',
   'applicationSubmittedAt','acceptedByProgram','acceptedTerms','trackingUrl',
-  'earningsReported','nextResearchAction'
+  'earningsReported','nextResearchAction',
+  'contactEmail','contactEmailSourceUrl','contactEmailVerified'
 ];
-const requiredFields=fields.filter(field=>field!=='lastReviewedOn');
+const optionalFields = new Set(['lastReviewedOn','contactEmail','contactEmailSourceUrl','contactEmailVerified']);
+const requiredFields = fields.filter(field => !optionalFields.has(field));
 const allowedActions = new Set([
  'assess-eligibility','locate-official-program','check-content-depth',
  'confirm-traffic-requirements','check-payout-eligibility','draft-unsubmitted-application',
@@ -34,6 +36,16 @@ function validOfficialUrl(value, productId) {
  }catch{return false;}
 }
 
+function validOfficialEmail(value, productId) {
+ if (typeof value !== 'string' || value.length === 0 || value.length > 254) return false;
+ if (/[\s<>]/.test(value)) return false;
+ if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(value)) return false;
+ const domain = officialDomains.get(productId);
+ if (!domain) return false;
+ const host = value.split('@')[1]?.toLowerCase() ?? '';
+ return host === domain || host.endsWith('.' + domain);
+}
+
 export function validateAffiliateCandidates(candidates, products, {today=new Date().toISOString().slice(0,10)}={}) {
  if (!parseDate(today)) throw new Error('Invalid reference date');
  if(!Array.isArray(candidates)) throw new Error('Affiliate candidates must be an array');
@@ -44,8 +56,7 @@ export function validateAffiliateCandidates(candidates, products, {today=new Dat
   const keys=lead&&typeof lead==='object'&&!Array.isArray(lead)?Object.keys(lead):[];
   if (!lead || typeof lead!=='object'||Array.isArray(lead) ||
     requiredFields.some(k=>!Object.hasOwn(lead,k)) ||
-    keys.some(k=>!fields.includes(k)) ||
-    (keys.length!==requiredFields.length && keys.length!==fields.length)) {
+    keys.some(k=>!fields.includes(k))) {
    throw new Error('Invalid affiliate field set');
   }
   if(!productIds.has(lead.productId)) throw new Error('Unknown product in affiliate intake');
@@ -61,6 +72,23 @@ export function validateAffiliateCandidates(candidates, products, {today=new Dat
   if(lead.acceptedTerms!==false) throw new Error('Affiliate contract cannot be accepted automatically');
   if(lead.trackingUrl!==null) throw new Error('Affiliate tracking URL activation prohibited');
   if(lead.earningsReported!==null) throw new Error('Unverified affiliate earnings prohibited');
+  const hasContactEmail = Object.hasOwn(lead, 'contactEmail');
+  const hasContactSourceUrl = Object.hasOwn(lead, 'contactEmailSourceUrl');
+  const hasContactVerified = Object.hasOwn(lead, 'contactEmailVerified');
+  if (hasContactEmail && lead.contactEmail !== null && !validOfficialEmail(lead.contactEmail, lead.productId)) {
+   throw new Error('Invalid official vendor contactEmail');
+  }
+  if (hasContactSourceUrl && lead.contactEmailSourceUrl !== null && !validOfficialUrl(lead.contactEmailSourceUrl, lead.productId)) {
+   throw new Error('Invalid official vendor contactEmailSourceUrl');
+  }
+  if (hasContactVerified && typeof lead.contactEmailVerified !== 'boolean') {
+   throw new Error('contactEmailVerified must be a boolean');
+  }
+  if (lead.contactEmailVerified === true) {
+   if (!validOfficialEmail(lead.contactEmail, lead.productId) || !validOfficialUrl(lead.contactEmailSourceUrl, lead.productId)) {
+    throw new Error('Verified contact email requires valid official contactEmail and contactEmailSourceUrl');
+   }
+  }
   if(!allowedActions.has(lead.nextResearchAction)) throw new Error('Unsupported research action');
   if(lead.researchStatus==='candidate'){
    if(!validOfficialUrl(lead.programUrl,lead.productId)) throw new Error('Invalid official program source URL/domain');

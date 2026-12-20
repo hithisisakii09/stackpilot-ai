@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { SITE_ORIGIN, canonicalUrl } from '../src/lib/site-origin.mjs';
+import { syncPublicSitemap } from '../src/lib/sitemap-sync.mjs';
 import { buildSoftwareApplicationSchema, buildBreadcrumbSchema } from '../src/lib/structured-data.mjs';
 
 const products = JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url), 'utf8'));
@@ -98,5 +101,34 @@ test('all built public pages have matching canonical tags and zero stackpilot.in
     assert.equal(canonicals.length, 1, `Expected exactly one canonical tag for ${route}`);
     assert.equal(canonicals[0][1], expectedHref, `Canonical must be strict and self-referencing for ${route}`);
     assert.doesNotMatch(html, /stackpilot\.invalid/i, `Found stackpilot.invalid in ${route}`);
+  }
+});
+
+test('syncPublicSitemap forwards lastmod for base routes while preserving each guide generatedAt', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'stackpilot-sitemap-test-'));
+  try {
+    mkdirSync(join(dir, 'src', 'data'), { recursive: true });
+    mkdirSync(join(dir, 'public'), { recursive: true });
+    const rawGuides = readFileSync(new URL('../src/data/agent-buyer-guides.json', import.meta.url), 'utf8');
+    const guidesData = JSON.parse(rawGuides);
+    writeFileSync(join(dir, 'src', 'data', 'agent-buyer-guides.json'), rawGuides, 'utf8');
+
+    const sitemapPath = syncPublicSitemap(dir, { lastmod: '2026-12-20' });
+    const xml = readFileSync(sitemapPath, 'utf8');
+
+    assert.match(xml, new RegExp(`<loc>${canonicalUrl('/')}</loc><lastmod>2026-12-20</lastmod>`));
+    assert.match(xml, new RegExp(`<loc>${canonicalUrl('/compare/')}</loc><lastmod>2026-12-20</lastmod>`));
+    for (const guide of guidesData.guides) {
+      const expectedDate = typeof guide.generatedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(guide.generatedAt)
+        ? guide.generatedAt.slice(0, 10)
+        : '2026-12-20';
+      assert.match(
+        xml,
+        new RegExp(`<loc>${canonicalUrl(`/guides/${guide.slug}/`)}</loc><lastmod>${expectedDate}</lastmod>`),
+        `Expected guide ${guide.slug} to preserve generatedAt ${expectedDate}`
+      );
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
