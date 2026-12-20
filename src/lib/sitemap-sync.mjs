@@ -65,10 +65,10 @@ export function buildSitemapXml(guidesData = rawGuidesData, { lastmod = DEFAULT_
   ].join('\n');
 }
 
-export function syncPublicSitemap(rootDir) {
+export function syncPublicSitemap(rootDir, { lastmod } = {}) {
   const guidesPath = join(rootDir, 'src', 'data', 'agent-buyer-guides.json');
   const guidesData = JSON.parse(readFileSync(guidesPath, 'utf8'));
-  const xml = buildSitemapXml(guidesData);
+  const xml = buildSitemapXml(guidesData, lastmod ? { lastmod } : undefined);
   const sitemapPath = join(rootDir, 'public', 'sitemap.xml');
   writeFileSync(sitemapPath, xml, 'utf8');
   return sitemapPath;
