@@ -42,7 +42,7 @@ test('guide is connected to user tools and contains no remote scripts or form su
  assert.match(content,/href="\/tools\/software-cost-calculator\/"/);
  assert.match(content,/href="\/tools\/requirements-checklist\/"/);
  assert.match(content,/href="\/methodology\/"/);
- assert.doesNotMatch(content,/<script|<form|https?:\/\//i);
+ assert.doesNotMatch(content,/<script(?![^>]*type=["']application\/ld\+json["'])|<form|https?:\/\//i);
  const homepage=readFileSync('src/pages/index.astro','utf8');
  const calculator=readFileSync('src/pages/tools/software-cost-calculator/index.astro','utf8');
  assert.match(homepage,/\/guides\/saas-total-cost-of-ownership\//);

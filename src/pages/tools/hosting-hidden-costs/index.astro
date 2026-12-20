@@ -1,8 +1,20 @@
 ---
 import { canonicalUrl } from '../../../lib/site-origin.mjs';
+import { buildBreadcrumbSchema, buildWebApplicationSchema, serializeJsonLd } from '../../../lib/structured-data.mjs';
 import PublicNav from '../../../components/PublicNav.astro';
 import PublicFooter from '../../../components/PublicFooter.astro';
 import SocialMeta from '../../../components/SocialMeta.astro';
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Tools', url: '/tools/' },
+  { name: 'Hosting hidden costs', url: '/tools/hosting-hidden-costs/' },
+]);
+const appSchema = buildWebApplicationSchema({
+  name: 'Hosting hidden costs worksheet',
+  description: 'Calculate hidden hosting costs from your own estimates: backups, bandwidth, support, migration and overlap.',
+  url: '/tools/hosting-hidden-costs/',
+  category: 'FinanceApplication',
+});
 ---
 <!doctype html>
 <html lang="en">
@@ -14,6 +26,8 @@ import SocialMeta from '../../../components/SocialMeta.astro';
 <title>Hosting hidden costs worksheet | StackPilot AI</title>
 <link rel="stylesheet" href="/styles/executive-theme.css" />
 <SocialMeta title="Hosting hidden costs worksheet | StackPilot AI" description="Calculate hidden hosting costs from your own estimates: backups, bandwidth, support, migration and overlap." canonicalPath="/tools/hosting-hidden-costs/" />
+<script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+<script type="application/ld+json" set:html={serializeJsonLd(appSchema)} />
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>

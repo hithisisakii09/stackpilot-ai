@@ -6,7 +6,7 @@ const goodPage = '<!doctype html><html lang="en"><head><meta name="robots" conte
 const privatePage = '<!doctype html><html lang="en"><head><meta name="robots" content="noindex, nofollow"><title>StackPilot AI</title></head><body><h1>Private</h1></body></html>';
 const policy = {policyVersion:1,monthlyBudgetINR:0,delegatedSpendINR:0,hostingCandidate:'cloudflare-workers',commercialHostingApproved:false,productionLaunchApproved:true,affiliateActivationApproved:false,paidServicesApproved:false};
 const secureCsp = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; worker-src 'none'; media-src 'self'; manifest-src 'self'; upgrade-insecure-requests";
-const headers = '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Content-Security-Policy: '+secureCsp+'\n\n/tools/private-uat-worksheet/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n\n/preview-build/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n\n/research/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n';
+const headers = '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n  Content-Security-Policy: '+secureCsp+'\n\n/tools/private-uat-worksheet/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n\n/preview-build/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n\n/research/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n';
 const robots = 'User-agent: *\nAllow: /\nDisallow: /tools/private-uat-worksheet/\nDisallow: /preview-build/\nDisallow: /research/\nSitemap: https://stackpilotai.app/sitemap.xml\n';
 
 test('audits all generated static routes rather than a fixed hand-written shortlist', () => {
@@ -251,13 +251,17 @@ test('rejects invalid private X-Robots-Tag, nosniff and DENY security header val
   ['X-Robots-Tag','noindex, index'],
   ['X-Robots-Tag','noindex, nofollow, unexpected'],
   ['X-Content-Type-Options','nosniff-but-invalid'],
-  ['X-Frame-Options','DENY-unknown']
+  ['X-Frame-Options','DENY-unknown'],
+  ['Strict-Transport-Security','max-age=3600'],
+  ['Strict-Transport-Security','max-age=31536000']
  ];
  for(const [name,value] of variants){
   const modified=headers.replace(new RegExp('('+name+': )[^\\n]+'),'$1'+value);
   const violations=auditDeploymentConstraints({policy,headers:modified,robots}).violations;
   assert.ok(violations.some(v=>v.includes(name)),name+': '+value+'; '+violations.join(' | '));
  }
+ const withoutHsts=headers.replace(/  Strict-Transport-Security:[^\n]*\n/,'');
+ assert.ok(auditDeploymentConstraints({policy,headers:withoutHsts,robots}).violations.some(v=>v.includes('Strict-Transport-Security')));
  assert.deepEqual(auditDeploymentConstraints({policy,headers,robots}).violations,[]);
 });
 

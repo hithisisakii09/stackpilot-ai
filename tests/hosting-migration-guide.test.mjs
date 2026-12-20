@@ -10,7 +10,7 @@ test('hosting migration guide exists as safely protected static buyer education'
  assert.match(html,/<h1>Hosting migration checklist/);
  assert.match(html,/not a vendor endorsement/i);
  assert.match(html,/not guarantee uninterrupted service/i);
- assert.doesNotMatch(html,/<script|<form|https?:\/\/|affiliateUrl|tracking pixel/i);
+ assert.doesNotMatch(html,/<script(?![^>]*type=["']application\/ld\+json["'])|<form|https?:\/\/|affiliateUrl|tracking pixel/i);
 });
 test('hosting guide covers operational cutover risks and evidence-based checkpoints',()=>{
  const html=readFileSync(route,'utf8');

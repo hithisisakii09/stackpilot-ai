@@ -189,7 +189,7 @@ export function auditDeploymentConstraints({policy,headers,robots}={}) {
     return m?.[1]||'';
   };
   const wildcard=blockFor('/*');
-  for(const name of ['X-Content-Type-Options','X-Frame-Options','Referrer-Policy']) {
+  for(const name of ['X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Strict-Transport-Security']) {
     const count=wildcard.split(/\r?\n/)
       .filter(line=>line.trim().toLowerCase().startsWith(name.toLowerCase()+':')).length;
     if(count!==1) violations.push('Duplicate or missing wildcard header: '+name);
@@ -205,6 +205,10 @@ export function auditDeploymentConstraints({policy,headers,robots}={}) {
     violations.push('Missing or malformed wildcard X-Content-Type-Options: nosniff');
   if(headerValue(wildcard,'X-Frame-Options').toUpperCase()!=='DENY')
     violations.push('Missing or malformed wildcard X-Frame-Options: DENY');
+  const hstsValue=headerValue(wildcard,'Strict-Transport-Security');
+  const hstsDirectives=hstsValue.split(';').map(part=>part.trim().toLowerCase()).filter(Boolean);
+  if(!hstsDirectives.includes('max-age=31536000')||!hstsDirectives.includes('includesubdomains'))
+    violations.push('Missing or malformed wildcard Strict-Transport-Security: max-age=31536000; includeSubDomains');
 
   for(const privateScope of expectedScopes.slice(1)) {
     const scopeBlock=blockFor(privateScope);
