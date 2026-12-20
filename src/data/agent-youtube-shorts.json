@@ -76,6 +76,25 @@
       "privacyStatus": "public",
       "uploadedAt": "2026-12-19T05:07:45.084Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-f490b49afffb",
+      "targetSlug": "kinsta-vs-cloudways-staging-and-backups-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/kinsta-vs-cloudways-staging-and-backups-guide/",
+      "title": "Kinsta vs Cloudways: Staging & Security Compared #Shorts",
+      "hashtags": [
+        "#WebHosting",
+        "#Kinsta",
+        "#Cloudways",
+        "#DevOps",
+        "#Shorts"
+      ],
+      "videoId": "kfsIdSWtLLA",
+      "shortsUrl": "https://youtube.com/shorts/kfsIdSWtLLA",
+      "privacyStatus": "public",
+      "uploadedAt": "2026-12-20T14:19:20.479Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
