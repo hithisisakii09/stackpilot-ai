@@ -690,6 +690,36 @@ async function youtubeApiGetJson(url, accessToken, fetchImpl, timeoutMs) {
   return parsed;
 }
 
+/** Verifies that the authenticated OAuth token belongs to the expected YouTube channel. */
+export async function verifyAuthenticatedYouTubeChannel({
+  accessToken,
+  expectedChannelId,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 15000,
+} = {}) {
+  if (typeof accessToken !== 'string' || !accessToken.trim()) throw new Error('Missing YouTube access token');
+  if (typeof fetchImpl !== 'function') throw new Error('fetchImpl must be a function');
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000) throw new Error('timeoutMs must be between 1 and 30000');
+
+  const channelUrl = new URL('https://www.googleapis.com/youtube/v3/channels');
+  channelUrl.search = new URLSearchParams({ part: 'id,snippet', mine: 'true', maxResults: '1' });
+  const channel = await youtubeApiGetJson(channelUrl, accessToken, fetchImpl, timeoutMs);
+  const actualChannelId = channel.items?.[0]?.id;
+  if (typeof actualChannelId !== 'string' || !actualChannelId.trim()) {
+    throw new Error('YouTube channel verification failed: no channel returned');
+  }
+
+  const normalizedExpected = typeof expectedChannelId === 'string' ? expectedChannelId.trim() : '';
+  if (normalizedExpected && actualChannelId !== normalizedExpected) {
+    throw new Error('YouTube channel mismatch: authenticated channel does not match YOUTUBE_EXPECTED_CHANNEL_ID');
+  }
+
+  return {
+    channelId: actualChannelId,
+    channelTitle: typeof channel.items?.[0]?.snippet?.title === 'string' ? channel.items[0].snippet.title : '',
+  };
+}
+
 /** Reads a bounded number of recent videos from the authenticated channel's uploads playlist. */
 export async function fetchRecentYouTubeUploads({
   accessToken,
