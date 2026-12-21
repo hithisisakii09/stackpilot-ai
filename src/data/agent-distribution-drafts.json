@@ -57,6 +57,34 @@
         "https://knowledge.hubspot.com/",
         "https://support.pipedrive.com/en/article/visibility-and-permissions-overview"
       ]
+    },
+    {
+      "id": "dist-94fba4b02ffe",
+      "targetSlug": "ahrefs-vs-moz-pro-backlink-and-rank-tracking-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/ahrefs-vs-moz-pro-backlink-and-rank-tracking-guide/",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-21T12:44:18.251Z",
+      "ownerApprovalRequired": true,
+      "channels": {
+        "linkedin": "Choosing between Ahrefs and Moz Pro for your SEO stack requires looking closely at how they handle index updates, credit-based pricing, and collaborative workspaces. Our new guide breaks down the core differences in backlink crawling cadence and rank tracking features to help you decide which tool fits your technical requirements and team size. For complete platform details, you can review the Ahrefs shared workspaces documentation (https://help.ahrefs.com/en/articles/3945807-about-shared-workspaces) and explore the Moz Pro product suite (https://moz.com/products). Read the full comparison guide: https://stackpilotai.app/guides/ahrefs-vs-moz-pro-backlink-and-rank-tracking-guide/",
+        "xThread": [
+          "Evaluating Ahrefs vs Moz Pro for backlink analysis and rank tracking? Understanding how each platform updates its index and allocates usage limits is key to making the right choice for your SEO workflow.",
+          "Ahrefs operates on updated credit-based and unlimited tiers (https://help.ahrefs.com/en/articles/9734884-what-is-the-difference-between-credit-based-plans-and-unlimited-credit-plans), whereas Moz Pro structures its tiers by established feature sets and project limits",
+          "Read our complete guide comparing backlink indices, rank tracking cadence, and team collaboration features at https://stackpilotai.app/guides/ahrefs-vs-moz-pro-backlink-and-rank-tracking-guide/"
+        ],
+        "reddit": {
+          "title": "Ahrefs vs Moz Pro: Backlink Index and Rank Tracking Cadence Comparison",
+          "body": "When comparing Ahrefs and Moz Pro, key differences emerge in how frequently their link crawlers update, how rank tracking data is reported, and how subscription tiers are structured. We put together a technical breakdown looking at how credit models, shared workspaces, and feature scopes compare across both tools. You can review the official documentation for Ahrefs credit plans (https://help.ahrefs.com/en/articles/9734884-what-is-the-difference-between-credit-based-plans-and-unlimited-credit-plans) alongside Moz Pro pricing details (https://moz.com/products/pro/pricing) to understand their resource limits. Read the full guide here: https://stackpilotai.app/guides/ahrefs-vs-moz-pro-backlink-and-rank-tracking-guide/"
+        },
+        "newsletterBlurb": "Confused about the differences between Ahrefs and Moz Pro? Our new cadence guide examines how each platform handles backlink index updates, rank tracking frequencies, and user limits. Review the mechanics behind credit models and feature tiers before selecting your next SEO tool. Read the full guide at https://stackpilotai.app/guides/ahrefs-vs-moz-pro-backlink-and-rank-tracking-guide/"
+      },
+      "referencedOfficialUrls": [
+        "https://help.ahrefs.com/en/articles/9734884-what-is-the-difference-between-credit-based-plans-and-unlimited-credit-plans",
+        "https://moz.com/products/pro/pricing",
+        "https://help.ahrefs.com/en/articles/3945807-about-shared-workspaces",
+        "https://moz.com/products"
+      ]
     }
   ]
 }
