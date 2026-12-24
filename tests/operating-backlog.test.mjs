@@ -10,14 +10,14 @@ import { buildOperatingBacklog } from '../src/lib/operating-backlog.mjs';
 
 const make = (updates={}) => ({
   products, evidenceLeads, affiliateCandidates, editorialPackets, policy,
-  today: '2026-11-04', ...updates
+  today: '2026-12-24', ...updates
 });
 
 test('prepared evidence packets stop repeating P30 drafting while every claim stays unreviewed', () => {
   const result=buildOperatingBacklog(make());
   assert.equal(result.mode,'prelaunch');
   assert.equal(result.execution,'advisory-only');
-  assert.equal(result.asOf,'2026-11-04');
+  assert.equal(result.asOf,'2026-12-24');
   assert.equal(result.metrics.catalogCount,6);
   assert.equal(result.metrics.unreviewedProducts,6);
   assert.equal(result.metrics.approvedClaims,0);
