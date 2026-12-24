@@ -86,10 +86,10 @@ jobs:
           git commit -m "feat(agent-4): draft vendor partnership outreach (${DATE})"
           git fetch origin "${BRANCH}" 2>/dev/null || true
           git push -u --force-with-lease origin "${BRANCH}"
-          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING_PR" ]; then
-            gh pr edit "$EXISTING_PR" --body-file /tmp/vendor-outreach-report.md
-            PR_URL=$(gh pr view "$EXISTING_PR" --json url --jq '.url')
+            gh api -X PATCH "repos/${{ github.repository }}/pulls/${EXISTING_PR}" -F body=@/tmp/vendor-outreach-report.md
+            PR_URL="https://github.com/${{ github.repository }}/pull/${EXISTING_PR}"
           else
             PR_URL=$(gh pr create --base main --head "$BRANCH" --title "feat(agent-4): vendor partnership outreach draft (${DATE})" --body-file /tmp/vendor-outreach-report.md)
           fi

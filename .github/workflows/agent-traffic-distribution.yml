@@ -80,10 +80,10 @@ jobs:
           git commit -m "feat(agent-15): draft distribution pack [${DATE}]"
           git fetch origin "${BRANCH}" 2>/dev/null || true
           git push -u --force-with-lease origin "${BRANCH}"
-          EXISTING=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-          if [ -n "$EXISTING" ]; then
-            gh pr edit "$EXISTING" --title "Agent 3: Distribution pack draft [${DATE}]"
-            PR_URL=$(gh pr view "$EXISTING" --json url --jq '.url')
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_PR" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/pulls/${EXISTING_PR}" -f title="Agent 3: Distribution pack draft [${DATE}]"
+            PR_URL="https://github.com/${{ github.repository }}/pull/${EXISTING_PR}"
           else
             PR_URL=$(gh pr create \
               --base main \
