@@ -85,6 +85,35 @@
         "https://help.ahrefs.com/en/articles/3945807-about-shared-workspaces",
         "https://moz.com/products"
       ]
+    },
+    {
+      "id": "dist-0b6658ce656c",
+      "targetSlug": "hubspot-vs-zoho-crm-pricing-and-migration-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-zoho-crm-pricing-and-migration-guide/",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-24T13:50:50.757Z",
+      "ownerApprovalRequired": true,
+      "channels": {
+        "linkedin": "Choosing between HubSpot and Zoho CRM involves balancing upfront costs with long-term migration requirements. Our comprehensive guide breaks down edition tiers, feature limitations, and data transition paths to help teams evaluate their options objectively. For complete details on edition structures, consult the HubSpot Product and Services Catalog (https://legal.hubspot.com/hubspot-product-and-services-catalog) alongside the Zoho CRM Feature List (https://www.zoho.com/crm/complete-feature-list.html). Review data export specifics via HubSpot Knowledge Base (https://knowledge.hubspot.com/) and prepare your transition using the full analysis at https://stackpilotai.app/guides/hubspot-vs-zoho-crm-pricing-and-migration-guide/",
+        "xThread": [
+          "Evaluating HubSpot vs Zoho CRM for your organization? Understanding the pricing tiers and feature gates across editions is critical before committing to a platform. Learn more at https://www.zoho.com/crm/ and https://legal.hubspot.com/hubspot-product-and-services-catalog.",
+          "Migration requires careful planning, especially when exporting historical records and mapping custom fields between systems. Official documentation offers guidance via https://knowledge.hubspot.com/import-and-export/export-records and https://knowledge.hubspot.com/.",
+          "Our detailed breakdown compares pricing structures, edition capabilities, and migration steps to help technical decision-makers plan their transition effectively: https://stackpilotai.app/guides/hubspot-vs-zoho-crm-pricing-and-migration-guide/"
+        ],
+        "reddit": {
+          "title": "HubSpot vs Zoho CRM: Pricing, Edition Comparison, and Migration Overview",
+          "body": "When comparing HubSpot and Zoho CRM, organizations often look closely at how pricing scales across editions and what the data migration path looks like.\n\nTo evaluate features and pricing structures directly, you can review the official documentation:\n- HubSpot Product and Services Catalog: https://legal.hubspot.com/hubspot-product-and-services-catalog\n- Zoho CRM Feature List: https://www.zoho.com/crm/complete-feature-list.html\n- Zoho CRM Overview: https://www.zoho.com/crm/\n\nFor teams planning a transition, data export and system configuration guidelines are available through the HubSpot Knowledge Base (https://knowledge.hubspot.com/ and https://knowledge.hubspot.com/import-and-export/export-records).\n\nA synthesized breakdown of edition tiers, cost considerations, and migration steps can be found in our full guide: https://stackpilotai.app/guides/hubspot-vs-zoho-crm-pricing-and-migration-guide/"
+        },
+        "newsletterBlurb": "Planning a migration between HubSpot and Zoho CRM? Our guide examines edition tiers, pricing structures, and data export steps. Cross-reference vendor details using the HubSpot Product and Services Catalog (https://legal.hubspot.com/hubspot-product-and-services-catalog) and Zoho CRM Feature List (https://www.zoho.com/crm/complete-feature-list.html). Read the full comparison at https://stackpilotai.app/guides/hubspot-vs-zoho-crm-pricing-and-migration-guide/"
+      },
+      "referencedOfficialUrls": [
+        "https://legal.hubspot.com/hubspot-product-and-services-catalog",
+        "https://www.zoho.com/crm/complete-feature-list.html",
+        "https://knowledge.hubspot.com/import-and-export/export-records",
+        "https://www.zoho.com/crm/",
+        "https://knowledge.hubspot.com/"
+      ]
     }
   ]
 }
