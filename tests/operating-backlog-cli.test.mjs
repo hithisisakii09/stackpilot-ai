@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 
-const run = (name,args=['--json','--as-of=2026-11-04'])=>
+const run = (name,args=['--json','--as-of=2026-12-24'])=>
  JSON.parse(execFileSync(process.execPath,[name,...args],{encoding:'utf8'}));
 test('read-only CLI produces bounded JSON queue with no real-world action',()=>{
  const q=run('scripts/operating-backlog.mjs');
- assert.equal(q.asOf,'2026-11-04');
+ assert.equal(q.asOf,'2026-12-24');
  assert.equal(q.execution,'advisory-only');
  assert.equal(q.automatic.length,0);
  assert.equal(q.metrics.programsWithoutPublicAffiliateProgram,1);
