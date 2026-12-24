@@ -13,7 +13,7 @@ const requiredFields = fields.filter(field => !optionalFields.has(field));
 const allowedActions = new Set([
  'assess-eligibility','locate-official-program','check-content-depth',
  'confirm-traffic-requirements','check-payout-eligibility','draft-unsubmitted-application',
- 'recheck-program-status'
+ 'recheck-program-status','monitor-active-link'
 ]);
 const officialDomains = new Map([
  ['pipedrive','pipedrive.com'],['hubspot','hubspot.com'],
@@ -34,6 +34,18 @@ function validOfficialUrl(value, productId) {
   if(!domain || url.protocol!=='https:' ||url.username||url.password||url.search||url.hash||url.port) return false;
   return url.hostname===domain || url.hostname.endsWith('.'+domain);
  }catch{return false;}
+}
+
+function validOfficialTrackingUrl(value, productId) {
+ if (typeof value !== 'string') return false;
+ try {
+  const url = new URL(value);
+  const domain = officialDomains.get(productId);
+  if (!domain || url.protocol !== 'https:' || url.username || url.password || url.hash || url.port) return false;
+  return url.hostname === domain || url.hostname.endsWith('.' + domain);
+ } catch {
+  return false;
+ }
 }
 
 function validOfficialEmail(value, productId) {
@@ -66,11 +78,25 @@ export function validateAffiliateCandidates(candidates, products, {today=new Dat
   const lastReviewedOn=Object.hasOwn(lead,'lastReviewedOn')?lead.lastReviewedOn:null;
   if(lastReviewedOn!==null && (!parseDate(lastReviewedOn)||lastReviewedOn>today))
    throw new Error('Invalid or future affiliate review date');
-  if(lead.applicationStatus!=='not-applied' || lead.applicationSubmittedAt!==null)
+  if (lead.applicationStatus === 'approved') {
+   if (!parseDate(lead.applicationSubmittedAt) || lead.applicationSubmittedAt > today) {
+    throw new Error('Approved affiliate requires a valid non-future applicationSubmittedAt date');
+   }
+   if (lead.acceptedByProgram !== true) throw new Error('Approved affiliate requires acceptedByProgram: true');
+   if (lead.acceptedTerms !== true) throw new Error('Approved affiliate requires acceptedTerms: true');
+   if (!validOfficialTrackingUrl(lead.trackingUrl, lead.productId)) {
+    throw new Error('Approved affiliate requires a valid HTTPS official trackingUrl');
+   }
+  } else if (lead.applicationStatus === 'not-applied') {
+   if (lead.applicationSubmittedAt !== null) {
+    throw new Error('Application submission/status requires owner authorization');
+   }
+   if (lead.acceptedByProgram !== false) throw new Error('Affiliate program approval cannot be asserted');
+   if (lead.acceptedTerms !== false) throw new Error('Affiliate contract cannot be accepted automatically');
+   if (lead.trackingUrl !== null) throw new Error('Affiliate tracking URL activation prohibited');
+  } else {
    throw new Error('Application submission/status requires owner authorization');
-  if(lead.acceptedByProgram!==false) throw new Error('Affiliate program approval cannot be asserted');
-  if(lead.acceptedTerms!==false) throw new Error('Affiliate contract cannot be accepted automatically');
-  if(lead.trackingUrl!==null) throw new Error('Affiliate tracking URL activation prohibited');
+  }
   if(lead.earningsReported!==null) throw new Error('Unverified affiliate earnings prohibited');
   const hasContactEmail = Object.hasOwn(lead, 'contactEmail');
   const hasContactSourceUrl = Object.hasOwn(lead, 'contactEmailSourceUrl');
@@ -105,17 +131,24 @@ export function validateAffiliateCandidates(candidates, products, {today=new Dat
 
 export function createAffiliateResearchQueue(candidates,products,opts={}) {
  validateAffiliateCandidates(candidates,products,opts);
- return candidates.map(lead=>({
-  productId:lead.productId,
-  productName:products.find(p=>p.id===lead.productId).name,
-  researchStatus:lead.researchStatus,
-  sourceUrl:lead.programUrl,
-  sourceLoggedOn:lead.sourceLoggedOn,
-  lastReviewedOn:lead.lastReviewedOn??null,
-  applicationStatus:'not-applied',
-  partnerAcceptance:'not-verified',
-  affiliateReady:false,
-  earningsKnown:false,
-  nextAction:lead.nextResearchAction
- })).sort((a,b)=>a.productId.localeCompare(b.productId,'en'));
+ return candidates.map(lead=>{
+  const isApproved =
+   lead.applicationStatus === 'approved' &&
+   lead.acceptedByProgram === true &&
+   lead.acceptedTerms === true &&
+   validOfficialTrackingUrl(lead.trackingUrl, lead.productId);
+  return {
+   productId:lead.productId,
+   productName:products.find(p=>p.id===lead.productId).name,
+   researchStatus:lead.researchStatus,
+   sourceUrl:lead.programUrl,
+   sourceLoggedOn:lead.sourceLoggedOn,
+   lastReviewedOn:lead.lastReviewedOn??null,
+   applicationStatus:lead.applicationStatus,
+   partnerAcceptance:isApproved ? 'approved' : 'not-verified',
+   affiliateReady:isApproved,
+   earningsKnown:false,
+   nextAction:lead.nextResearchAction
+  };
+ }).sort((a,b)=>a.productId.localeCompare(b.productId,'en'));
 }

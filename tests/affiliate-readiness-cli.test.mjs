@@ -10,7 +10,10 @@ test('affiliate queue represents all catalog products without invented partners'
  assert.equal(result.queue.find(x=>x.productId==='ahrefs').researchStatus,'no-public-program-found');
  assert.equal(result.queue.find(x=>x.productId==='ahrefs').nextAction,'recheck-program-status');
  assert.deepEqual(result.queue.map(x=>x.productId), ['ahrefs','cloudways','hubspot','kinsta','pipedrive','semrush']);
- assert.ok(result.queue.every(x=>!x.affiliateReady && x.applicationStatus==='not-applied'));
+ const cloudways = result.queue.find(x=>x.productId==='cloudways');
+ assert.equal(cloudways.affiliateReady, true);
+ assert.equal(cloudways.applicationStatus, 'approved');
+ assert.ok(result.queue.filter(x=>x.productId!=='cloudways').every(x=>!x.affiliateReady && x.applicationStatus==='not-applied'));
 });
 test('partner research reporting does not imply earnings, approvals or tracked links', () => {
  const x=run('scripts/affiliate-readiness-report.mjs');
@@ -37,5 +40,9 @@ test('affiliate URLs in product catalog must remain null', () => {
  const products=JSON.parse(readFileSync('src/data/products.json','utf8'));
  assert.ok(products.every(p=>p.affiliateUrl===null));
  const partners=JSON.parse(readFileSync('src/data/affiliate-programs.json','utf8'));
- assert.ok(partners.every(x=>x.trackingUrl===null&&x.acceptedByProgram===false&&x.acceptedTerms===false));
+ const cloudways=partners.find(x=>x.productId==='cloudways');
+ assert.equal(cloudways.trackingUrl,'https://www.cloudways.com/en/?id=2258216');
+ assert.equal(cloudways.acceptedByProgram,true);
+ assert.equal(cloudways.acceptedTerms,true);
+ assert.ok(partners.filter(x=>x.productId!=='cloudways').every(x=>x.trackingUrl===null&&x.acceptedByProgram===false&&x.acceptedTerms===false));
 });

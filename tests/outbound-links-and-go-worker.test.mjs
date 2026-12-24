@@ -85,3 +85,22 @@ test('Worker /go/[slug] returns 302 with noindex headers for known vendors and 4
   const evilRes = handleGoRedirectRequest(new Request('https://stackpilotai.app/go/https://evil.com', { method: 'GET' }), activeMap);
   assert.equal(evilRes.status, 404);
 });
+
+test('Live catalog activates Cloudways affiliate link on /go/cloudways with sponsored rel', () => {
+  assert.equal(hasActiveAffiliates(), true);
+  assert.deepEqual(getActiveAffiliateSlugs(), ['cloudways']);
+
+  const link = getOutboundLink('cloudways');
+  assert.deepEqual(link, {
+    href: '/go/cloudways',
+    destinationUrl: 'https://www.cloudways.com/en/?id=2258216',
+    isAffiliate: true,
+    rel: 'sponsored noopener noreferrer'
+  });
+
+  const liveMap = buildGoRedirectMap();
+  const res = handleGoRedirectRequest(new Request('https://stackpilotai.app/go/cloudways', { method: 'GET' }), liveMap);
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('Location'), 'https://www.cloudways.com/en/?id=2258216');
+  assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+});

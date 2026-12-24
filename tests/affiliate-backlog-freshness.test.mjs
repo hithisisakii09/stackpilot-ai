@@ -11,6 +11,16 @@ import { buildOperatingBacklog } from '../src/lib/operating-backlog.mjs';
 const reviewedCandidates=()=>affiliateCandidates.map(candidate=>({
  ...candidate,
  lastReviewedOn:'2026-11-04',
+ ...(candidate.productId==='cloudways'
+  ? {
+     applicationStatus:'not-applied',
+     applicationSubmittedAt:null,
+     acceptedByProgram:false,
+     acceptedTerms:false,
+     trackingUrl:null,
+     nextResearchAction:'check-payout-eligibility'
+    }
+  : {}),
  ...(candidate.productId==='ahrefs'
   ? {researchStatus:'no-public-program-found',nextResearchAction:'recheck-program-status'}
   : {})

@@ -60,14 +60,14 @@
     "programUrl": "https://support.cloudways.com/en/articles/5134056-how-to-join-cloudways-affiliate-program-faqs-benefits",
     "researchStatus": "candidate",
     "sourceLoggedOn": "2026-10-31",
-    "lastReviewedOn": "2026-11-04",
-    "applicationStatus": "not-applied",
-    "applicationSubmittedAt": null,
-    "acceptedByProgram": false,
-    "acceptedTerms": false,
-    "trackingUrl": null,
+    "lastReviewedOn": "2026-12-24",
+    "applicationStatus": "approved",
+    "applicationSubmittedAt": "2026-12-21",
+    "acceptedByProgram": true,
+    "acceptedTerms": true,
+    "trackingUrl": "https://www.cloudways.com/en/?id=2258216",
     "earningsReported": null,
-    "nextResearchAction": "check-payout-eligibility"
+    "nextResearchAction": "monitor-active-link"
   },
   {
     "productId": "ahrefs",
