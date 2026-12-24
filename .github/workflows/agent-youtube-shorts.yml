@@ -40,13 +40,13 @@ jobs:
 
     steps:
       - name: Checkout main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: main
           token: ${{ secrets.GH_AGENT_PAT || github.token }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22.23.4'
           cache: 'npm'
@@ -117,10 +117,10 @@ jobs:
           git commit -m "feat(agent-3b): publish YouTube Short [${DATE}]"
           git fetch origin "${BRANCH}" 2>/dev/null || true
           git push -u --force-with-lease origin "${BRANCH}"
-          EXISTING=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-          if [ -n "$EXISTING" ]; then
-            gh pr edit "$EXISTING" --title "Agent 3B: YouTube Short published [${DATE}]" --body-file /tmp/youtube-shorts-report.md
-            PR_URL=$(gh pr view "$EXISTING" --json url --jq '.url')
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_PR" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/pulls/${EXISTING_PR}" -f title="Agent 3B: YouTube Short published [${DATE}]" -F body=@/tmp/youtube-shorts-report.md
+            PR_URL="https://github.com/${{ github.repository }}/pull/${EXISTING_PR}"
           else
             PR_URL=$(gh pr create \
               --base main \
