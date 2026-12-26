@@ -151,6 +151,25 @@
       "privacyStatus": "public",
       "uploadedAt": "2026-12-24T13:51:16.478Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-9f92806e9560",
+      "targetSlug": "hubspot-vs-salesforce-starter-small-team-pricing-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-salesforce-starter-small-team-pricing-guide/",
+      "title": "HubSpot vs Salesforce Starter Small Team Pricing Guide #Shorts",
+      "hashtags": [
+        "#HubSpot",
+        "#Salesforce",
+        "#CRM",
+        "#SmallBusiness",
+        "#Shorts"
+      ],
+      "videoId": "3oTl-xAr9yw",
+      "shortsUrl": "https://youtube.com/shorts/3oTl-xAr9yw",
+      "privacyStatus": "public",
+      "uploadedAt": "2026-12-26T12:28:37.893Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
