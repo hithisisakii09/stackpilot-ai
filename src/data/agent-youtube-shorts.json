@@ -170,6 +170,25 @@
       "privacyStatus": "public",
       "uploadedAt": "2026-12-26T12:28:37.893Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-42cffd5af9b8",
+      "targetSlug": "hubspot-vs-activecampaign",
+      "targetType": "comparison",
+      "canonicalUrl": "https://stackpilotai.app/compare/hubspot-vs-activecampaign/",
+      "title": "HubSpot vs ActiveCampaign Pricing and CRM Features Compared #Shorts",
+      "hashtags": [
+        "#HubSpot",
+        "#ActiveCampaign",
+        "#CRM",
+        "#SaaS",
+        "#Shorts"
+      ],
+      "videoId": "jeTeZm0KOno",
+      "shortsUrl": "https://youtube.com/shorts/jeTeZm0KOno",
+      "privacyStatus": "public",
+      "uploadedAt": "2026-12-27T12:41:43.227Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
