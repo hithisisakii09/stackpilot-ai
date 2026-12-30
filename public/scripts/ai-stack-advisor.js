@@ -1,3 +1,14 @@
+const PRIORITY_DEFAULTS = Object.freeze({
+  CRM: 'Predictable per-seat pricing and clean CSV export',
+  SEO: 'Daily keyword tracking and predictable team-seat costs',
+  Hosting: 'Managed WordPress backups, staging, and predictable traffic billing'
+});
+const DEFAULT_PRIORITY_SET = new Set(Object.values(PRIORITY_DEFAULTS));
+
+function possessive(name) {
+  return String(name || '').endsWith('s') ? `${name}'` : `${name}'s`;
+}
+
 function byId(id) {
   return document.getElementById(id);
 }
@@ -127,7 +138,7 @@ function computeClientFallback(input, embedded) {
     tradeoffs: top.map(formatTradeoffLine),
     estimatedMonthlyUsd: primary ? primary.monthly : null,
     nextSteps: [
-      primary ? `Review ${primary.item.name}'s dated vendor-doc snapshot and limits before requesting a quote.` : 'Browse the software directory.',
+      primary ? `Review ${possessive(primary.item.name)} dated vendor-doc snapshot and limits before requesting a quote.` : 'Browse the software directory.',
       comparisonSlug ? `Compare ${top[0].item.name} vs ${top[1].item.name} side-by-side.` : 'Run the interactive 12-36 month cost calculator with your vendor quotes.',
       'Confirm annual vs. monthly billing and add-on fees directly with each vendor.'
     ]
@@ -211,6 +222,19 @@ function initAdvisor() {
   if (!form) return;
 
   const embedded = loadEmbeddedData();
+  const categoryEl = byId('advisor-category');
+  const priorityEl = byId('advisor-priority');
+
+  if (categoryEl && priorityEl) {
+    categoryEl.addEventListener('change', () => {
+      const nextDefault = PRIORITY_DEFAULTS[categoryEl.value] || PRIORITY_DEFAULTS.CRM;
+      priorityEl.placeholder = nextDefault;
+      const currentVal = priorityEl.value.trim();
+      if (!currentVal || DEFAULT_PRIORITY_SET.has(currentVal)) {
+        priorityEl.value = nextDefault;
+      }
+    });
+  }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

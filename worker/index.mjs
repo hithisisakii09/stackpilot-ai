@@ -207,7 +207,7 @@ export function scoreCatalogDeterministically(input, catalogItems = CATALOG_ITEM
     estimatedMonthlyUsd: primary ? primary.monthly : null,
     nextSteps: [
       primary
-        ? `Review ${primary.item.name}'s dated vendor-doc snapshot and limits before requesting a quote.`
+        ? `Review ${primary.item.name.endsWith('s') ? `${primary.item.name}'` : `${primary.item.name}'s`} dated vendor-doc snapshot and limits before requesting a quote.`
         : 'Browse the software directory for documented vendors.',
       comparisonSlug ? `Compare ${top[0].item.name} vs ${top[1].item.name} side-by-side.` : 'Run the interactive 12-36 month cost calculator with your vendor quotes.',
       'Confirm annual vs. monthly billing and add-on fees directly with each vendor.'

@@ -1468,6 +1468,30 @@ footer a {
   cursor: pointer;
 }
 
+.lb-close {
+  background: #0f172a;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lb-close:hover,
+.lb-close:focus-visible {
+  background: #1e293b;
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.lb-close-glyph {
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .lb-next {
   background: var(--accent-cobalt);
   border-color: var(--accent-cobalt);
@@ -2028,7 +2052,24 @@ label .field-help { display: block; margin-top: 0.25rem; color: var(--ink-muted)
   .ring-delta { grid-column: auto; }
 }
 .bento-hero .bento-grid { align-items: stretch; }
+.telemetry-tile { align-self: start; }
 .hero-visual-tile { min-height: 100%; }
+.hub-grid-tools,
+.hub-grid-guides {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.hub-card-feature { grid-column: 1 / -1; }
+.hub-subhead { margin: 28px 0 8px; font-size: 1.15rem; }
+@media (max-width: 960px) {
+  .hub-grid-tools,
+  .hub-grid-guides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .hub-grid-tools,
+  .hub-grid-guides { grid-template-columns: minmax(0, 1fr); }
+}
 .hero-visual-tile img { flex: 1 1 auto; min-height: 0; }
 .hub-card > p:not(.vendor-doc-label) { display: block; height: auto; max-height: none; overflow: visible; -webkit-line-clamp: unset; }
 .compare-tray #tray-clear { background: transparent; border: 1px solid rgba(255,255,255,0.45); color: #fff; box-shadow: none; }
