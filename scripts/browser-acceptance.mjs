@@ -612,7 +612,7 @@ try {
   assert.equal(new URL(page.url()).hash, '#inventory');
   assert.ok(await page.locator('#inventory').evaluate(el => el.getBoundingClientRect().top >= 80), 'CRM guide anchor clears the sticky navigation');
   assert.equal(await page.locator('.short-preview iframe').count(), 0, 'CRM Shorts preview stays iframe-free');
-  assert.match(await page.locator('.short-preview a').getAttribute('href'), /^https:\/\/www\.youtube\.com\/@StackpilotAI$/);
+  assert.match(await page.locator('.short-preview a').getAttribute('href'), /^https:\/\/www\.youtube\.com\/channel\/UCccUqEQbSl8r_tDfcZsieeQ\/shorts$/);
   await checkAccessibility(page,'CRM migration checklist desktop');
   await page.screenshot({path:output+'/crm-migration-desktop.png',fullPage:true});
 
@@ -761,7 +761,7 @@ try {
   assert.equal(new URL(page.url()).hash, '#service-inventory');
   assert.ok(await page.locator('#service-inventory').evaluate(el => el.getBoundingClientRect().top >= 80), 'Hosting guide anchor clears the sticky navigation');
   assert.equal(await page.locator('.short-preview iframe').count(), 0, 'Hosting Shorts preview stays iframe-free');
-  assert.match(await page.locator('.short-preview a').getAttribute('href'), /^https:\/\/www\.youtube\.com\/@StackpilotAI$/);
+  assert.match(await page.locator('.short-preview a').getAttribute('href'), /^https:\/\/www\.youtube\.com\/channel\/UCccUqEQbSl8r_tDfcZsieeQ\/shorts$/);
   await checkAccessibility(page,'hosting migration checklist desktop');
   await page.screenshot({path:output+'/hosting-migration-desktop.png',fullPage:true});
 
