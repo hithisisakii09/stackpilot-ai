@@ -233,13 +233,15 @@ export async function fetchVendorDocument({
     }
 
     if (!response.ok) {
+      const httpStatus = Number.isInteger(response.status) ? response.status : null;
+      const isBotBlocked = httpStatus === 401 || httpStatus === 403;
       return Object.freeze({
         ok: false,
         url,
-        httpStatus: Number.isInteger(response.status) ? response.status : null,
+        httpStatus,
         contentHash: null,
         excerpt: null,
-        errorCode: `http_${response.status}`
+        errorCode: isBotBlocked ? 'blocked_by_bot_protection' : `http_${response.status}`
       });
     }
 
@@ -323,7 +325,7 @@ export async function runResearchMonitor({
       ok: false,
       reason: 'live_monitor_disabled',
       updatedAt: now,
-      counts: Object.freeze({ total: 0, unchanged: 0, initialBaseline: 0, changed: 0, fetchError: 0 }),
+      counts: Object.freeze({ total: 0, unchanged: 0, initialBaseline: 0, changed: 0, blockedByBotProtection: 0, fetchError: 0 }),
       results: Object.freeze([]),
       updatedFingerprints: fingerprints,
       estimatedCostMinor: 0
@@ -334,22 +336,28 @@ export async function runResearchMonitor({
   const existingUrls = fingerprints?.urls && typeof fingerprints.urls === 'object' ? fingerprints.urls : {};
   const nextUrls = {};
   const results = [];
-  const counts = { total: monitored.length, unchanged: 0, initialBaseline: 0, changed: 0, fetchError: 0 };
+  const counts = { total: monitored.length, unchanged: 0, initialBaseline: 0, changed: 0, blockedByBotProtection: 0, fetchError: 0 };
 
   for (const entry of monitored) {
     const prior = existingUrls[entry.url] ?? null;
     const fetched = await fetchVendorDocument({ url: entry.url, fetchImpl });
 
     if (!fetched.ok) {
-      counts.fetchError++;
+      const isBotBlocked = fetched.httpStatus === 401 || fetched.httpStatus === 403;
+      if (isBotBlocked) {
+        counts.blockedByBotProtection++;
+      } else {
+        counts.fetchError++;
+      }
       if (prior) {
         nextUrls[entry.url] = { ...prior };
       }
       results.push(Object.freeze({
         url: entry.url,
-        status: 'fetch_error',
+        status: isBotBlocked ? 'blocked_by_bot_protection' : 'fetch_error',
         httpStatus: fetched.httpStatus,
         errorCode: fetched.errorCode,
+        manualReviewRequired: isBotBlocked,
         contentHash: prior?.contentHash ?? null,
         aiAnalysis: null,
         references: entry.references
@@ -726,6 +734,7 @@ export function formatMonitorReportMarkdown(result, vendorContacts = null) {
     `- **Unchanged:** ${result.counts?.unchanged ?? 0}`,
     `- **Initial baselines:** ${result.counts?.initialBaseline ?? 0}`,
     `- **Changed:** ${result.counts?.changed ?? 0}`,
+    `- **Blocked by bot protection (manual review):** ${result.counts?.blockedByBotProtection ?? 0}`,
     `- **Fetch warnings:** ${result.counts?.fetchError ?? 0}`,
     `- **estimatedCostMinor:** ${result.estimatedCostMinor ?? 0}`,
     ''
@@ -746,6 +755,15 @@ export function formatMonitorReportMarkdown(result, vendorContacts = null) {
       }
       lines.push('');
     }
+  }
+
+  const botBlocked = (result.results ?? []).filter(r => r.status === 'blocked_by_bot_protection');
+  if (botBlocked.length > 0) {
+    lines.push('## Blocked by Bot Protection (Manual Verification Required)', '');
+    for (const item of botBlocked) {
+      lines.push(`- ${item.url} — \`${item.errorCode}\` (HTTP ${item.httpStatus ?? 'null'}; periodic manual check required)`);
+    }
+    lines.push('');
   }
 
   const errors = (result.results ?? []).filter(r => r.status === 'fetch_error');
