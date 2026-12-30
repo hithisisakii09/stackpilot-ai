@@ -1,6 +1,10 @@
 /**
  * Shared outbound vendor link and affiliate redirect helper.
  *
+ * SINGLE SOURCE OF TRUTH: src/data/affiliate-programs.json governs active
+ * affiliate links (NOT src/data/products.json, where legacy `affiliateUrl: null`
+ * and `verified: false` remain locked until separate editorial sign-off).
+ *
  * A vendor's affiliate link is treated as active ONLY when:
  *   acceptedByProgram === true &&
  *   acceptedTerms === true &&

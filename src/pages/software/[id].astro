@@ -2,7 +2,7 @@
 import products from '../../data/products.json';
 import { buildSoftwareApplicationSchema, buildBreadcrumbSchema, serializeJsonLd } from '../../lib/structured-data.mjs';
 import { canonicalUrl } from '../../lib/site-origin.mjs';
-import { getVerifiedVendorFactsForProduct } from '../../lib/verified-vendor-facts.mjs';
+import { getVerifiedVendorFactsForProduct, getProductCheckedAtFromFingerprints } from '../../lib/verified-vendor-facts.mjs';
 import { getExtendedProducts, validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
 import { getOutboundLink } from '../../lib/outbound-links.mjs';
 import rawExtendedCatalog from '../../data/extended-catalog.json';
@@ -26,7 +26,7 @@ const { product, isExtended, checkedAt } = Astro.props;
 const outboundLink = getOutboundLink(product.id);
 const legacyVerifiedDocs = !isExtended ? getVerifiedVendorFactsForProduct(product.id) : null;
 const extendedDocsRows = isExtended ? product.verifiedDocs : [];
-const docsCheckedAt = isExtended ? checkedAt : legacyVerifiedDocs.checkedAt;
+const docsCheckedAt = isExtended ? checkedAt : getProductCheckedAtFromFingerprints(product.id);
 const snapshotRows = isExtended
   ? extendedDocsRows
   : legacyVerifiedDocs.rows.map((row) => ({ ...row, summary: row.entry.summary, sourceLabel: row.entry.sourceLabel, sourceUrl: row.entry.sourceUrl }));

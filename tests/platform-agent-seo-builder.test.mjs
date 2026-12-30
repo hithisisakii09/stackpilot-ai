@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { getVerifiedVendorFactsForProduct } from '../src/lib/verified-vendor-facts.mjs';
+import { getVerifiedVendorFactsForProduct, getProductCheckedAtFromFingerprints } from '../src/lib/verified-vendor-facts.mjs';
 import { validateAgentBuyerGuides } from '../src/lib/agent-buyer-guides.mjs';
 import { buildSitemapXml } from '../src/lib/sitemap-sync.mjs';
 import { SITE_ORIGIN } from '../src/lib/site-origin.mjs';
@@ -31,12 +31,20 @@ function sampleGuide(overrides = {}) {
     relatedComparisonSlugs: ['hubspot-vs-pipedrive'],
     sections: [
       {
-        heading: 'Spreadsheet export formats and limits',
-        body: 'HubSpot supports CSV, XLS, and XLSX exports for CRM records and lists. Pipedrive supports CSV, XLS, and XLSX import/export up to 50 MB or 50,000 rows.'
+        heading: 'Export scope and portability evaluation criteria',
+        body: 'When evaluating CRM data export and portability between HubSpot and Pipedrive, buyers should treat exit readiness as a formal procurement check before signing an annual agreement. Both platforms support standard spreadsheet formats including CSV, XLS, and XLSX, which enables offline archiving and migration review without custom tooling. However, buyers should verify exactly which records, associations, lists, property histories, and activities export in a single pass, how large import batches are bounded during reversal or parallel migration runs, and which administrative roles hold permission to authorize or block full database downloads. Testing a sample export inside a trial or sandbox environment surfaces missing columns, truncated notes, and permission bottlenecks early while switching costs remain low. Comparing these documented mechanics side by side lets operations teams separate format parity from practical day-to-day portability across real sales workflows.'
       },
       {
-        heading: 'Admin governance and recovery',
-        body: 'HubSpot provides optional Super Admin export approvals. Pipedrive offers 30-day deleted-deal recovery and archived lead limits.'
+        heading: 'HubSpot export mechanics and Super Admin controls',
+        body: 'HubSpot documents export records functionality covering CRM records, lists, segments, property history, and individual contact data, with options to include associated records and activity logs depending on the export workflow. Exports can be saved to CSV, XLS, or XLSX formats for auditing or ingestion into downstream spreadsheets. For larger or regulated teams, HubSpot provides optional Super Admin export approvals so administrators can govern bulk downloads of sensitive customer databases before files leave the workspace. Because HubSpot operates as a multi-hub platform spanning CRM, Marketing, Sales, Service, and Content hubs alongside native connectors and REST APIs, buyers should confirm which objects live inside each hub and verify whether all required ticket histories, property audit trails, and association labels export through standard spreadsheet workflows or require supplemental REST API calls on their selected subscription tier.'
+      },
+      {
+        heading: 'Pipedrive spreadsheet limits and archive retention',
+        body: 'Pipedrive supports CSV, XLS, and XLSX spreadsheet import and export alongside explicit operational boundaries documented for growing sales pipelines. On the import side, Pipedrive specifies ceilings of up to 50 MB or 50,000 rows per import file, which matters when staging historical databases or running large bulk updates without splitting files manually. For recovery from accidental deletion, Pipedrive offers a 30-day deleted-deal recovery window so administrators can restore removed opportunities during the first month. Long-term historical storage is documented at up to 300,000 archived leads and deals per company, a boundary high-velocity teams should monitor over multi-year contracts. Because Pipedrive centers on pipeline management with visibility groups and more than 400 marketplace integrations, buyers should confirm how visibility rules govern which users can export deals and whether linked app records require separate exports.'
+      },
+      {
+        heading: 'Migration planning and pre-contract verification checks',
+        body: 'Before selecting either platform, finance and operations teams should connect portability limits directly to documented licensing structures. HubSpot spans Starter ($20/mo/seat Core), Professional ($50/mo/seat Core; $100/mo/seat Sales or Service Hub), and Enterprise ($75/mo/seat Core; $150/mo/seat Sales or Service Hub), whereas Pipedrive lists tiered monthly per-seat plans ($14 to $79/mo range) with a 14-day free trial and optional add-ons such as LeadBooster. When planning parallel CRM runs during migration, verify whether read-only retention seats require full paid licenses or whether verified CSV, XLS, or XLSX snapshots satisfy internal audit requirements. Request written vendor confirmation covering full property history exports, batch sequencing above 50 MB or 50,000 rows, administrative export approval permissions, and post-cancellation access to archived records and deleted-deal recovery windows before finalizing annual billing commitments. Documenting these four answers in your procurement checklist keeps migration timelines predictable, limits unplanned parallel licensing overlap, and ensures stakeholders can reconcile exported contacts, companies, deals, and historical activities accurately before retiring any legacy CRM environment. Running a small rehearsal export with realistic custom fields, notes, and user roles gives operations leaders concrete confidence ahead of final cutover and supports ongoing quarterly compliance backups throughout the life of the contract. Reviewing those rehearsal files with sales managers confirms that pipeline stages, timestamps, and ownership assignments remain intact before teams rely on the export.'
       }
     ],
     checklist: [
@@ -52,6 +60,10 @@ function sampleGuide(overrides = {}) {
       {
         label: 'Pipedrive Storage & Export Docs',
         url: 'https://support.pipedrive.com/en/article/how-can-i-free-up-space'
+      },
+      {
+        label: 'HubSpot Knowledge Base',
+        url: 'https://knowledge.hubspot.com/'
       }
     ],
     ...overrides
@@ -155,9 +167,63 @@ test('validateAgentBuyerGuides accepts grounded guides and rejects hallucinated 
     /Duplicate/i
   );
 
+  const validated = validateAgentBuyerGuides({ schemaVersion: 1, guides: [sampleGuide()] }, verifiedFacts, { today: '2026-11-27' });
+  assert.equal(validated.guides.length, 1);
+
+  assert.throws(
+    () => validateAgentBuyerGuides({
+      schemaVersion: 1,
+      guides: [sampleGuide({ sections: sampleGuide().sections.slice(0, 3) })]
+    }, verifiedFacts, { today: '2026-11-27' }),
+    /sections must contain between 4 and 6 items/i
+  );
+
+  assert.throws(
+    () => validateAgentBuyerGuides({
+      schemaVersion: 1,
+      guides: [sampleGuide({
+        sections: [
+          { heading: 'Section one', body: 'Short verified HubSpot CSV export note.' },
+          { heading: 'Section two', body: 'Short verified Pipedrive XLSX import note.' },
+          { heading: 'Section three', body: 'Short verified Super Admin approval note.' },
+          { heading: 'Section four', body: 'Short verified 30-day deal recovery note.' }
+        ]
+      })]
+    }, verifiedFacts, { today: '2026-11-27' }),
+    /at least 600 words/i
+  );
+
+  assert.throws(
+    () => validateAgentBuyerGuides({
+      schemaVersion: 1,
+      guides: [sampleGuide({ citations: sampleGuide().citations.slice(0, 2) })]
+    }, verifiedFacts, { today: '2026-11-27' }),
+    /at least 3 verified sources/i
+  );
   assert.throws(
     () => validateAgentBuyerGuides(new Proxy({ schemaVersion: 1, guides: [] }, {}), verifiedFacts),
     /Invalid/
+  );
+});
+
+test('getProductCheckedAtFromFingerprints resolves per-vendor oldest timestamp without partner coupling', () => {
+  const synthFingerprints = {
+    urls: {
+      'https://help.ahrefs.com/en/articles/3945807-about-shared-workspaces': { lastCheckedAt: '2026-12-30T09:44:07.799Z' },
+      'https://help.ahrefs.com/en/articles/9734884-what-is-the-difference-between-credit-based-plans-and-unlimited-credit-plans': { lastCheckedAt: '2026-12-29T09:44:07.799Z' },
+      'https://www.semrush.com/pricing/seo-ai-search/': { lastCheckedAt: '2026-12-30T09:44:07.799Z' },
+      'https://www.semrush.com/kb/1409-user-management': { lastCheckedAt: '2026-12-16T13:40:50.431Z' },
+      'https://kinsta.com/docs/billing/wordpress-hosting-plans/': { lastCheckedAt: '2026-12-30T09:44:07.799Z' },
+      'https://kinsta.com/wordpress-hosting/': { lastCheckedAt: '2026-12-30T09:44:07.799Z' }
+      // Cloudways pricing.php intentionally missing -> must fall back to pair.checkedAt
+    }
+  };
+  assert.equal(getProductCheckedAtFromFingerprints('ahrefs', synthFingerprints, { today: '2026-12-30' }), '2026-12-29');
+  assert.equal(getProductCheckedAtFromFingerprints('semrush', synthFingerprints, { today: '2026-12-30' }), '2026-12-16');
+  assert.equal(getProductCheckedAtFromFingerprints('kinsta', synthFingerprints, { today: '2026-12-30' }), '2026-12-30');
+  assert.equal(
+    getProductCheckedAtFromFingerprints('cloudways', synthFingerprints, { today: '2026-12-30' }),
+    verifiedFacts['kinsta-vs-cloudways'].checkedAt
   );
 });
 
@@ -349,7 +415,9 @@ test('parseAndValidateAiGuideResponse normalizes string-array citations and shap
     summary: guide.summary,
     sections: [
       { title: guide.sections[0].heading, content: guide.sections[0].body },
-      { title: guide.sections[1].heading, text: guide.sections[1].body }
+      { title: guide.sections[1].heading, text: guide.sections[1].body },
+      { title: guide.sections[2].heading, content: guide.sections[2].body },
+      { title: guide.sections[3].heading, text: guide.sections[3].body }
     ],
     checklist: [
       { text: guide.checklist[0] },
@@ -359,13 +427,14 @@ test('parseAndValidateAiGuideResponse normalizes string-array citations and shap
     citations: [
       'https://knowledge.hubspot.com/import-and-export/export-records',
       'https://knowledge.hubspot.com/import-and-export/export-records',
-      { title: 'Pipedrive Storage & Export Docs', url: 'https://support.pipedrive.com/en/article/how-can-i-free-up-space' }
+      { title: 'Pipedrive Storage & Export Docs', url: 'https://support.pipedrive.com/en/article/how-can-i-free-up-space' },
+      'https://knowledge.hubspot.com/'
     ]
   }), topic, verifiedFacts, '2026-11-27');
 
   assert.ok(normalized.metaDescription.length <= 160);
   assert.ok(normalized.metaDescription.length >= 50);
-  assert.equal(normalized.citations.length, 2);
+  assert.equal(normalized.citations.length, 3);
   assert.deepEqual(normalized.citations[0], {
     label: 'HubSpot Export Records Docs',
     url: 'https://knowledge.hubspot.com/import-and-export/export-records'
@@ -373,6 +442,10 @@ test('parseAndValidateAiGuideResponse normalizes string-array citations and shap
   assert.deepEqual(normalized.citations[1], {
     label: 'Pipedrive Storage & Export Docs',
     url: 'https://support.pipedrive.com/en/article/how-can-i-free-up-space'
+  });
+  assert.deepEqual(normalized.citations[2], {
+    label: 'HubSpot Knowledge Base',
+    url: 'https://knowledge.hubspot.com/'
   });
 
   const validated = validateAgentBuyerGuides({ schemaVersion: 1, guides: [normalized] }, verifiedFacts, { today: '2026-11-27' });

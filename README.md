@@ -22,6 +22,7 @@ Affiliate disclosure copy on `/`, `/methodology/`, `/disclosure/`, and `/compare
 - **Currently active affiliate partner slug:** `cloudways`, served via `/go/cloudways` (`HTTP 302`, `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, `rel="sponsored noopener noreferrer"`).
 - All other catalog vendors redirect via `/go/<slug>` to their canonical official `https://` website with `rel="noopener noreferrer"`.
 - Affiliate status never affects recommendation ordering or scoring.
+- **Source of truth note:** `src/data/affiliate-programs.json` (read through `src/lib/outbound-links.mjs`) is the sole source of truth for active affiliate redirects. `src/data/products.json` intentionally retains legacy `affiliateUrl: null` and `verified: false` fields until separate human editorial approval.
 
 ## AI Stack Advisor Worker & rate limiting
 

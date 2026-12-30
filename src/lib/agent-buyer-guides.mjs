@@ -4,6 +4,20 @@ import rawVerifiedFacts from '../data/verified-vendor-facts.json' with { type: '
 import rawExtendedCatalog from '../data/extended-catalog.json' with { type: 'json' };
 import { validateVerifiedVendorFacts } from './verified-vendor-facts.mjs';
 
+export const MIN_GUIDE_SECTIONS = 4;
+export const MAX_GUIDE_SECTIONS = 6;
+export const MIN_GUIDE_WORDS = 600;
+export const MIN_GUIDE_CITATIONS = 3;
+
+export function countGuideSectionWords(sections) {
+  if (!Array.isArray(sections)) return 0;
+  return sections.reduce((total, sec) => {
+    const body = typeof sec?.body === 'string' ? sec.body.trim() : '';
+    if (!body) return total;
+    return total + body.split(/\s+/).filter(Boolean).length;
+  }, 0);
+}
+
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RESERVED_STATIC_GUIDE_SLUGS = new Set([
   'saas-total-cost-of-ownership',
@@ -175,8 +189,8 @@ export function validateAgentBuyerGuides(data, verifiedVendorFacts = rawVerified
       return slug;
     }));
 
-    if (!Array.isArray(guide.sections) || guide.sections.length < 2 || guide.sections.length > 6) {
-      fail('sections must contain between 2 and 6 items');
+    if (!Array.isArray(guide.sections) || guide.sections.length < MIN_GUIDE_SECTIONS || guide.sections.length > MAX_GUIDE_SECTIONS) {
+      fail(`sections must contain between ${MIN_GUIDE_SECTIONS} and ${MAX_GUIDE_SECTIONS} items`);
     }
     const sections = Object.freeze(guide.sections.map(rawSection => {
       const sec = assertPlainObject(rawSection, 'Invalid guide section');
@@ -187,6 +201,11 @@ export function validateAgentBuyerGuides(data, verifiedVendorFacts = rawVerified
       });
     }));
 
+    const sectionWordCount = countGuideSectionWords(sections);
+    if (sectionWordCount < MIN_GUIDE_WORDS) {
+      fail(`sections body text must contain at least ${MIN_GUIDE_WORDS} words (got ${sectionWordCount})`);
+    }
+
     if (!Array.isArray(guide.checklist) || guide.checklist.length < 3 || guide.checklist.length > 6) {
       fail('checklist must contain between 3 and 6 items');
     }
@@ -194,8 +213,8 @@ export function validateAgentBuyerGuides(data, verifiedVendorFacts = rawVerified
       guide.checklist.map(item => assertSafePlainText(item, 8, 300, 'checklist item'))
     );
 
-    if (!Array.isArray(guide.citations) || guide.citations.length < 1) {
-      fail('citations must contain at least 1 verified source');
+    if (!Array.isArray(guide.citations) || guide.citations.length < MIN_GUIDE_CITATIONS) {
+      fail(`citations must contain at least ${MIN_GUIDE_CITATIONS} verified sources`);
     }
     const citations = Object.freeze(guide.citations.map(rawCitation => {
       const cit = assertPlainObject(rawCitation, 'Invalid citation');
