@@ -22,6 +22,7 @@ export const BASE_PUBLIC_ROUTES = Object.freeze([
   ...getExtendedComparisons().map(c => `/compare/${c.slug}/`),
   ...getExtendedProducts().map(p => `/software/${p.id}/`),
   '/methodology/',
+  '/partners/',
   '/privacy/',
   '/disclosure/',
   '/guides/saas-total-cost-of-ownership/',
