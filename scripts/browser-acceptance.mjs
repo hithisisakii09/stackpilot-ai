@@ -419,7 +419,7 @@ try {
   assert.match(estimate,/INR 309.20/);
   assert.match(estimate,/INR 276.00/);
   assert.equal(await page.locator('#cost-monthly-a').innerText(),'INR 21.60');
-  assert.equal(await page.locator('#cost-year-a').innerText(),'INR 309.20');
+  assert.equal(await page.locator('#cost-year-row-a').isHidden(),true,'12-month context stays hidden when 12-month horizon is selected');
   assert.equal(await page.locator('#cost-three-year-a').innerText(),'INR 827.60');
   assert.equal(await page.locator('#cost-three-year-b').innerText(),'INR 828.00');
   assert.match(estimate,/Option B is lower by INR \d+\.\d{2} over 12 months/);
@@ -439,6 +439,8 @@ try {
   assert.equal(await page.locator('#cost-selected-horizon-label-a').innerText(), '24-month');
   assert.equal(await page.locator('#cost-selected-total-a').innerText(), 'INR 568.40');
   assert.equal(await page.locator('#cost-selected-total-b').innerText(), 'INR 552.00');
+  assert.equal(await page.locator('#cost-year-row-a').isHidden(),false,'12-month context is visible on 24-month horizon');
+  assert.equal(await page.locator('#cost-year-a').innerText(),'INR 309.20');
   assert.match(await page.locator('#cost-savings').innerText(), /lower by INR 16\.40 over 24 months/);
   assert.match(await page.locator('#cost-summary-text').innerText(), /12 months INR 309\.20, 36 months INR 827\.60/);
   await checkAccessibility(page,'cost calculator desktop');

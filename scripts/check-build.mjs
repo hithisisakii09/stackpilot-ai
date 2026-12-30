@@ -67,7 +67,7 @@ assert.match(home, /Affiliate disclosure/);
 assert.match(home, /\/tools\/requirements-checklist\//);
 assert.match(home, /\/tools\/software-cost-calculator\//);
 assert.match(home, /\/tools\/crm-seat-audit\//, 'Homepage must link to private CRM seat audit');
-assert.match(home, /Audit your paid CRM seats/, 'Homepage must make CRM seat audit discoverable');
+assert.match(home, /Audit CRM seats/, 'Homepage must make CRM seat audit discoverable');
 assert.match(home, /\/guides\/saas-total-cost-of-ownership\//);
 assert.match(home, /\/guides\/crm-migration-checklist\//);
 assert.match(home, /\/guides\/hosting-migration-checklist\//);
@@ -119,7 +119,7 @@ assert.match(staticHeaders, /X-Content-Type-Options:\s*nosniff/i,
   'Static hosting content-type safeguard missing');
 
 const costCalculator = readFileSync('dist/tools/software-cost-calculator/index.html','utf8');
-assert.match(costCalculator,/We do not supply or verify the prices/);
+assert.match(costCalculator,/verify final quotes directly with each vendor/);
 assert.match(costCalculator,/All calculations happen locally in your browser/);
 assert.match(costCalculator,/Cloudflare edge services may process request metadata/);
 assert.doesNotMatch(costCalculator,/Netlify Web Analytics/);

@@ -23,8 +23,13 @@ const rateAId = 'compare-widget-rate-a';
 const rateBId = 'compare-widget-rate-b';
 const unitA = toolABilling === 'flat-monthly' ? '/mo' : '/seat/mo';
 const unitB = toolBBilling === 'flat-monthly' ? '/mo' : '/seat/mo';
-const initialTotalA = (toolABilling === 'flat-monthly' ? toolARate : 15 * toolARate) * 12;
-const initialTotalB = (toolBBilling === 'flat-monthly' ? toolBRate : 15 * toolBRate) * 12;
+const isFlatPlanHosting =
+  /hosting/i.test(category) &&
+  toolABilling === 'flat-monthly' &&
+  toolBBilling === 'flat-monthly';
+const initialSeats = isFlatPlanHosting ? 1 : 15;
+const initialTotalA = (toolABilling === 'flat-monthly' ? toolARate : initialSeats * toolARate) * 12;
+const initialTotalB = (toolBBilling === 'flat-monthly' ? toolBRate : initialSeats * toolBRate) * 12;
 const initialDiff = Math.abs(initialTotalA - initialTotalB);
 const initialLower = initialTotalA <= initialTotalB ? toolAName : toolBName;
 ---
@@ -41,10 +46,13 @@ const initialLower = initialTotalA <= initialTotalB ? toolAName : toolBName;
     data-category={category}
   >
     <div class="ring-controls">
-      <div class="ring-field">
-        <label for={seatsId}>Team Seats: <strong data-widget-seats-val>15 seats</strong></label>
-        <input id={seatsId} data-widget-seats type="range" min="1" max="100" value="15" />
+      <div class="ring-field" hidden={isFlatPlanHosting}>
+        <label for={seatsId}>Team Seats: <strong data-widget-seats-val>{initialSeats} {initialSeats === 1 ? 'seat' : 'seats'}</strong></label>
+        <input id={seatsId} data-widget-seats type="range" min="1" max="100" value={initialSeats} />
       </div>
+      {isFlatPlanHosting && (
+        <p class="helper" style="margin:0;">Priced per plan/server — team seat count does not change hosting quotes.</p>
+      )}
       <div class="ring-row">
         <div class="ring-field">
           <label for={rateAId}>{toolAName} Quote: <strong data-widget-rate-a-val>${toolARate}{unitA}</strong></label>

@@ -42,16 +42,112 @@ const pair = isExtended
       relatedGuides: []
     }
   : pairData.pair;
-const first = isExtended ? { ...extendedComp.first, category: extendedComp.category } : pairData.first;
-const second = isExtended ? { ...extendedComp.second, category: extendedComp.category } : pairData.second;
+const allCatalogProducts = [...products, ...validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' }).products];
+const catalogProductById = Object.fromEntries(allCatalogProducts.map((p) => [p.id, p]));
+const enrichVendor = (v, cat) => {
+  const full = catalogProductById[v.id] || {};
+  return {
+    ...v,
+    category: cat,
+    startingPriceUsdPerSeat: typeof full.startingPriceUsdPerSeat === 'number' ? full.startingPriceUsdPerSeat : null,
+    billingModel: full.billingModel || 'per-seat'
+  };
+};
+const first = isExtended ? enrichVendor(extendedComp.first, extendedComp.category) : pairData.first;
+const second = isExtended ? enrichVendor(extendedComp.second, extendedComp.category) : pairData.second;
+const formatStartingTier = (v) => {
+  if (typeof v.startingPriceUsdPerSeat !== 'number') return 'Verify on official pricing page';
+  const unit = v.billingModel === 'flat-monthly' ? '/mo (flat monthly)' : '/seat/mo (per seat)';
+  return `From $${v.startingPriceUsdPerSeat}${unit}`;
+};
+
 const matrix = isExtended ? [] : pairData.matrix;
 const verifiedDocs = isExtended
   ? { checkedAt, rows: extendedComp.rows }
   : getVerifiedVendorFacts(pair.slug);
 const extendedQuestions = isExtended ? extendedComp.questions : [];
+const questionsList = isExtended ? extendedQuestions : matrix;
 const firstOutbound = getOutboundLink(first.id);
 const secondOutbound = getOutboundLink(second.id);
 const affiliatesActive = hasActiveAffiliates();
+
+const CHOOSE_IF_COPY = {
+  'kinsta-vs-cloudways': {
+    first: [
+      'You want predictable visit/bandwidth-tiered managed WordPress plans (from $35/mo).',
+      'You value bundled Cloudflare Enterprise DDoS protection, DNS zone, free migrations, and up to 30-day backups on Enterprise.',
+      'You prefer a fully managed WordPress environment over server-level tuning.'
+    ],
+    second: [
+      'You want a lower starting price ($14/mo) with Flexible or Autonomous autoscaling and no lock-in.',
+      'You plan to run multiple or unlimited apps on a single Flexible server.',
+      'You are comfortable tracking pay-as-you-go add-ons (offsite backups $0.033/GB, extra CDN $0.02/GB, added disk storage).'
+    ]
+  },
+  'hubspot-vs-pipedrive': {
+    first: [
+      'You need a unified multi-hub platform covering CRM, Marketing, Sales, Service, and Content.',
+      'You rely on native connectors, REST APIs, and optional Super Admin export approvals.',
+      'You are comfortable budgeting separate Core and Sales/Service Hub seat tiers ($20–$150/seat/mo).'
+    ],
+    second: [
+      'You want a focused sales-pipeline CRM with simpler per-seat pricing ($14–$79/mo range).',
+      'You prefer 400+ marketplace integrations, visibility groups, and a 14-day free trial.',
+      'You value 30-day deleted-deal recovery and up to 300,000 archived leads/deals per company.'
+    ]
+  },
+  'semrush-vs-ahrefs': {
+    first: [
+      'You want fixed daily keyword/site quotas (SEO from $139/mo or $117.33/mo annual; Pro+ for historical data).',
+      'You prefer shared crawl limits with predictable base per-user seat fees ($45/$80/$100).',
+      'You plan to add AI Search or AI Visibility toolkits under one suite.'
+    ],
+    second: [
+      'You prefer credit-based entry plans or Unlimited credit plans without monthly viewing/filtering caps.',
+      'You want Owner/Admin/Member shared workspaces with strict individual seats (no login sharing).',
+      'You have infrequent team users who can stay on Inactive (free) or Casual (5–100 credits) tiers.'
+    ]
+  }
+};
+
+function shortClause(summary, maxLen = 155) {
+  const clean = String(summary || '').trim().replace(/\.$/, '');
+  if (!clean) return 'Confirm plan details and limits directly with the vendor.';
+  if (clean.length <= maxLen) return `${clean}.`;
+  const cut = clean.slice(0, maxLen);
+  const idx = Math.max(cut.lastIndexOf(';'), cut.lastIndexOf(','), cut.lastIndexOf(' '));
+  return `${(idx > 60 ? cut.slice(0, idx) : cut).trim()}.`;
+}
+
+function buildWatchout(sideRows, sideName) {
+  const secondary = sideRows[1] || sideRows[0];
+  if (!secondary) return `Confirm seat minimums, add-on gates, and renewal terms directly with ${sideName}.`;
+  const text = String(secondary.summary || '');
+  const usageMatch = text.match(/\b((?:extra|additional)\s+usage charges apply[^;]+|usage charges apply[^;]+)/i);
+  if (usageMatch) {
+    const cleaned = usageMatch[1].trim().replace(/\.$/, '');
+    return `${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1)}.`;
+  }
+  if (sideRows.length > 1) {
+    return `${secondary.dimension}: ${shortClause(secondary.summary, 165)}`;
+  }
+  return `Confirm quotas, renewal pricing, and export limits directly with ${sideName}.`;
+}
+
+const firstRows = verifiedDocs.rows.map((r) => ({ dimension: r.dimension, summary: r.first.summary }));
+const secondRows = verifiedDocs.rows.map((r) => ({ dimension: r.dimension, summary: r.second.summary }));
+const chooseIf = CHOOSE_IF_COPY[pair.slug] || {
+  first: [
+    `${formatStartingTier(first)} starting tier.`,
+    shortClause(firstRows[0]?.summary)
+  ],
+  second: [
+    `${formatStartingTier(second)} starting tier.`,
+    shortClause(secondRows[0]?.summary)
+  ]
+};
+const firstWatchout = buildWatchout(firstRows, first.name);
+const secondWatchout = buildWatchout(secondRows, second.name);
 
 const breadcrumbs = [
   { name: 'Home', url: '/' },
@@ -110,6 +206,11 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <th scope="row"><strong>Starting tier (documented)</strong></th>
+              <td><strong>{formatStartingTier(first)}</strong></td>
+              <td><strong>{formatStartingTier(second)}</strong></td>
+            </tr>
             {verifiedDocs.rows.map((row) => (
               <tr>
                 <th scope="row"><strong>{row.dimension}</strong></th>
@@ -128,44 +229,37 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
       </div>
     </section>
 
-    <section aria-labelledby="side-by-side">
-      <h2 id="side-by-side">Questions to verify with each vendor</h2>
-      <div class="table-scroll" role="region" tabindex="0" aria-label="Vendor verification questions, scroll horizontally for all columns">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col" style="width: 25%;">Evaluation Dimension</th>
-              <th scope="col" style="width: 35%;">{first.name}</th>
-              <th scope="col" style="width: 35%;">{second.name}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!isExtended ? matrix.map((row) => (
-              <tr>
-                <th scope="row">
-                  <strong>{row.dimension}</strong>
-                  <br />
-                  <small class="claim-context">{row.buyerContext}</small>
-                  <small class="claim-meta">Buyer verification prompt; not a vendor statement.</small>
-                </th>
-                <td>{row.firstValue}</td>
-                <td>{row.secondValue}</td>
-              </tr>
-            )) : extendedQuestions.map((row) => (
-              <tr>
-                <th scope="row">
-                  <strong>{row.dimension}</strong>
-                  <br />
-                  <small class="claim-context">{row.buyerContext}</small>
-                  <small class="claim-meta">Buyer verification prompt; not a vendor statement.</small>
-                </th>
-                <td>{row.firstValue}</td>
-                <td>{row.secondValue}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <section aria-labelledby="choose-if-heading">
+      <h2 id="choose-if-heading">Quick decision: Choose {first.name} or {second.name}?</h2>
+      <p>Grounded strictly in the documented facts above — no winner is calculated. Pick the model that matches your workload and budget constraints:</p>
+      <div class="choose-if-grid">
+        <article class="card choose-if-card">
+          <h3>Choose {first.name} if…</h3>
+          <ul>
+            {chooseIf.first.map((point) => <li>{point}</li>)}
+          </ul>
+        </article>
+        <article class="card choose-if-card">
+          <h3>Choose {second.name} if…</h3>
+          <ul>
+            {chooseIf.second.map((point) => <li>{point}</li>)}
+          </ul>
+        </article>
       </div>
+    </section>
+
+    <section aria-labelledby="side-by-side">
+      <details class="report-details">
+        <summary id="side-by-side">Questions to ask before buying ({questionsList.length} dimensions)</summary>
+        <ul class="compare-q-list">
+          {questionsList.map((row) => (
+            <li>
+              <strong>{row.dimension}:</strong> {row.buyerContext}
+              <span class="compare-q-sub">{first.name}: {row.firstValue} · {second.name}: {row.secondValue}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
 
     <section aria-labelledby="profiles">
@@ -173,9 +267,9 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
       <div class="grid">
         <article class="card">
           <h3>{first.name}</h3>
-          <p><strong>Best fit:</strong> {first.description}</p>
-          <p><strong>Watch out for:</strong> {verifiedDocs.rows[0]?.first?.summary || 'Confirm seat minimums, add-on gates, and renewal terms with the vendor.'}</p>
-          <p><strong>Category:</strong> {first.category}</p>
+          <p><strong>Overview:</strong> {first.description}</p>
+          <p><strong>Watch out for:</strong> {firstWatchout}</p>
+          <p><strong>Category:</strong> {first.category === 'sales' ? 'CRM' : first.category === 'seo' ? 'SEO' : first.category === 'hosting' ? 'Hosting' : first.category}</p>
           <p><a href={`/software/${first.id}/`}>Explore full {first.name} profile →</a></p>
           {firstOutbound && (
             <p><a href={firstOutbound.href} target="_blank" rel={firstOutbound.rel}>Visit {first.name} ↗</a></p>
@@ -183,9 +277,9 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
         </article>
         <article class="card">
           <h3>{second.name}</h3>
-          <p><strong>Best fit:</strong> {second.description}</p>
-          <p><strong>Watch out for:</strong> {verifiedDocs.rows[0]?.second?.summary || 'Confirm seat minimums, add-on gates, and renewal terms with the vendor.'}</p>
-          <p><strong>Category:</strong> {second.category}</p>
+          <p><strong>Overview:</strong> {second.description}</p>
+          <p><strong>Watch out for:</strong> {secondWatchout}</p>
+          <p><strong>Category:</strong> {second.category === 'sales' ? 'CRM' : second.category === 'seo' ? 'SEO' : second.category === 'hosting' ? 'Hosting' : second.category}</p>
           <p><a href={`/software/${second.id}/`}>Explore full {second.name} profile →</a></p>
           {secondOutbound && (
             <p><a href={secondOutbound.href} target="_blank" rel={secondOutbound.rel}>Visit {second.name} ↗</a></p>
