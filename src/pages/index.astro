@@ -363,7 +363,7 @@ function duelMonogram(entity) {
     <div class="disclosure-strip">
       <h2 id="disclosure-heading">Affiliate disclosure</h2>
       {affiliatesActive ? (
-        <p class="notice"><strong>StackPilot AI participates in affiliate programs for selected software vendors.</strong> Active affiliate partner slugs: {activeSlugs.join(', ')}. Marked outbound links use <code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>; see our <a href="/disclosure/">affiliate disclosure</a>.</p>
+        <p class="notice"><strong>StackPilot AI participates in affiliate programs for selected software vendors.</strong> Active affiliate partner: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>. Marked outbound links use <code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>. See our <a href="/disclosure/">affiliate disclosure</a>.</p>
       ) : (
         <p class="notice">No paid placements or active affiliate links exist. If affiliate links are introduced in future, the relationship will be disclosed before activation.</p>
       )}
