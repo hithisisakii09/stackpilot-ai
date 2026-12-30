@@ -227,6 +227,25 @@
       "privacyStatus": "public",
       "uploadedAt": "2026-12-29T14:35:04.546Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-7f7cb3f155a0",
+      "targetSlug": "hubspot-vs-activecampaign-contact-pricing-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-activecampaign-contact-pricing-guide/",
+      "title": "HubSpot vs ActiveCampaign Pricing & CRM Guide #Shorts",
+      "hashtags": [
+        "#HubSpot",
+        "#ActiveCampaign",
+        "#CRM",
+        "#SaaS",
+        "#Shorts"
+      ],
+      "videoId": "9WgatYFLaFc",
+      "shortsUrl": "https://youtube.com/shorts/9WgatYFLaFc",
+      "privacyStatus": "public",
+      "uploadedAt": "2026-12-30T13:41:55.073Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
