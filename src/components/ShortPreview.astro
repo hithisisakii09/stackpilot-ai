@@ -6,18 +6,42 @@ interface Props {
   targetType: 'guide' | 'compare';
 }
 
+const CHANNEL_SHORTS_URL = 'https://www.youtube.com/channel/UCccUqEQbSl8r_tDfcZsieeQ/shorts';
+const SHORTS_URL_PATTERN = /^https:\/\/(?:www\.)?youtube\.com\/shorts\/[A-Za-z0-9_-]+$/;
+
 const { targetSlug, targetType } = Astro.props;
-const matched = shortHistory.uploads.find((upload) =>
-  upload.targetSlug === targetSlug &&
-  upload.targetType === targetType &&
+const publicUploads = shortHistory.uploads.filter((upload) =>
   upload.privacyStatus === 'public' &&
-  /^https:\/\/(?:www\.)?youtube\.com\/shorts\/[A-Za-z0-9_-]+$/.test(upload.shortsUrl)
+  SHORTS_URL_PATTERN.test(upload.shortsUrl)
 );
-const href = matched?.shortsUrl || 'https://www.youtube.com/@StackpilotAI';
+const matchesType = (uploadType: string, requestedType: 'guide' | 'compare') =>
+  requestedType === 'compare'
+    ? uploadType === 'compare' || uploadType === 'comparison'
+    : uploadType === requestedType;
+
+const exactMatch = publicUploads.find((upload) =>
+  upload.targetSlug === targetSlug &&
+  matchesType(upload.targetType, targetType)
+);
+// For comparison pages without a dedicated comparison Short, fall back to a
+// public guide Short covering the exact comparison pair (never private Shorts).
+const relatedMatch = !exactMatch && targetType === 'compare' && targetSlug.includes('-vs-')
+  ? publicUploads.find((upload) =>
+      upload.targetType === 'guide' &&
+      upload.targetSlug.startsWith(`${targetSlug}-`)
+    )
+  : undefined;
+const matched = exactMatch || relatedMatch;
+
+const href = matched?.shortsUrl || CHANNEL_SHORTS_URL;
 const title = matched?.title || 'Watch StackPilot AI Shorts';
-const description = matched
-  ? 'A verified StackPilot AI Short about this guide.'
-  : 'Visit the StackPilot AI channel for short, practical software research videos.';
+const description = exactMatch
+  ? (targetType === 'compare'
+      ? 'A verified StackPilot AI Short about this comparison.'
+      : 'A verified StackPilot AI Short about this guide.')
+  : relatedMatch
+    ? 'A verified StackPilot AI Short related to this comparison.'
+    : 'Visit the StackPilot AI channel for short, practical software research videos.';
 ---
 <aside class="short-preview" aria-label="StackPilot AI video preview">
   <a href={href} target="_blank" rel="noopener noreferrer">
