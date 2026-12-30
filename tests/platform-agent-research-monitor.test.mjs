@@ -201,11 +201,73 @@ test('fetch errors (403/404/timeout/oversize) are captured gracefully without ov
   });
 
   assert.equal(res.ok, true);
-  assert.equal(res.counts.fetchError, 4);
+  assert.equal(res.counts.blockedByBotProtection, 1);
+  assert.equal(res.counts.fetchError, 3);
+  const blockedEntry = res.results.find(r => r.url === u0);
+  assert.equal(blockedEntry.status, 'blocked_by_bot_protection');
+  assert.equal(blockedEntry.errorCode, 'blocked_by_bot_protection');
+  assert.equal(blockedEntry.httpStatus, 403);
+  assert.equal(blockedEntry.manualReviewRequired, true);
   assert.equal(res.updatedFingerprints.urls[u0].contentHash, priorHash);
   assert.equal(res.updatedFingerprints.urls[u1].contentHash, priorHash);
   assert.equal(res.updatedFingerprints.urls[u2].contentHash, priorHash);
   assert.equal(res.updatedFingerprints.urls[u3].contentHash, priorHash);
+});
+
+test('HTTP 401 and 403 are classified as blocked_by_bot_protection separate from fetch warnings in reports', async () => {
+  const entries = collectMonitoredVendorUrls(verifiedFacts);
+  const u401 = entries[0].url;
+  const u403 = entries[1].url;
+  const u404 = entries[2].url;
+
+  const direct401 = await fetchVendorDocument({
+    url: u401,
+    fetchImpl: async () => ({ ok: false, status: 401, async text() { return 'Unauthorized'; } })
+  });
+  assert.equal(direct401.ok, false);
+  assert.equal(direct401.httpStatus, 401);
+  assert.equal(direct401.errorCode, 'blocked_by_bot_protection');
+
+  const direct403 = await fetchVendorDocument({
+    url: u403,
+    fetchImpl: async () => ({ ok: false, status: 403, async text() { return 'Forbidden'; } })
+  });
+  assert.equal(direct403.ok, false);
+  assert.equal(direct403.httpStatus, 403);
+  assert.equal(direct403.errorCode, 'blocked_by_bot_protection');
+
+  const res = await runResearchMonitor({
+    verifiedFacts,
+    fingerprints: { schemaVersion: 1, updatedAt: null, urls: {} },
+    fetchImpl: async (url) => {
+      if (url === u401) return { ok: false, status: 401, async text() { return 'Unauthorized'; } };
+      if (url === u403) return { ok: false, status: 403, async text() { return 'Forbidden'; } };
+      if (url === u404) return { ok: false, status: 404, async text() { return 'Not Found'; } };
+      return { ok: true, status: 200, async text() { return '<html><body>Ok</body></html>'; } };
+    },
+    allowLiveMonitor: true,
+    allowLiveAi: false,
+    now: NOW
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.counts.blockedByBotProtection, 2);
+  assert.equal(res.counts.fetchError, 1);
+  assert.equal(res.results.find(r => r.url === u401).status, 'blocked_by_bot_protection');
+  assert.equal(res.results.find(r => r.url === u401).manualReviewRequired, true);
+  assert.equal(res.results.find(r => r.url === u403).status, 'blocked_by_bot_protection');
+  assert.equal(res.results.find(r => r.url === u403).manualReviewRequired, true);
+  assert.equal(res.results.find(r => r.url === u404).status, 'fetch_error');
+
+  const md = formatMonitorReportMarkdown(res);
+  assert.match(md, /Blocked by bot protection \(manual review\):\*\* 2/);
+  assert.match(md, /## Blocked by Bot Protection \(Manual Verification Required\)/);
+  assert.match(md, new RegExp(u401.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.match(md, new RegExp(u403.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  const warningsSection = md.split('## Fetch Warnings')[1] ?? '';
+  assert.ok(warningsSection.includes(u404));
+  assert.equal(warningsSection.includes(u401), false);
+  assert.equal(warningsSection.includes(u403), false);
 });
 
 test('agent-research-monitor.mjs --dry-run runs offline and emits valid JSON with estimatedCostMinor 0', () => {
