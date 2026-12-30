@@ -1,5 +1,6 @@
 ---
 import { canonicalUrl } from '../../lib/site-origin.mjs';
+import { getActiveAffiliateSlugs, hasActiveAffiliates } from '../../lib/outbound-links.mjs';
 import products from '../../data/products.json';
 import { comparisonCategories, categoryComparisonRows } from '../../lib/comparison.mjs';
 import { getExtendedProducts, getExtendedComparisons } from '../../lib/extended-catalog.mjs';
@@ -18,6 +19,8 @@ const categories = comparisonCategories(products);
 const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
 const validatedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
+const affiliatesActive = hasActiveAffiliates();
+const activeSlugs = getActiveAffiliateSlugs();
 
 // Build 20-tool catalog for the dynamic compare picker
 const displayCatalog = formatCatalogForDisplay(products, extendedProducts);
@@ -107,7 +110,7 @@ const compareItemListSchema = buildItemListSchema({
     <h1>Compare software candidates</h1>
     <ShortPreview targetSlug="compare" targetType="compare" />
     <p>Compare preliminary entries <strong>within the same category</strong>. These tables show catalog descriptions, not tested feature parity or verified buyer suitability.</p>
-    <p class="notice">Source snapshots are dated research records, not endorsements or suitability assessments. Confirm current plan terms with each provider; there are no paid placements or active affiliate links.</p>
+    <p class="notice">Source snapshots are dated research records, not endorsements or suitability assessments. Confirm current plan terms with each provider. {affiliatesActive ? <>StackPilot AI participates in affiliate programs for selected software vendors (active affiliate partner slugs: {activeSlugs.join(', ')}). Marked links use <code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>; see our <a href="/disclosure/">affiliate disclosure</a>.</> : 'There are no paid placements or active affiliate links.'}</p>
 
     <section aria-labelledby="featured-comparisons">
       <h2 id="featured-comparisons">Direct head-to-head comparisons</h2>

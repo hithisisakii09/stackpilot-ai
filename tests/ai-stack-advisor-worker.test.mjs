@@ -1,6 +1,7 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import {
   checkIpRateLimit,
   estimateMonthlyUsd,
@@ -302,4 +303,71 @@ test('handleStackAdvisorRequest fails closed with 503 when rate limiter is unava
   const limitedRes = await handleStackAdvisorRequest(makeReq(), {});
   assert.equal(limitedRes.status, 429);
   assert.equal(limitedRes.headers.get('Retry-After'), '60');
+});
+
+test('advisor Astro page and client fallback preserve null prices and strictly enforce $0 budget', () => {
+  const astroSrc = readFileSync(new URL('../src/pages/tools/ai-stack-advisor/index.astro', import.meta.url), 'utf8');
+  const clientSrc = readFileSync(new URL('../public/scripts/ai-stack-advisor.js', import.meta.url), 'utf8');
+
+  assert.equal(astroSrc.includes(': 20'), false, 'ai-stack-advisor/index.astro must not default missing prices to 20');
+  assert.ok(astroSrc.includes('normalizeStartingPrice'), 'ai-stack-advisor/index.astro must normalize prices to null');
+  assert.equal(clientSrc.includes('monthlyBudgetUsd === 0 ? true'), false, 'client fallback must not treat $0 budget as unlimited');
+  assert.ok(clientSrc.includes('evaluateWithinBudget'), 'client fallback must use evaluateWithinBudget');
+
+  // Execute client fallback + renderResults inside a minimal vm sandbox
+  const makeEl = () => ({
+    textContent: '',
+    hidden: true,
+    className: '',
+    href: '',
+    children: [],
+    append(...nodes) { this.children.push(...nodes); },
+    replaceChildren() { this.children = []; }
+  });
+  const elements = new Map([
+    ['advisor-results', makeEl()],
+    ['advisor-summary', makeEl()],
+    ['advisor-cards', makeEl()],
+    ['advisor-tradeoffs', makeEl()],
+    ['advisor-next-steps', makeEl()],
+    ['advisor-compare-cta', makeEl()]
+  ]);
+  const sandbox = {
+    document: {
+      readyState: 'loading',
+      addEventListener() {},
+      getElementById(id) { return elements.get(id) || null; },
+      createElement() { return makeEl(); }
+    },
+    console
+  };
+  vm.runInNewContext(`${clientSrc}\nglobalThis.__test = { computeClientFallback, renderResults };`, sandbox);
+
+  const embedded = {
+    catalog: [
+      { id: 'paid-crm', name: 'Paid CRM', category: 'CRM', description: 'Pipeline tool', startingPriceUsdPerSeat: 14, billingModel: 'per-seat', highlight: 'Paid' },
+      { id: 'free-crm', name: 'Free CRM', category: 'CRM', description: 'Pipeline tool', startingPriceUsdPerSeat: 0, billingModel: 'flat-monthly', highlight: 'Free' },
+      { id: 'unknown-crm', name: 'Unknown CRM', category: 'CRM', description: 'Pipeline tool', startingPriceUsdPerSeat: null, billingModel: 'per-seat', highlight: 'Quote' }
+    ],
+    comparisons: []
+  };
+
+  const out = sandbox.__test.computeClientFallback(
+    { category: 'CRM', seats: 5, monthlyBudgetUsd: 0, priority: 'pipeline', currentTool: '' },
+    embedded
+  );
+  const byId = Object.fromEntries(out.recommendations.map((r) => [r.id, r]));
+  assert.equal(out.recommendedIds[0], 'free-crm');
+  assert.equal(byId['free-crm'].withinBudget, true);
+  assert.equal(byId['paid-crm'].withinBudget, false);
+  assert.equal(byId['unknown-crm'].startingPriceUsdPerSeat, null);
+  assert.equal(byId['unknown-crm'].estimatedMonthlyUsd, null);
+  assert.equal(byId['unknown-crm'].estimatedAnnualUsd, null);
+  assert.equal(byId['unknown-crm'].withinBudget, null);
+  assert.ok(out.tradeoffs.some((t) => t.includes('Unknown CRM: price unknown')));
+
+  // Ensure renderResults handles null prices safely without throwing
+  assert.doesNotThrow(() => sandbox.__test.renderResults(out));
+  const cardTexts = elements.get('advisor-cards').children.map((card) => card.children.map((c) => c.textContent).join(' | '));
+  assert.ok(cardTexts.some((t) => t.includes('Unknown CRM') && t.includes('price unknown')));
 });
