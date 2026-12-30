@@ -26,6 +26,7 @@ const PUBLIC_ROUTES = [
   ...extendedCatalog.comparisons.map(c => `/compare/${c.slug}/`),
   ...extendedCatalog.products.map(p => `/software/${p.id}/`),
   '/methodology/',
+  '/partners/',
   '/privacy/',
   '/disclosure/',
   '/guides/saas-total-cost-of-ownership/',
@@ -73,7 +74,7 @@ test('canonicalUrl removes query and fragment and normalizes leading/trailing sl
 });
 
 test('public/sitemap.xml lists all required public routes and excludes private and workers.dev URLs', () => {
-  const expectedCount = 31 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length;
+  const expectedCount = 32 + extendedCatalog.products.length + extendedCatalog.comparisons.length + agentGuides.length;
   assert.equal(PUBLIC_ROUTES.length, expectedCount);
   const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);

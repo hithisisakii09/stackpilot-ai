@@ -1,0 +1,114 @@
+---
+import { canonicalUrl } from '../../lib/site-origin.mjs';
+import { getActiveAffiliateSlugs, hasActiveAffiliates } from '../../lib/outbound-links.mjs';
+import { buildBreadcrumbSchema, serializeJsonLd } from '../../lib/structured-data.mjs';
+import products from '../../data/products.json';
+import { getExtendedProducts, getExtendedComparisons } from '../../lib/extended-catalog.mjs';
+import { PUBLIC_COMPARISON_ROUTES } from '../../lib/public-comparison-routes.mjs';
+import { getAgentBuyerGuides } from '../../lib/agent-buyer-guides.mjs';
+import shortHistory from '../../data/agent-youtube-shorts.json';
+import PublicNav from '../../components/PublicNav.astro';
+import PublicFooter from '../../components/PublicFooter.astro';
+import SocialMeta from '../../components/SocialMeta.astro';
+
+const affiliatesActive = hasActiveAffiliates();
+const activeSlugs = getActiveAffiliateSlugs();
+const totalProfiles = products.length + getExtendedProducts().length;
+const totalComparisons = PUBLIC_COMPARISON_ROUTES.length + getExtendedComparisons().length;
+const totalGuides = 3 + getAgentBuyerGuides().length;
+const totalPublicShorts = shortHistory.uploads.filter((u) => u.privacyStatus === 'public').length;
+
+const partnershipMailto = 'mailto:hello@stackpilotai.app?subject=Partnership%20inquiry%20%E2%80%94%20StackPilot%20AI';
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Partners', url: '/partners/' }
+]);
+const title = 'Partners & Media Kit | StackPilot AI';
+const description = 'Partner with StackPilot AI: audience overview, editorial formats, independent disclosure standards, and direct contact for B2B SaaS teams.';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href={canonicalUrl('/partners/')} />
+  <meta name="description" content={description} />
+  <title>{title}</title>
+  <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta title={title} description={description} canonicalPath="/partners/" />
+  <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <PublicNav />
+  <main id="main">
+    <section class="hero">
+      <p class="accent">Partners &amp; media kit</p>
+      <h1>Partner with StackPilot AI</h1>
+      <p>StackPilot AI publishes independent, source-dated B2B SaaS research across CRM, SEO, and Managed Hosting categories. We collaborate with software vendors on accurate documentation reviews and transparent affiliate partnerships — never paid rankings.</p>
+      <div class="buttons" style="margin-top: 16px;">
+        <a href={partnershipMailto} class="nav-cta">Email partnership inquiry</a>
+        <a href="/disclosure/" class="secondary">Read affiliate disclosure</a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="audience-heading">
+      <h2 id="audience-heading">Who reads StackPilot AI</h2>
+      <p>Our research and planning tools are built for decision-makers comparing total cost of ownership, limits, and migration trade-offs before committing to annual SaaS contracts:</p>
+      <div class="cards">
+        <article class="card">
+          <h3>Small agencies</h3>
+          <p>Digital marketing, SEO, and web agencies evaluating multi-seat pricing, white-label add-ons, and client hosting margins.</p>
+        </article>
+        <article class="card">
+          <h3>Founders &amp; operators</h3>
+          <p>Lean leadership teams budgeting CRM, search visibility, and hosting renewals across 12–36 month horizons.</p>
+        </article>
+        <article class="card">
+          <h3>Developers &amp; technical leads</h3>
+          <p>Engineers reviewing staging environments, backup retention, CSV/API export limits, and DNS cutover requirements.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="formats-heading">
+      <h2 id="formats-heading">Content formats &amp; current library</h2>
+      <ul>
+        <li><strong>Software profiles ({totalProfiles}):</strong> Source-dated documentation snapshots covering pricing structures, limits, and official vendor links.</li>
+        <li><strong>Head-to-head comparisons ({totalComparisons}):</strong> Same-category comparison matrices with vendor due-diligence questions and downloadable CSV briefs.</li>
+        <li><strong>Buyer guides ({totalGuides}):</strong> In-depth guides on seat scaling, migration readiness, data portability, and renewal traps.</li>
+        <li><strong>Interactive cost calculators &amp; checklists (9):</strong> Client-side planning tools for quote modeling, seat audits, and migration drills, plus the grounded AI Stack Advisor.</li>
+        <li><strong>Linked YouTube Shorts ({totalPublicShorts} public):</strong> Concise video summaries linked directly from matching comparison and guide pages via our <a href="https://www.youtube.com/channel/UCccUqEQbSl8r_tDfcZsieeQ/shorts" target="_blank" rel="noopener noreferrer">YouTube Shorts channel ↗</a>.</li>
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="editorial-policy-heading">
+      <h2 id="editorial-policy-heading">Editorial &amp; disclosure policy</h2>
+      <p>All research summaries remain independent of commercial relationships. Read our full <a href="/methodology/">research methodology</a> and <a href="/disclosure/">affiliate disclosure</a>:</p>
+      <ul>
+        <li><strong>No paid rankings or placements:</strong> Affiliate participation never affects which tools appear, how they are scored, or how comparisons are ordered.</li>
+        <li><strong>Marked outbound links:</strong> Approved affiliate links route through <code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored noopener noreferrer"</code> and <code>X-Robots-Tag: noindex, nofollow</code>.</li>
+        <li><strong>Primary-source verification:</strong> Profiles cite official vendor documentation and record snapshot check dates alongside explicit review caveats.</li>
+      </ul>
+      {affiliatesActive ? (
+        <p class="notice"><strong>Current affiliate disclosure:</strong> StackPilot AI participates in selected vendor affiliate programs (current {activeSlugs.length === 1 ? 'partner' : 'partners'}: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>). Non-affiliate vendors redirect to their official websites with standard <code>rel="noopener noreferrer"</code> links.</p>
+      ) : (
+        <p class="notice">No paid placements or active affiliate links are currently live. Any future affiliate relationship is disclosed before activation.</p>
+      )}
+    </section>
+
+    <section class="section" aria-labelledby="stage-heading">
+      <h2 id="stage-heading">Current stage &amp; metrics</h2>
+      <p>StackPilot AI is <strong>early-stage, growing organic — shareable traffic metrics updated as milestones are reached.</strong> We do not publish estimated or fabricated visitor, click, or revenue figures.</p>
+      <p>Vendors can request a factual documentation correction or discuss an official affiliate program application directly by email.</p>
+    </section>
+
+    <section class="section" aria-labelledby="contact-cta-heading">
+      <h2 id="contact-cta-heading">Get in touch</h2>
+      <p>For affiliate program details, official documentation updates, or partnership questions, email <a href={partnershipMailto}>hello@stackpilotai.app</a>.</p>
+    </section>
+  </main>
+  <PublicFooter />
+</body>
+</html>
