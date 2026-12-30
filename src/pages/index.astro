@@ -1,5 +1,6 @@
 ---
 import { canonicalUrl } from '../lib/site-origin.mjs';
+import { getActiveAffiliateSlugs, hasActiveAffiliates } from '../lib/outbound-links.mjs';
 import products from '../data/products.json';
 import { getExtendedProducts, getExtendedComparisons } from '../lib/extended-catalog.mjs';
 import { PUBLIC_COMPARISON_ROUTES } from '../lib/public-comparison-routes.mjs';
@@ -15,6 +16,8 @@ import SocialMeta from '../components/SocialMeta.astro';
 
 const extendedProducts = getExtendedProducts();
 const extendedComparisons = getExtendedComparisons();
+const affiliatesActive = hasActiveAffiliates();
+const activeSlugs = getActiveAffiliateSlugs();
 const checkedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
 const vendorDocDates = Object.fromEntries([
   ...products.map((product) => [product.id, getVerifiedVendorFactsForProduct(product.id).checkedAt]),
@@ -343,7 +346,11 @@ const DUEL_SUBTITLES = {
   <section id="disclosure" class="section reveal" aria-labelledby="disclosure-heading">
     <div class="disclosure-strip">
       <h2 id="disclosure-heading">Affiliate disclosure</h2>
-      <p class="notice">No paid placements or active affiliate links exist. If affiliate links are introduced in future, the relationship will be disclosed before activation.</p>
+      {affiliatesActive ? (
+        <p class="notice"><strong>StackPilot AI participates in affiliate programs for selected software vendors.</strong> Active affiliate partner slugs: {activeSlugs.join(', ')}. Marked outbound links use <code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>; see our <a href="/disclosure/">affiliate disclosure</a>.</p>
+      ) : (
+        <p class="notice">No paid placements or active affiliate links exist. If affiliate links are introduced in future, the relationship will be disclosed before activation.</p>
+      )}
       <p>Category links open the directory filter; they do not personalize results or submit personal data.</p>
     </div>
   </section>

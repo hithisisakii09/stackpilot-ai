@@ -16,10 +16,38 @@ function loadEmbeddedData() {
   }
 }
 
+function normalizeStartingPrice(raw) {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null;
+}
+
 function estimateMonthlyUsd(item, seats) {
+  const price = normalizeStartingPrice(item?.startingPriceUsdPerSeat);
+  if (price === null) return null;
   return item.billingModel === 'flat-monthly'
-    ? item.startingPriceUsdPerSeat
-    : item.startingPriceUsdPerSeat * seats;
+    ? price
+    : price * seats;
+}
+
+function evaluateWithinBudget(estimatedMonthlyUsd, monthlyBudgetUsd) {
+  if (estimatedMonthlyUsd === null) return null;
+  if (typeof monthlyBudgetUsd !== 'number' || !Number.isFinite(monthlyBudgetUsd)) return null;
+  return monthlyBudgetUsd === 0
+    ? estimatedMonthlyUsd === 0
+    : estimatedMonthlyUsd <= monthlyBudgetUsd;
+}
+
+function formatBudgetClause(entry, monthlyBudgetUsd) {
+  if (entry.monthly === null) {
+    return 'price unknown — confirm current pricing directly with vendor';
+  }
+  return `${entry.withinBudget ? 'within' : 'above'} your $${monthlyBudgetUsd}/mo budget at ~$${entry.monthly}/mo`;
+}
+
+function formatTradeoffLine(entry) {
+  const costText = entry.monthly === null
+    ? 'price unknown'
+    : `~$${entry.monthly}/mo (${entry.item.billingModel})`;
+  return `${entry.item.name}: ${costText}; ${entry.item.highlight}`;
 }
 
 function findComparisonSlug(comparisons, firstId, secondId) {
@@ -32,21 +60,29 @@ function findComparisonSlug(comparisons, firstId, secondId) {
 }
 
 function computeClientFallback(input, embedded) {
-  const candidates = embedded.catalog.filter((item) => item.category === input.category);
+  const candidates = embedded.catalog
+    .filter((item) => item.category === input.category)
+    .map((item) => ({
+      ...item,
+      startingPriceUsdPerSeat: normalizeStartingPrice(item.startingPriceUsdPerSeat)
+    }));
   const terms = input.priority.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
   const currentLower = (input.currentTool || '').toLowerCase();
 
   const scored = candidates.map((item) => {
     const monthly = estimateMonthlyUsd(item, input.seats);
-    const withinBudget = input.monthlyBudgetUsd === 0 ? true : monthly <= input.monthlyBudgetUsd;
-    const budgetRatio = input.monthlyBudgetUsd > 0 ? monthly / input.monthlyBudgetUsd : 1;
+    const withinBudget = evaluateWithinBudget(monthly, input.monthlyBudgetUsd);
     const text = `${item.name} ${item.description} ${item.highlight}`.toLowerCase();
     const keywordHits = terms.reduce((acc, term) => acc + (text.includes(term) ? 1 : 0), 0);
     const isCurrent = currentLower && (item.id === currentLower || item.name.toLowerCase() === currentLower);
 
     let score = 0;
-    if (withinBudget) score += 50;
-    else score -= Math.min(40, Math.round((budgetRatio - 1) * 20));
+    if (withinBudget === true) {
+      score += 50;
+    } else if (withinBudget === false) {
+      const budgetRatio = input.monthlyBudgetUsd > 0 ? monthly / input.monthlyBudgetUsd : monthly + 1;
+      score -= Math.min(40, Math.round((budgetRatio - 1) * 20));
+    }
     score += keywordHits * 15;
     if (item.billingModel === 'flat-monthly' && input.seats >= 10) score += 10;
     if (isCurrent) score -= 5;
@@ -54,7 +90,13 @@ function computeClientFallback(input, embedded) {
     return { item, monthly, withinBudget, score };
   });
 
-  scored.sort((a, b) => b.score - a.score || a.monthly - b.monthly || a.item.name.localeCompare(b.item.name));
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.monthly === null && b.monthly !== null) return 1;
+    if (a.monthly !== null && b.monthly === null) return -1;
+    if (a.monthly !== null && b.monthly !== null && a.monthly !== b.monthly) return a.monthly - b.monthly;
+    return a.item.name.localeCompare(b.item.name);
+  });
   const top = scored.slice(0, 3);
   const primary = top[0];
   const comparisonSlug = top.length >= 2 ? findComparisonSlug(embedded.comparisons, top[0].item.id, top[1].item.id) : null;
@@ -73,16 +115,17 @@ function computeClientFallback(input, embedded) {
       startingPriceUsdPerSeat: e.item.startingPriceUsdPerSeat,
       billingModel: e.item.billingModel,
       estimatedMonthlyUsd: e.monthly,
-      estimatedAnnualUsd: e.monthly * 12,
+      estimatedAnnualUsd: e.monthly === null ? null : e.monthly * 12,
+      withinBudget: e.withinBudget,
       highlight: e.item.highlight,
       profileUrl: `/software/${e.item.id}/`
     })),
     comparisonUrl: comparisonSlug ? `/compare/${comparisonSlug}/` : '/compare/',
     summary: primary
-      ? `Based on ${input.category} documentation snapshots for ${input.seats} ${input.seats === 1 ? 'seat' : 'seats'}, ${primary.item.name} (${primary.withinBudget ? 'within' : 'above'} your $${input.monthlyBudgetUsd}/mo budget at ~$${primary.monthly}/mo) is the closest starting-tier match for "${input.priority}".`
+      ? `Based on ${input.category} documentation snapshots for ${input.seats} ${input.seats === 1 ? 'seat' : 'seats'}, ${primary.item.name} (${formatBudgetClause(primary, input.monthlyBudgetUsd)}) is the closest starting-tier match for "${input.priority}".`
       : 'No matching tools found in this category.',
-    tradeoffs: top.map((e) => `${e.item.name}: ~$${e.monthly}/mo (${e.item.billingModel}); ${e.item.highlight}`),
-    estimatedMonthlyUsd: primary ? primary.monthly : 0,
+    tradeoffs: top.map(formatTradeoffLine),
+    estimatedMonthlyUsd: primary ? primary.monthly : null,
     nextSteps: [
       primary ? `Review ${primary.item.name}'s dated vendor-doc snapshot and limits before requesting a quote.` : 'Browse the software directory.',
       comparisonSlug ? `Compare ${top[0].item.name} vs ${top[1].item.name} side-by-side.` : 'Run the interactive 12-36 month cost calculator with your vendor quotes.',
@@ -112,7 +155,15 @@ function renderResults(data) {
 
     const costLine = document.createElement('p');
     const unit = rec.billingModel === 'flat-monthly' ? '/mo flat' : '/seat/mo';
-    costLine.textContent = `Starting tier: $${rec.startingPriceUsdPerSeat}${unit} · Est. $${rec.estimatedMonthlyUsd.toLocaleString('en-US')}/mo ($${rec.estimatedAnnualUsd.toLocaleString('en-US')}/yr)`;
+    if (
+      typeof rec.startingPriceUsdPerSeat === 'number' &&
+      typeof rec.estimatedMonthlyUsd === 'number' &&
+      typeof rec.estimatedAnnualUsd === 'number'
+    ) {
+      costLine.textContent = `Starting tier: $${rec.startingPriceUsdPerSeat}${unit} · Est. $${rec.estimatedMonthlyUsd.toLocaleString('en-US')}/mo ($${rec.estimatedAnnualUsd.toLocaleString('en-US')}/yr)`;
+    } else {
+      costLine.textContent = 'Starting tier: price unknown — confirm current pricing directly with vendor';
+    }
 
     const highlight = document.createElement('p');
     highlight.textContent = rec.highlight;

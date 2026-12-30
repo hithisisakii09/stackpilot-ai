@@ -19,13 +19,17 @@ function normalizeCategory(raw) {
   return 'CRM';
 }
 
+function normalizeStartingPrice(raw) {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null;
+}
+
 const catalogData = [
   ...products.map((p) => ({
     id: p.id,
     name: p.name,
     category: normalizeCategory(p.category),
     description: p.description,
-    startingPriceUsdPerSeat: typeof p.startingPriceUsdPerSeat === 'number' ? p.startingPriceUsdPerSeat : 20,
+    startingPriceUsdPerSeat: normalizeStartingPrice(p.startingPriceUsdPerSeat),
     billingModel: p.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
     highlight: p.sources?.[0]?.claim || p.description
   })),
@@ -34,7 +38,7 @@ const catalogData = [
     name: p.name,
     category: normalizeCategory(p.category),
     description: p.description,
-    startingPriceUsdPerSeat: typeof p.startingPriceUsdPerSeat === 'number' ? p.startingPriceUsdPerSeat : 20,
+    startingPriceUsdPerSeat: normalizeStartingPrice(p.startingPriceUsdPerSeat),
     billingModel: p.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
     highlight: p.verifiedDocs?.[0]?.summary || p.description
   }))

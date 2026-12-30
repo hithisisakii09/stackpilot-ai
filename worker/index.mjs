@@ -19,13 +19,17 @@ function normalizeCategory(raw) {
   return null;
 }
 
+function normalizeStartingPrice(raw) {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null;
+}
+
 const CATALOG_ITEMS = Object.freeze([
   ...legacyProducts.map((p) => ({
     id: p.id,
     name: p.name,
     category: normalizeCategory(p.category),
     description: p.description,
-    startingPriceUsdPerSeat: typeof p.startingPriceUsdPerSeat === 'number' ? p.startingPriceUsdPerSeat : 20,
+    startingPriceUsdPerSeat: normalizeStartingPrice(p.startingPriceUsdPerSeat),
     billingModel: p.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
     highlight: p.sources?.[0]?.claim || p.description
   })),
@@ -34,7 +38,7 @@ const CATALOG_ITEMS = Object.freeze([
     name: p.name,
     category: normalizeCategory(p.category),
     description: p.description,
-    startingPriceUsdPerSeat: typeof p.startingPriceUsdPerSeat === 'number' ? p.startingPriceUsdPerSeat : 20,
+    startingPriceUsdPerSeat: normalizeStartingPrice(p.startingPriceUsdPerSeat),
     billingModel: p.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
     highlight: p.verifiedDocs?.[0]?.summary || p.description
   }))
@@ -48,9 +52,33 @@ const COMPARISON_LINKS = Object.freeze([
 const CATALOG_BY_ID = new Map(CATALOG_ITEMS.map((item) => [item.id, item]));
 
 export function estimateMonthlyUsd(item, seats) {
+  const price = normalizeStartingPrice(item?.startingPriceUsdPerSeat);
+  if (price === null) return null;
   return item.billingModel === 'flat-monthly'
-    ? item.startingPriceUsdPerSeat
-    : item.startingPriceUsdPerSeat * seats;
+    ? price
+    : price * seats;
+}
+
+function evaluateWithinBudget(estimatedMonthlyUsd, monthlyBudgetUsd) {
+  if (estimatedMonthlyUsd === null) return null;
+  if (typeof monthlyBudgetUsd !== 'number' || !Number.isFinite(monthlyBudgetUsd)) return null;
+  return monthlyBudgetUsd === 0
+    ? estimatedMonthlyUsd === 0
+    : estimatedMonthlyUsd <= monthlyBudgetUsd;
+}
+
+function formatBudgetClause(entry, monthlyBudgetUsd) {
+  if (entry.monthly === null) {
+    return 'price unknown — confirm current pricing directly with vendor';
+  }
+  return `${entry.withinBudget ? 'within' : 'above'} your $${monthlyBudgetUsd}/mo budget at ~$${entry.monthly}/mo`;
+}
+
+function formatTradeoffLine(entry) {
+  const costText = entry.monthly === null
+    ? 'price unknown'
+    : `~$${entry.monthly}/mo (${entry.item.billingModel})`;
+  return `${entry.item.name}: ${costText}; ${entry.item.highlight}`;
 }
 
 export function findComparisonSlug(firstId, secondId) {
@@ -98,9 +126,9 @@ export function validateAdvisorInput(body) {
   };
 }
 
-function buildRecommendationsPayload(ids, seats) {
+function buildRecommendationsPayload(ids, seats, { catalogById = CATALOG_BY_ID, monthlyBudgetUsd = null } = {}) {
   return ids.map((id) => {
-    const item = CATALOG_BY_ID.get(id);
+    const item = catalogById.get(id);
     const estMonthly = estimateMonthlyUsd(item, seats);
     return {
       id: item.id,
@@ -109,29 +137,38 @@ function buildRecommendationsPayload(ids, seats) {
       startingPriceUsdPerSeat: item.startingPriceUsdPerSeat,
       billingModel: item.billingModel,
       estimatedMonthlyUsd: estMonthly,
-      estimatedAnnualUsd: estMonthly * 12,
+      estimatedAnnualUsd: estMonthly === null ? null : estMonthly * 12,
+      withinBudget: evaluateWithinBudget(estMonthly, monthlyBudgetUsd),
       highlight: item.highlight,
       profileUrl: `/software/${item.id}/`
     };
   });
 }
 
-export function scoreCatalogDeterministically(input) {
-  const candidates = CATALOG_ITEMS.filter((item) => item.category === input.category);
+export function scoreCatalogDeterministically(input, catalogItems = CATALOG_ITEMS) {
+  const normalizedCatalog = catalogItems.map((item) => ({
+    ...item,
+    startingPriceUsdPerSeat: normalizeStartingPrice(item.startingPriceUsdPerSeat)
+  }));
+  const catalogById = new Map(normalizedCatalog.map((item) => [item.id, item]));
+  const candidates = normalizedCatalog.filter((item) => item.category === input.category);
   const terms = input.priority.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
-  const currentLower = input.currentTool.toLowerCase();
+  const currentLower = (input.currentTool || '').toLowerCase();
 
   const scored = candidates.map((item) => {
     const monthly = estimateMonthlyUsd(item, input.seats);
-    const withinBudget = input.monthlyBudgetUsd === 0 ? true : monthly <= input.monthlyBudgetUsd;
-    const budgetRatio = input.monthlyBudgetUsd > 0 ? monthly / input.monthlyBudgetUsd : 1;
+    const withinBudget = evaluateWithinBudget(monthly, input.monthlyBudgetUsd);
     const text = `${item.name} ${item.description} ${item.highlight}`.toLowerCase();
     const keywordHits = terms.reduce((acc, term) => acc + (text.includes(term) ? 1 : 0), 0);
     const isCurrent = currentLower && (item.id === currentLower || item.name.toLowerCase() === currentLower);
 
     let score = 0;
-    if (withinBudget) score += 50;
-    else score -= Math.min(40, Math.round((budgetRatio - 1) * 20));
+    if (withinBudget === true) {
+      score += 50;
+    } else if (withinBudget === false) {
+      const budgetRatio = input.monthlyBudgetUsd > 0 ? monthly / input.monthlyBudgetUsd : monthly + 1;
+      score -= Math.min(40, Math.round((budgetRatio - 1) * 20));
+    }
     score += keywordHits * 15;
     if (item.billingModel === 'flat-monthly' && input.seats >= 10) score += 10;
     if (isCurrent) score -= 5;
@@ -139,7 +176,13 @@ export function scoreCatalogDeterministically(input) {
     return { item, monthly, withinBudget, score };
   });
 
-  scored.sort((a, b) => b.score - a.score || a.monthly - b.monthly || a.item.name.localeCompare(b.item.name));
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.monthly === null && b.monthly !== null) return 1;
+    if (a.monthly !== null && b.monthly === null) return -1;
+    if (a.monthly !== null && b.monthly !== null && a.monthly !== b.monthly) return a.monthly - b.monthly;
+    return a.item.name.localeCompare(b.item.name);
+  });
   const top = scored.slice(0, 3);
   const recommendedIds = top.map((entry) => entry.item.id);
   const primary = top[0];
@@ -152,13 +195,20 @@ export function scoreCatalogDeterministically(input) {
     seats: input.seats,
     monthlyBudgetUsd: input.monthlyBudgetUsd,
     recommendedIds,
-    recommendations: buildRecommendationsPayload(recommendedIds, input.seats),
+    recommendations: buildRecommendationsPayload(recommendedIds, input.seats, {
+      catalogById,
+      monthlyBudgetUsd: input.monthlyBudgetUsd
+    }),
     comparisonUrl: comparisonSlug ? `/compare/${comparisonSlug}/` : '/compare/',
-    summary: `Based on ${input.category} documentation snapshots for ${input.seats} ${input.seats === 1 ? 'seat' : 'seats'}, ${primary.item.name} (${primary.withinBudget ? 'within' : 'above'} your $${input.monthlyBudgetUsd}/mo budget at ~$${primary.monthly}/mo) is the closest starting-tier match for "${input.priority}".`,
-    tradeoffs: top.map((entry) => `${entry.item.name}: ~$${entry.monthly}/mo (${entry.item.billingModel}); ${entry.item.highlight}`),
-    estimatedMonthlyUsd: primary.monthly,
+    summary: primary
+      ? `Based on ${input.category} documentation snapshots for ${input.seats} ${input.seats === 1 ? 'seat' : 'seats'}, ${primary.item.name} (${formatBudgetClause(primary, input.monthlyBudgetUsd)}) is the closest starting-tier match for "${input.priority}".`
+      : `No ${input.category} documentation snapshots are available for evaluation.`,
+    tradeoffs: top.map(formatTradeoffLine),
+    estimatedMonthlyUsd: primary ? primary.monthly : null,
     nextSteps: [
-      `Review ${primary.item.name}'s dated vendor-doc snapshot and limits before requesting a quote.`,
+      primary
+        ? `Review ${primary.item.name}'s dated vendor-doc snapshot and limits before requesting a quote.`
+        : 'Browse the software directory for documented vendors.',
       comparisonSlug ? `Compare ${top[0].item.name} vs ${top[1].item.name} side-by-side.` : 'Run the interactive 12-36 month cost calculator with your vendor quotes.',
       'Confirm annual vs. monthly billing and add-on fees directly with each vendor.'
     ]
@@ -173,7 +223,7 @@ function extractGeminiJson(rawText) {
   return JSON.parse(stripped);
 }
 
-function validateAiResponse(aiData, category, seats) {
+function validateAiResponse(aiData, category, seats, monthlyBudgetUsd = null) {
   if (!aiData || typeof aiData !== 'object' || Array.isArray(aiData)) return null;
   if (!Array.isArray(aiData.recommendedIds) || aiData.recommendedIds.length === 0) return null;
 
@@ -207,7 +257,7 @@ function validateAiResponse(aiData, category, seats) {
     category,
     seats,
     recommendedIds: cleanIds,
-    recommendations: buildRecommendationsPayload(cleanIds, seats),
+    recommendations: buildRecommendationsPayload(cleanIds, seats, { monthlyBudgetUsd }),
     comparisonUrl: comparisonSlug ? `/compare/${comparisonSlug}/` : '/compare/',
     summary,
     tradeoffs: tradeoffs.length ? tradeoffs : cleanIds.map((id) => `${CATALOG_BY_ID.get(id).name}: ${CATALOG_BY_ID.get(id).highlight}`),
@@ -216,23 +266,60 @@ function validateAiResponse(aiData, category, seats) {
   };
 }
 
-async function checkIpRateLimit(request) {
-  if (typeof caches === 'undefined' || !caches?.default) return true;
+/**
+ * Fail-closed per-IP rate limiter backed by Cloudflare Cache API (10 req/min/IP).
+ *
+ * Trade-off note:
+ * Cloudflare's Cache API (`caches.default`) is scoped per PoP (data center) and
+ * eventually consistent, so requests spread across multiple PoPs can briefly
+ * exceed the per-IP limit globally. When `caches.default` is missing or throws,
+ * this limiter fails closed (HTTP 503 with Retry-After) rather than permitting
+ * unlimited AI requests.
+ *
+ * Free-tier upgrade path (not enabled here without a Wrangler dry-run check):
+ * SQLite-backed Durable Objects (`new_sqlite_classes` in `wrangler.jsonc`) work
+ * on Cloudflare Workers Free (100k rows written/day, 5M rows read/day, 5 GB total)
+ * for strongly consistent global limiting, noting that exceeding the daily row
+ * cap stops DOs until 00:00 UTC.
+ */
+export async function checkIpRateLimit(request, cacheStorage = globalThis.caches) {
+  if (!cacheStorage || typeof cacheStorage !== 'object' || !cacheStorage.default) {
+    return { allowed: false, reason: 'unavailable' };
+  }
+  const cache = cacheStorage.default;
+  if (typeof cache.match !== 'function' || typeof cache.put !== 'function') {
+    return { allowed: false, reason: 'unavailable' };
+  }
   const ip = request.headers.get('CF-Connecting-IP') || 'anonymous';
   const bucket = Math.floor(Date.now() / 60000);
   const cacheKey = new Request(`https://rate-limit.stackpilot.internal/${encodeURIComponent(ip)}/${bucket}`);
   try {
-    const cached = await caches.default.match(cacheKey);
+    const cached = await cache.match(cacheKey);
     const count = cached ? Number.parseInt(await cached.text(), 10) || 0 : 0;
-    if (count >= RATE_LIMIT_MAX_PER_MIN) return false;
-    await caches.default.put(
+    if (count >= RATE_LIMIT_MAX_PER_MIN) {
+      return { allowed: false, reason: 'rate_limited' };
+    }
+    await cache.put(
       cacheKey,
       new Response(String(count + 1), { headers: { 'Cache-Control': 'max-age=60' } })
     );
-    return true;
+    return { allowed: true, reason: null };
   } catch {
-    return true;
+    return { allowed: false, reason: 'unavailable' };
   }
+}
+
+function buildRateLimitErrorResponse(rateLimit) {
+  if (rateLimit.reason === 'rate_limited') {
+    return Response.json(
+      { ok: false, error: 'Rate limit exceeded. Please wait a minute and try again.' },
+      { status: 429, headers: { 'Retry-After': '60' } }
+    );
+  }
+  return Response.json(
+    { ok: false, error: 'Rate limiter unavailable. Please try again shortly.' },
+    { status: 503, headers: { 'Retry-After': '60' } }
+  );
 }
 
 export async function handleStackAdvisorRequest(request, env = {}, fetchImpl = globalThis.fetch) {
@@ -240,12 +327,9 @@ export async function handleStackAdvisorRequest(request, env = {}, fetchImpl = g
     return Response.json({ ok: false, error: 'Method not allowed. Use POST.' }, { status: 405 });
   }
 
-  const allowed = await checkIpRateLimit(request);
-  if (!allowed) {
-    return Response.json(
-      { ok: false, error: 'Rate limit exceeded. Please wait a minute and try again.' },
-      { status: 429, headers: { 'Retry-After': '60' } }
-    );
+  const rateLimit = await checkIpRateLimit(request);
+  if (!rateLimit.allowed) {
+    return buildRateLimitErrorResponse(rateLimit);
   }
 
   let rawBody;
@@ -304,7 +388,7 @@ export async function handleStackAdvisorRequest(request, env = {}, fetchImpl = g
         if (response.ok) {
           const rawText = await response.text();
           const aiJson = extractGeminiJson(rawText);
-          const validated = validateAiResponse(aiJson, input.category, input.seats);
+          const validated = validateAiResponse(aiJson, input.category, input.seats, input.monthlyBudgetUsd);
           if (validated) {
             return Response.json({ ...validated, monthlyBudgetUsd: input.monthlyBudgetUsd }, { status: 200 });
           }
@@ -363,12 +447,9 @@ export async function handlePricingAlertRequest(request, env = {}, fetchImpl = g
     return Response.json({ ok: false, error: 'Method not allowed. Use POST.' }, { status: 405 });
   }
 
-  const allowed = await checkIpRateLimit(request);
-  if (!allowed) {
-    return Response.json(
-      { ok: false, error: 'Rate limit exceeded. Please wait a minute and try again.' },
-      { status: 429, headers: { 'Retry-After': '60' } }
-    );
+  const rateLimit = await checkIpRateLimit(request);
+  if (!rateLimit.allowed) {
+    return buildRateLimitErrorResponse(rateLimit);
   }
 
   let rawBody;
