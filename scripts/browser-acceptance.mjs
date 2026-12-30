@@ -99,9 +99,9 @@ try {
   await checkAccessibility(page, 'homepage desktop');
 
   const intentLinks = page.locator('nav[aria-label="Choose your next step"] a');
-  assert.equal(await intentLinks.count(), 3, 'Homepage presents three direct next steps');
+  assert.equal(await intentLinks.count(), 4, 'Homepage presents four direct next steps');
   assert.deepEqual(await intentLinks.evaluateAll(links => links.map(link => link.getAttribute('href'))),
-    ['/compare/', '/tools/', '/guides/']);
+    ['/compare/', '/tools/software-cost-calculator/', '/guides/', '/tools/crm-seat-audit/']);
   const hostingTab = page.locator('[data-ext-filter="Hosting"]');
   const hostingTabCount = Number((await hostingTab.innerText()).match(/\((\d+)\)/)?.[1]);
   assert.equal(await page.locator('[data-ext-comp][data-category="Hosting"]:visible').count(), hostingTabCount,
@@ -928,7 +928,7 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + '/', { waitUntil: 'networkidle' });
-  assert.equal(await page.locator('nav[aria-label="Choose your next step"] a').count(),3,
+  assert.equal(await page.locator('nav[aria-label="Choose your next step"] a').count(),4,
     'Homepage intent links remain available on mobile');
   const mobileSeoButton=page.locator('[data-shortlist-cat="SEO"]');
   await mobileSeoButton.click();
