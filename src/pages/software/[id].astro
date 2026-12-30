@@ -31,7 +31,17 @@ const snapshotRows = isExtended
   ? extendedDocsRows
   : legacyVerifiedDocs.rows.map((row) => ({ ...row, summary: row.entry.summary, sourceLabel: row.entry.sourceLabel, sourceUrl: row.entry.sourceUrl }));
 const pricingSnapshot = snapshotRows.find((row) => /price|pricing|billing|plan/i.test(row.dimension)) || snapshotRows[0];
-const limitsPattern = /\b(?:limits?|caps?|maximum|max\b|quotas?|capacity|allowance|up to|contact (?:limit|cap)|seat (?:minimum|limit|cap)|visit (?:limit|cap)|workflow (?:limit|cap)|tier (?:gate|limit|cap)|add[- ]on|export (?:limit|permission|restriction)|portability|renewal)\b/i;
+const limitsPattern = /\b(?:limits?|caps?|maximum|max\b|quotas?|capacity|allowance|up to|contact (?:limit|cap)|seat (?:minimum|limit|cap)|visit (?:limit|cap)|workflow (?:limit|cap)|tier (?:gate|limit|cap)|add[- ]on|usage charges?|export (?:limit|permission|restriction)|portability|renewal)\b/i;
+const possessive = (name) => (String(name).endsWith('s') ? `${name}'` : `${name}'s`);
+const startingPriceLabel = typeof product.startingPriceUsdPerSeat === 'number'
+  ? `From $${product.startingPriceUsdPerSeat}${product.billingModel === 'flat-monthly' ? '/mo, flat monthly' : '/seat/mo, per seat'}`
+  : null;
+const cleanDesc = product.description.replace(/\.$/, '');
+const lowerDesc = cleanDesc.charAt(0).toLowerCase() + cleanDesc.slice(1);
+const needsArticle = /^(?:managed cloud hosting platform|outbound-focused|agency and in-house|multi-edition|sales crm|bundle of|desktop technical|work-management|email marketing|small-business)/i.test(cleanDesc);
+const articlePrefix = needsArticle ? (/^[aeiou]/i.test(lowerDesc) ? 'an ' : 'a ') : '';
+const bestFitCopy = `Teams evaluating ${articlePrefix}${lowerDesc}${startingPriceLabel ? ` (${startingPriceLabel.toLowerCase()})` : ''}.`;
+
 const snapshotSummary = (row) => row?.entry?.summary || row?.summary || '';
 const distinctSnapshot = (pattern, excluded, fallbackText) => {
   const excludedSummaries = excluded.map(snapshotSummary).filter(Boolean);
@@ -43,10 +53,26 @@ const limitsSnapshot = distinctSnapshot(limitsPattern, [pricingSnapshot], "Verif
 const limitsSummary = () => {
   const summary = snapshotSummary(limitsSnapshot) || "Verify seat minimums, add-on gates, and annual renewal terms directly on the vendor's pricing page.";
   if (summary !== snapshotSummary(pricingSnapshot)) return summary;
+  const usageMatch = summary.match(/\b((?:extra|additional)\s+usage charges apply[^;]+|usage charges apply[^;]+)/i);
+  if (usageMatch) {
+    const cleaned = usageMatch[1].trim().replace(/\.$/, '');
+    return `${cleaned.charAt(0).toUpperCase()}${cleaned.slice(1)}.`;
+  }
   const scale = summary.match(/\b(?:plans?|tiers?)\s+scale by\s+([^.;]+)/i);
-  return scale ? `Plan capacity scales by ${scale[1]}.` : `Documented limit detail: ${summary}`;
+  if (scale) return `Plan capacity scales by ${scale[1]}.`;
+  const parts = summary.split(';').map((s) => s.trim()).filter(Boolean);
+  if (parts.length > 1) return `${parts[parts.length - 1].replace(/\.$/, '')}.`;
+  return `Review ${pricingSnapshot?.dimension || 'plan'} quotas and renewal terms in the table below.`;
 };
 const portabilitySnapshot = distinctSnapshot(/export|portab|lock|migration/i, [pricingSnapshot, limitsSnapshot], 'No separate export or portability detail appears in this documentation snapshot.');
+const portabilitySummary = () => {
+  const summary = snapshotSummary(portabilitySnapshot);
+  if (summary && summary !== snapshotSummary(pricingSnapshot)) return summary;
+  if (/no\s+(?:vendor\s+)?lock[- ]in/i.test(summary)) {
+    return `Vendor docs note no lock-in; verify backup/data export steps and cancellation terms directly with ${product.name}.`;
+  }
+  return 'No separate export or portability detail appears in this documentation snapshot.';
+};
 const officialPricingUrl = pricingSnapshot?.sourceUrl || product.officialUrls?.[0] || product.website;
 
 const categoryLabelMap = { sales: 'CRM', seo: 'SEO', hosting: 'Hosting' };
@@ -122,19 +148,18 @@ const guide = categoryGuides[displayCategory];
 <section class="at-a-glance-card" aria-labelledby="at-a-glance-heading">
 <h2 id="at-a-glance-heading">At-a-Glance Snapshot</h2>
 <p><strong>Category:</strong> {displayCategory}</p>
-<p><strong>Best fit:</strong> Teams evaluating {product.description.replace(/\.$/, '').toLowerCase()} with documented starting tiers{typeof product.startingPriceUsdPerSeat === 'number' ? ` from $${product.startingPriceUsdPerSeat}${product.billingModel === 'flat-monthly' ? '/mo' : '/seat/mo'}` : ''}.</p>
-<p><strong>Watch out for:</strong> {limitsSummary()}</p>
-<div><strong>Starting Price Snapshot:</strong> {pricingSnapshot?.summary || 'No starting-price detail appears in this documentation snapshot.'}</div>
+<p><strong>Best fit:</strong> {bestFitCopy}</p>
+<div><strong>Starting Price Snapshot:</strong> {startingPriceLabel ? `${startingPriceLabel} — see the documentation table below for billing details and included features.` : (pricingSnapshot?.summary || 'No starting-price detail appears in this documentation snapshot.')}</div>
 <p class="snapshot-meta">Vendor-Doc Checked ({docsCheckedAt})</p>
 <p><strong>Key Limits / Renewal Watchouts:</strong> {limitsSummary()}</p>
-<p><strong>Export / Lock-in:</strong> {portabilitySnapshot?.summary || 'No export or portability detail appears in this snapshot.'}</p>
+<p><strong>Export / Lock-in:</strong> {portabilitySummary()}</p>
 <p><a href={officialPricingUrl} target="_blank" rel="noopener noreferrer">Official pricing / vendor documentation ↗</a></p>
 <p class="snapshot-caveat">Source-dated documentation is not a quote or product-fit assessment. Confirm current regional terms directly with the vendor.</p>
 </section>
 
 <section aria-labelledby="verified-docs">
   <h2 id="verified-docs">Vendor-Doc Checked ({docsCheckedAt}) · First-party documentation details</h2>
-  <p>Owner-reviewed excerpts from {product.name}'s official documentation. Confirm current pricing, quotas, and contract terms directly via the linked official documentation.</p>
+  <p>Owner-reviewed excerpts from {possessive(product.name)} official documentation. Confirm current pricing, quotas, and contract terms directly via the linked official documentation.</p>
   <div class="table-scroll" role="region" tabindex="0" aria-label={`First-party vendor documentation snapshot for ${product.name}, scroll horizontally for all columns`}>
     <table>
       <thead>
@@ -208,7 +233,7 @@ const guide = categoryGuides[displayCategory];
 
 <section aria-labelledby="sources">
 <h2 id="sources">Official vendor references</h2>
-<p class="alert">Links below point directly to {product.name}'s official documentation and pricing pages (checked {docsCheckedAt}). Confirm current regional pricing and contract terms with the vendor before purchasing.</p>
+<p class="alert">Links below point directly to {possessive(product.name)} official documentation and pricing pages. Each entry shows its own source-log date and review status; confirm current regional pricing and contract terms with the vendor before purchasing.</p>
 {!isExtended ? (product.sources.length ? <ul>{product.sources.map(source => <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.claim}</a> — candidate source logged {source.checkedAt} (not reviewed)</li>)}</ul> : <p>No approved research sources have been recorded yet.</p>) : (
   <ul>{product.officialUrls.map(url => <li><a href={url} target="_blank" rel="noopener noreferrer">{url}</a> — official vendor reference logged {docsCheckedAt}</li>)}</ul>
 )}

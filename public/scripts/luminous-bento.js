@@ -153,7 +153,7 @@ function setRingStat(el, dotClass, text) {
   const value = document.createElement('span');
   value.className = 'ring-stat-value';
   value.textContent = valueParts.join(':').trim();
-  el.replaceChildren(dot, label, value);
+  el.replaceChildren(dot, label, document.createTextNode(' '), value);
 }
 
 function initRadialMatrix(catalog) {
