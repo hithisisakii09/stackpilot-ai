@@ -46,10 +46,17 @@ export function getPublicSitemapRoutes(guidesData = rawGuidesData) {
   return [...BASE_PUBLIC_ROUTES, ...guideRoutes];
 }
 
+export function resolveGuideLastmod(guide, fallback = DEFAULT_SITEMAP_LASTMOD) {
+  const rawDate = guide?.publishedAt || guide?.generatedAt;
+  return typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(rawDate)
+    ? rawDate.slice(0, 10)
+    : fallback;
+}
+
 export function buildSitemapXml(guidesData = rawGuidesData, { lastmod = DEFAULT_SITEMAP_LASTMOD } = {}) {
   const validated = validateAgentBuyerGuides(guidesData, rawVerifiedFacts, { today: '9999-12-31' });
   const guideLastmodByRoute = new Map(
-    validated.guides.map(g => [`/guides/${g.slug}/`, typeof g.generatedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(g.generatedAt) ? g.generatedAt.slice(0, 10) : lastmod])
+    validated.guides.map(g => [`/guides/${g.slug}/`, resolveGuideLastmod(g, lastmod)])
   );
   const allRoutes = [...BASE_PUBLIC_ROUTES, ...validated.guides.map(g => `/guides/${g.slug}/`)];
   const urlLines = allRoutes.map(route => {

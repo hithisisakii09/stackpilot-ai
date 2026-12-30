@@ -1,9 +1,34 @@
-import test from 'node:test';
+import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   handlePricingAlertRequest,
   validatePricingAlertInput
 } from '../worker/index.mjs';
+
+function createMemoryCaches() {
+  const store = new Map();
+  return {
+    default: {
+      async match(req) {
+        const res = store.get(typeof req === 'string' ? req : req.url);
+        return res ? res.clone() : undefined;
+      },
+      async put(req, res) {
+        store.set(typeof req === 'string' ? req : req.url, res.clone());
+      }
+    }
+  };
+}
+
+let originalCaches;
+beforeEach(() => {
+  originalCaches = globalThis.caches;
+  globalThis.caches = createMemoryCaches();
+});
+afterEach(() => {
+  if (originalCaches === undefined) delete globalThis.caches;
+  else globalThis.caches = originalCaches;
+});
 
 test('validatePricingAlertInput validates email, tools array, and page path', () => {
   assert.equal(validatePricingAlertInput(null).ok, false);
@@ -125,4 +150,27 @@ test('handlePricingAlertRequest handles Resend errors cleanly without leaking se
   const data = await res.json();
   assert.equal(data.ok, false);
   assert.equal(JSON.stringify(data).includes('re_secret_999'), false);
+});
+
+test('handlePricingAlertRequest fails closed with 503 on missing/erroring limiter and 429 when limit exceeded', async () => {
+  const makeReq = () =>
+    new Request('https://stackpilotai.app/api/pricing-alert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.20' },
+      body: JSON.stringify({ email: 'buyer@agency.example', tools: ['Kinsta'] })
+    });
+
+  delete globalThis.caches;
+  const unavailableRes = await handlePricingAlertRequest(makeReq(), {});
+  assert.equal(unavailableRes.status, 503);
+  assert.equal(unavailableRes.headers.get('Retry-After'), '60');
+
+  globalThis.caches = createMemoryCaches();
+  for (let i = 0; i < 10; i++) {
+    const res = await handlePricingAlertRequest(makeReq(), {});
+    assert.equal(res.status, 200);
+  }
+  const limitedRes = await handlePricingAlertRequest(makeReq(), {});
+  assert.equal(limitedRes.status, 429);
+  assert.equal(limitedRes.headers.get('Retry-After'), '60');
 });

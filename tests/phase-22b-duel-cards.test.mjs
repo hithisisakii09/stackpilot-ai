@@ -6,9 +6,11 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { getActiveAffiliateSlugs, hasActiveAffiliates } from '../src/lib/outbound-links.mjs';
 
 const ROOT = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
 const indexAstro = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
+const methodologyAstro = readFileSync(join(ROOT, 'src/pages/methodology/index.astro'), 'utf8');
 const lumJs = readFileSync(join(ROOT, 'public/scripts/luminous-bento.js'), 'utf8');
 const css = readFileSync(join(ROOT, 'public/styles/executive-theme.css'), 'utf8');
 const distDir = join(ROOT, 'dist');
@@ -89,10 +91,21 @@ describe('Phase 22b: VS Duel Cards & Profile Chip Dock — source checks', () =>
     assert.ok(indexAstro.includes('Affiliate disclosure'), 'Missing "Affiliate disclosure" heading');
   });
 
-  it('index.astro preserves exact disclosure notice text', () => {
+  it('index.astro and methodology/index.astro render dynamic affiliate disclosure for both active and inactive states', () => {
+    for (const [label, src] of [['index.astro', indexAstro], ['methodology/index.astro', methodologyAstro]]) {
+      assert.ok(src.includes('hasActiveAffiliates()'), `${label} must call hasActiveAffiliates()`);
+      assert.ok(src.includes('getActiveAffiliateSlugs()'), `${label} must call getActiveAffiliateSlugs()`);
+      assert.ok(src.includes("activeSlugs.join(', ')"), `${label} must list activeSlugs.join(', ') when active`);
+      assert.ok(src.includes('href="/disclosure/"'), `${label} must link to /disclosure/ when active`);
+      assert.ok(src.includes('rel="sponsored"'), `${label} must explain rel="sponsored" when active`);
+    }
     assert.ok(
       indexAstro.includes('No paid placements or active affiliate links exist.'),
-      'Missing disclosure notice text'
+      'index.astro must preserve inactive disclosure branch'
+    );
+    assert.ok(
+      methodologyAstro.includes('No paid placements or affiliate tracking links are active.'),
+      'methodology/index.astro must preserve inactive disclosure branch'
     );
   });
 
@@ -274,6 +287,20 @@ describe('Phase 22b: VS Duel Cards — built dist checks (skipped when no dist)'
 
   it('dist/index.html has Affiliate disclosure text (check-build guard)', { skip: !distExists ? 'dist not built' : false }, () => {
     const html = readFileSync(join(distDir, 'index.html'), 'utf8');
+    const methHtml = readFileSync(join(distDir, 'methodology/index.html'), 'utf8');
     assert.ok(html.includes('Affiliate disclosure'), 'Missing Affiliate disclosure in built HTML');
+    const affiliatesActive = hasActiveAffiliates();
+    const activeSlugs = getActiveAffiliateSlugs();
+    if (affiliatesActive) {
+      for (const [label, pageHtml] of [['dist/index.html', html], ['dist/methodology/index.html', methHtml]]) {
+        assert.ok(pageHtml.includes(activeSlugs.join(', ')), `${label} must list active affiliate slugs`);
+        assert.ok(pageHtml.includes('href="/disclosure/"'), `${label} must link to /disclosure/`);
+        assert.equal(pageHtml.includes('No paid placements or active affiliate links exist.'), false, `${label} must not claim zero active affiliates`);
+        assert.equal(pageHtml.includes('No paid placements or affiliate tracking links are active.'), false, `${label} must not claim zero active affiliates`);
+      }
+    } else {
+      assert.ok(html.includes('No paid placements or active affiliate links exist.'), 'dist/index.html must show inactive notice');
+      assert.ok(methHtml.includes('No paid placements or affiliate tracking links are active.'), 'dist/methodology/index.html must show inactive notice');
+    }
   });
 });

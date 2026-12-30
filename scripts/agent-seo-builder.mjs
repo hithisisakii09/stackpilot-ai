@@ -32,6 +32,7 @@ const backlog = JSON.parse(readFileSync(backlogPath, 'utf8'));
 validateAgentBuyerGuides(existingGuides, verifiedVendorFacts);
 
 const now = new Date().toISOString();
+const todayIso = now.slice(0, 10);
 const pendingTopics = (backlog.topics ?? []).filter(t => t.status === 'pending').length;
 const nextTopic = selectNextPendingTopic(backlog);
 
@@ -82,7 +83,7 @@ if (!liveMode) {
   if (result.ok && result.status === 'guide_drafted' && writeMode) {
     writeFileSync(guidesPath, JSON.stringify(result.updatedGuides, null, 2) + '\n', 'utf8');
     writeFileSync(backlogPath, JSON.stringify(result.updatedBacklog, null, 2) + '\n', 'utf8');
-    syncPublicSitemap(root);
+    syncPublicSitemap(root, { lastmod: todayIso });
   }
 
   const markdown = formatSeoBuilderReportMarkdown(result);

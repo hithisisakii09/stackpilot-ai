@@ -1,5 +1,6 @@
 ---
 import { canonicalUrl } from '../../lib/site-origin.mjs';
+import { getActiveAffiliateSlugs, hasActiveAffiliates } from '../../lib/outbound-links.mjs';
 import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
@@ -7,6 +8,8 @@ import products from '../../data/products.json';
 import { getExtendedProducts } from '../../lib/extended-catalog.mjs';
 const title = 'How StackPilot AI researches and recommends software';
 const catalogCount = products.length + getExtendedProducts().length;
+const affiliatesActive = hasActiveAffiliates();
+const activeSlugs = getActiveAffiliateSlugs();
 ---
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="robots" content="index, follow"/><link rel="canonical" href={canonicalUrl('/methodology/')} />
@@ -18,6 +21,10 @@ const catalogCount = products.length + getExtendedProducts().length;
 <p>StackPilot AI publishes independent B2B SaaS research for buyers comparing vendor documentation and total cost of ownership. Profiles summarize source material; they are not endorsements or purchasing advice.</p>
 <section><h2>What the advisor currently does</h2><p>The advisor matches your chosen category to the catalog. It checks team-size and budget information only where documented compatibility evidence is available. Otherwise it explicitly reports uncertainty. No AI model makes real-time purchasing decisions.</p></section>
 <section><h2>Research and editorial review</h2><ol><li>Collect primary sources such as vendor documentation and official pricing pages.</li><li>Record a concrete claim, its source URL, and the date it was checked.</li><li>Compare any conflicting evidence, including region, taxes, billing period, limits, and contract terms.</li><li>Keep a source-dated documentation snapshot separate from product suitability or endorsement.</li><li>Review aging information again before purchase decisions; model total cost of ownership using buyer-entered assumptions.</li></ol><p>The catalog currently contains {catalogCount} software profiles. Snapshot dates identify when the source record was checked and do not guarantee current vendor terms.</p></section>
-<section><h2>Affiliate independence</h2><p>No paid placements or affiliate tracking links are active. Any future affiliate relationship will be disclosed before activation and will not affect which tools appear or how they are ordered.</p></section>
+<section><h2>Affiliate independence</h2>{affiliatesActive ? (
+<p>StackPilot AI participates in affiliate programs for selected software vendors (active affiliate partner slugs: {activeSlugs.join(', ')}). Marked links use <code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>. Affiliate status never affects which tools appear or how they are ordered; see our <a href="/disclosure/">affiliate disclosure</a>.</p>
+) : (
+<p>No paid placements or affiliate tracking links are active. Any future affiliate relationship will be disclosed before activation and will not affect which tools appear or how they are ordered.</p>
+)}</section>
 <section><h2>Limitations</h2><p>We do not yet maintain validated prices, comprehensive feature matrices, live availability, vendor guarantees, or performance benchmarks. Always confirm critical details with the vendor before purchasing.</p></section>
 </main><PublicFooter /></body></html>

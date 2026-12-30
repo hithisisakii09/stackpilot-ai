@@ -4,7 +4,7 @@ import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SITE_ORIGIN, canonicalUrl } from '../src/lib/site-origin.mjs';
-import { syncPublicSitemap } from '../src/lib/sitemap-sync.mjs';
+import { resolveGuideLastmod, syncPublicSitemap } from '../src/lib/sitemap-sync.mjs';
 import { buildSoftwareApplicationSchema, buildBreadcrumbSchema } from '../src/lib/structured-data.mjs';
 
 const products = JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url), 'utf8'));
@@ -104,7 +104,22 @@ test('all built public pages have matching canonical tags and zero stackpilot.in
   }
 });
 
-test('syncPublicSitemap forwards lastmod for base routes while preserving each guide generatedAt', () => {
+test('resolveGuideLastmod prefers publishedAt, falls back to generatedAt, then fallback lastmod', () => {
+  assert.equal(
+    resolveGuideLastmod({ publishedAt: '2026-12-28', generatedAt: '2026-12-01T00:00:00.000Z' }, '2026-12-30'),
+    '2026-12-28'
+  );
+  assert.equal(
+    resolveGuideLastmod({ generatedAt: '2026-12-03T10:00:00.000Z' }, '2026-12-30'),
+    '2026-12-03'
+  );
+  assert.equal(
+    resolveGuideLastmod({}, '2026-12-30'),
+    '2026-12-30'
+  );
+});
+
+test('syncPublicSitemap forwards lastmod for base routes and preserves each guide publishedAt', () => {
   const dir = mkdtempSync(join(tmpdir(), 'stackpilot-sitemap-test-'));
   try {
     mkdirSync(join(dir, 'src', 'data'), { recursive: true });
@@ -113,19 +128,29 @@ test('syncPublicSitemap forwards lastmod for base routes while preserving each g
     const guidesData = JSON.parse(rawGuides);
     writeFileSync(join(dir, 'src', 'data', 'agent-buyer-guides.json'), rawGuides, 'utf8');
 
-    const sitemapPath = syncPublicSitemap(dir, { lastmod: '2026-12-20' });
+    const sitemapPath = syncPublicSitemap(dir, { lastmod: '2026-12-30' });
     const xml = readFileSync(sitemapPath, 'utf8');
 
-    assert.match(xml, new RegExp(`<loc>${canonicalUrl('/')}</loc><lastmod>2026-12-20</lastmod>`));
-    assert.match(xml, new RegExp(`<loc>${canonicalUrl('/compare/')}</loc><lastmod>2026-12-20</lastmod>`));
+    assert.match(xml, new RegExp(`<loc>${canonicalUrl('/')}</loc><lastmod>2026-12-30</lastmod>`));
+    assert.match(xml, new RegExp(`<loc>${canonicalUrl('/compare/')}</loc><lastmod>2026-12-30</lastmod>`));
+    assert.equal(xml.includes('<lastmod>2026-12-18</lastmod>'), false, 'Fresh lastmod must not silently drop back to 2026-12-18');
     for (const guide of guidesData.guides) {
-      const expectedDate = typeof guide.generatedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(guide.generatedAt)
-        ? guide.generatedAt.slice(0, 10)
-        : '2026-12-20';
+      const expectedDate = resolveGuideLastmod(guide, '2026-12-30');
       assert.match(
         xml,
         new RegExp(`<loc>${canonicalUrl(`/guides/${guide.slug}/`)}</loc><lastmod>${expectedDate}</lastmod>`),
-        `Expected guide ${guide.slug} to preserve generatedAt ${expectedDate}`
+        `Expected guide ${guide.slug} to preserve publishedAt ${expectedDate}`
+      );
+    }
+
+    // Verify committed public/sitemap.xml matches per-guide publishedAt dates
+    const liveSitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
+    for (const guide of guidesData.guides) {
+      const expectedDate = resolveGuideLastmod(guide, '2026-12-30');
+      assert.match(
+        liveSitemap,
+        new RegExp(`<loc>${canonicalUrl(`/guides/${guide.slug}/`)}</loc><lastmod>${expectedDate}</lastmod>`),
+        `public/sitemap.xml must preserve date ${expectedDate} for ${guide.slug}`
       );
     }
   } finally {
