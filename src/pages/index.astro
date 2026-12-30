@@ -8,7 +8,7 @@ import { BASE_PUBLIC_ROUTES, getPublicSitemapRoutes } from '../lib/sitemap-sync.
 import { buildWebSiteSchema, buildItemListSchema, serializeJsonLd } from '../lib/structured-data.mjs';
 import rawExtendedCatalog from '../data/extended-catalog.json';
 import { validateExtendedCatalog } from '../lib/extended-catalog.mjs';
-import { getVerifiedVendorFactsForProduct } from '../lib/verified-vendor-facts.mjs';
+import { getVerifiedVendorFactsForProduct, getProductCheckedAtFromFingerprints } from '../lib/verified-vendor-facts.mjs';
 import { formatCatalogForDisplay } from '../lib/catalog-display.mjs';
 import PublicNav from '../components/PublicNav.astro';
 import PublicFooter from '../components/PublicFooter.astro';
@@ -20,7 +20,7 @@ const affiliatesActive = hasActiveAffiliates();
 const activeSlugs = getActiveAffiliateSlugs();
 const checkedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
 const vendorDocDates = Object.fromEntries([
-  ...products.map((product) => [product.id, getVerifiedVendorFactsForProduct(product.id).checkedAt]),
+  ...products.map((product) => [product.id, getProductCheckedAtFromFingerprints(product.id)]),
   ...extendedProducts.map((product) => [product.id, checkedExtended.checkedAt])
 ]);
 const displayCatalog = formatCatalogForDisplay(products, extendedProducts).map((product) => ({

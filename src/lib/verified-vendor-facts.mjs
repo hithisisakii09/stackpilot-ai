@@ -1,5 +1,6 @@
 import { types } from 'node:util';
 import rawVerifiedVendorFacts from '../data/verified-vendor-facts.json' with { type: 'json' };
+import rawVendorDocFingerprints from '../data/vendor-doc-fingerprints.json' with { type: 'json' };
 
 const EXPECTED_SLUGS = Object.freeze([
   'hubspot-vs-pipedrive',
@@ -206,4 +207,35 @@ export function getVerifiedVendorFactsForProduct(productId, options = {}) {
       entry: row[mapping.side]
     })))
   });
+}
+
+/**
+ * Resolves a single product's genuine oldest (min) lastCheckedAt YYYY-MM-DD from
+ * vendor-doc-fingerprints.json when every source URL for that product has a
+ * recorded successful fetch timestamp. Falls back to the comparison pair's
+ * checkedAt date if any URL for that product is missing a timestamp (never
+ * fabricates a check date).
+ */
+export function getProductCheckedAtFromFingerprints(
+  productId,
+  fingerprints = rawVendorDocFingerprints,
+  options = {}
+) {
+  const snapshot = getVerifiedVendorFactsForProduct(productId, options);
+  const urlRecords = fingerprints?.urls && typeof fingerprints.urls === 'object'
+    ? fingerprints.urls
+    : null;
+  if (!urlRecords) return snapshot.checkedAt;
+
+  const dates = [];
+  for (const row of snapshot.rows) {
+    const rawTs = urlRecords[row.entry.sourceUrl]?.lastCheckedAt;
+    if (typeof rawTs !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(rawTs)) {
+      return snapshot.checkedAt;
+    }
+    dates.push(rawTs.slice(0, 10));
+  }
+  if (dates.length === 0) return snapshot.checkedAt;
+  dates.sort();
+  return dates[0];
 }

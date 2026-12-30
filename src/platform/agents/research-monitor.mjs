@@ -454,6 +454,12 @@ export async function runResearchMonitor({
  * Returns an updated copy of verified-vendor-facts.json where ONLY entries
  * whose monitored sourceUrls were all fetched cleanly (HTTP 200 / status === 'unchanged')
  * have their checkedAt date updated to YYYY-MM-DD (UTC).
+ *
+ * Note: pair-level checkedAt is intentionally conservative (if one vendor's URL
+ * fails, e.g. Cloudways pricing.php or Semrush kb/1409-user-management, the
+ * pair's checkedAt stays pinned). Individual product pages and homepage badges
+ * read per-vendor oldest timestamps via getProductCheckedAtFromFingerprints()
+ * so a single failing URL never stalls the partner vendor's display date.
  */
 export function refreshVerifiedFactsCheckedAt(verifiedFacts, monitorResult, dateIso) {
   if (!verifiedFacts || typeof verifiedFacts !== 'object' || Array.isArray(verifiedFacts)) {

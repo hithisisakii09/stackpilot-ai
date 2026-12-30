@@ -31,6 +31,9 @@ export function validateCatalog(products) {
       if (!nonempty(p[key])) throw new Error('Missing product ' + key + ': ' + p.id);
     }
     if (!isOfficialVendorWebsite(p)) throw new Error('Invalid official product website: ' + p.id);
+    // Legacy pre-launch guard: products.json.affiliateUrl must stay null.
+    // src/data/affiliate-programs.json (via src/lib/outbound-links.mjs) is the
+    // single source of truth for active /go/<slug> affiliate redirects.
     if (p.affiliateUrl !== null) throw new Error('Affiliate URLs require approval: ' + p.id);
     if (!Array.isArray(p.bestFor) || !p.bestFor.length || new Set(p.bestFor).size !== p.bestFor.length || p.bestFor.some(x => !GOALS.includes(x))) {
       throw new Error('Invalid bestFor: ' + p.id);
