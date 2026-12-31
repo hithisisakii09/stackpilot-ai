@@ -37,6 +37,7 @@ export function buildGroundedSeoPrompt(topic, verifiedVendorFacts) {
     '3. Do NOT include HTML tags (angle brackets), affiliate links, or unverified claims.',
     '4. metaDescription must be 50 to 160 characters.',
     '5. Include 4 to 6 thorough buyer-decision sections (at least 600 words total across section body text, targeting ~850-1200 words, each section 140-220 words with concrete trade-offs, edge cases, and team-size scenarios strictly grounded in the verified vendor facts below), 3 to 6 checklist items, and at least 3 allowed verified citations.',
+    '6. Format all prices, limits, and units compactly (e.g., $35/mo, $0.033/GB, $1/10GB, $100/user/mo) — never spell out "35 dollars per month" or "0.033 dollars per gigabyte".',
     'Verified vendor documentation JSON:',
     JSON.stringify(groundedEvidence),
     'Return STRICT JSON ONLY matching this schema: {"title":"string","metaDescription":"50-160 char string","summary":"string","sections":[{"heading":"string","body":"string"}],"checklist":["string"],"citations":[{"label":"Vendor - Doc topic","url":"https://..."}]}.'

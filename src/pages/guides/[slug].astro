@@ -1,6 +1,7 @@
 ---
 import products from '../../data/products.json';
 import { getAgentBuyerGuides } from '../../lib/agent-buyer-guides.mjs';
+import { getActiveAffiliateSlugs, hasActiveAffiliates } from '../../lib/outbound-links.mjs';
 import { getAllComparisonPairs } from '../../lib/comparison-pairs.mjs';
 import { SITE_ORIGIN, canonicalUrl } from '../../lib/site-origin.mjs';
 import { buildBreadcrumbSchema, serializeJsonLd } from '../../lib/structured-data.mjs';
@@ -17,6 +18,8 @@ export function getStaticPaths() {
 }
 
 const { guide } = Astro.props;
+const affiliatesActive = hasActiveAffiliates();
+const activeSlugs = getActiveAffiliateSlugs();
 const allPairs = getAllComparisonPairs();
 const relatedPairs = allPairs.filter(p => guide.relatedComparisonSlugs.includes(p.slug));
 const relatedProducts = products.filter(p => relatedPairs.some(pair => pair.firstId === p.id || pair.secondId === p.id));
@@ -63,7 +66,7 @@ const articleJson = serializeJsonLd({
     <h1>{guide.title}</h1>
     <p class="lead">{guide.summary}</p>
     <ShortPreview targetSlug={guide.slug} targetType="guide" />
-    <p class="notice"><strong>Verification boundary:</strong> Every vendor statement below is grounded solely in linked first-party vendor documentation. No affiliate links or paid placements are active; confirm current plan terms directly with each vendor before signing contracts.</p>
+    <p class="notice"><strong>Verification boundary:</strong> Every vendor statement below is grounded solely in linked first-party vendor documentation. {affiliatesActive ? <>StackPilot AI participates in selected vendor affiliate programs (current {activeSlugs.length === 1 ? 'partner' : 'partners'}: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>); see our <a href="/disclosure/">affiliate disclosure</a>. </> : 'No affiliate links or paid placements are active. '}Confirm current plan terms directly with each vendor before signing contracts.</p>
 
     {guide.sections.map((section) => (
       <section>

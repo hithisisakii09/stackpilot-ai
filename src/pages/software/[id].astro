@@ -239,7 +239,7 @@ const guide = categoryGuides[displayCategory];
 )}
 <p>{outboundLink?.isAffiliate
   ? `Disclosure: This outbound link may earn StackPilot AI a commission at no extra cost to you. See our `
-  : `No affiliate tracking links are active. The link below opens the vendor's official site.`}{outboundLink?.isAffiliate && <><a href="/disclosure/">affiliate disclosure</a>.</>}</p>
+  : `This link opens the vendor's official site (no affiliate tracking on this vendor).`}{outboundLink?.isAffiliate && <><a href="/disclosure/">affiliate disclosure</a>.</>}</p>
 <a href={outboundLink ? outboundLink.href : product.website} target="_blank" rel={outboundLink ? outboundLink.rel : 'noopener noreferrer'}>Visit official website ↗</a>
 <p class="helper" style="margin-top: 12px; font-size: 0.9rem;">Pricing outdated? <a href={`mailto:hello@stackpilotai.app?subject=${encodeURIComponent(`Doc update suggestion: ${product.name}`)}&body=${encodeURIComponent(`Hi StackPilot AI,\n\nI noticed an update for ${product.name}.\nPage URL: ${canonicalUrl(`/software/${product.id}/`)}\n\nDetails:\n`)}`}>Suggest a doc update</a></p>
 </section>

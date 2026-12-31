@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   buildGoRedirectMap,
   getActiveAffiliateSlugs,
@@ -103,4 +105,43 @@ test('Live catalog activates Cloudways affiliate link on /go/cloudways with spon
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('Location'), 'https://www.cloudways.com/en/?id=2258216');
   assert.equal(res.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+});
+
+function walkHtmlFiles(dir) {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkHtmlFiles(full));
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+test('Built dist HTML pages never contradict /disclosure/ when affiliates are active', () => {
+  const distDir = path.resolve('dist');
+  if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+    return;
+  }
+  if (!hasActiveAffiliates()) {
+    return;
+  }
+  const contradictory = /no (?:active )?affiliate(?: tracking)? links|no paid placements or (?:active )?affiliate/i;
+  const htmlFiles = walkHtmlFiles(distDir);
+  assert.ok(htmlFiles.length > 0, 'expected built HTML files in dist/');
+  const offenders = [];
+  for (const file of htmlFiles) {
+    const html = fs.readFileSync(file, 'utf8');
+    // Strip <script> and <style> blocks so we only test visible/rendered/meta text
+    const visible = html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
+    const match = visible.match(contradictory);
+    if (match) {
+      offenders.push(`${path.relative(distDir, file)}: "${match[0]}"`);
+    }
+  }
+  assert.deepEqual(offenders, [], `Found contradictory affiliate disclaimers in dist/: ${offenders.join('; ')}`);
 });
