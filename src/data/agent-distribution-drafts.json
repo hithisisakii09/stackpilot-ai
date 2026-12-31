@@ -143,6 +143,35 @@
         "https://www.freshworks.com/crm/sales/",
         "https://www.zoho.com/crm/"
       ]
+    },
+    {
+      "id": "dist-55d4f804234d",
+      "targetSlug": "hubspot-vs-activecampaign-contact-pricing-guide",
+      "targetType": "guide",
+      "canonicalUrl": "https://stackpilotai.app/guides/hubspot-vs-activecampaign-contact-pricing-guide/",
+      "status": "pending_owner_review",
+      "draftedAt": "2026-12-31T12:54:46.437Z",
+      "ownerApprovalRequired": true,
+      "channels": {
+        "linkedin": "Understanding CRM pricing structures can be complex, especially when comparing contact tiers and additional add-ons across enterprise platforms. Our newly published guide analyzes the pricing models of HubSpot and ActiveCampaign, breaking down how contact tiers and feature limits impact total cost of ownership. Whether you are scaling your database or evaluating CRM migration, reviewing official documentation like the HubSpot Product and Services Catalog (https://legal.hubspot.com/hubspot-product-and-services-catalog) and ActiveCampaign Pricing (https://www.activecampaign.com/pricing) is essential for accurate forecasting. Read the full comparison and pricing breakdown here: https://stackpilotai.app/guides/hubspot-vs-activecampaign-contact-pricing-guide/",
+        "xThread": [
+          "Evaluating CRM pricing models? Comparing contact tiers and add-on costs between platforms like HubSpot and ActiveCampaign requires a close look at how database growth affects your monthly bill.",
+          "For official plan limits and feature overviews, consult the HubSpot Product and Services Catalog (https://legal.hubspot.com/hubspot-product-and-services-catalog) alongside ActiveCampaign Pricing (https://www.activecampaign.com/pricing).",
+          "Read our complete contact-tier pricing and CRM add-on guide to understand the cost implications before scaling your database: https://stackpilotai.app/guides/hubspot-vs-activecampaign-contact-pricing-guide/"
+        ],
+        "reddit": {
+          "title": "HubSpot vs ActiveCampaign: Contact-tier pricing and CRM add-on comparison",
+          "body": "We put together a detailed guide analyzing how HubSpot and ActiveCampaign structure their contact tiers and add-on pricing. As databases grow, understanding the cost scaling mechanics between these platforms is critical for accurate budgeting. You can review the primary pricing and product documentation directly via the HubSpot Product and Services Catalog (https://legal.hubspot.com/hubspot-product-and-services-catalog) and ActiveCampaign Pricing (https://www.activecampaign.com/pricing). Read the full comparison guide on our site: https://stackpilotai.app/guides/hubspot-vs-activecampaign-contact-pricing-guide/"
+        },
+        "newsletterBlurb": "Confused by CRM contact tiers and add-on fees? Our latest guide breaks down the pricing models of HubSpot and ActiveCampaign to help you forecast total platform costs as your database scales. Review the complete breakdown and official vendor documentation links at https://stackpilotai.app/guides/hubspot-vs-activecampaign-contact-pricing-guide/"
+      },
+      "referencedOfficialUrls": [
+        "https://legal.hubspot.com/hubspot-product-and-services-catalog",
+        "https://www.activecampaign.com/pricing",
+        "https://knowledge.hubspot.com/",
+        "https://help.activecampaign.com/hc/en-us/articles/14251311251356-Overview-of-ActiveCampaign-plans",
+        "https://knowledge.hubspot.com/import-and-export/export-records"
+      ]
     }
   ]
 }
