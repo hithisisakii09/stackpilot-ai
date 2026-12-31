@@ -246,6 +246,24 @@
       "privacyStatus": "public",
       "uploadedAt": "2026-12-30T13:41:55.073Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-e6720a7a8ce8",
+      "targetSlug": "kinsta-vs-pressable",
+      "targetType": "comparison",
+      "canonicalUrl": "https://stackpilotai.app/compare/kinsta-vs-pressable/",
+      "title": "Kinsta vs Pressable WordPress Hosting Compared #Shorts",
+      "hashtags": [
+        "#WordPress",
+        "#Hosting",
+        "#WebDev",
+        "#Shorts"
+      ],
+      "videoId": "YKBFpZZ4amM",
+      "shortsUrl": "https://youtube.com/shorts/YKBFpZZ4amM",
+      "privacyStatus": "public",
+      "uploadedAt": "2026-12-31T13:55:04.474Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
