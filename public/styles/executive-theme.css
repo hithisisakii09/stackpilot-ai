@@ -2441,3 +2441,14 @@ label .field-help { display: block; margin-top: 0.25rem; color: var(--ink-muted)
     scroll-behavior: auto !important;
   }
 }
+
+/* Stack Shortlist Finder: align card profile links on one horizontal baseline */
+#advisor-cards .card {
+  display: flex;
+  flex-direction: column;
+}
+
+#advisor-cards .card-profile-link {
+  margin-top: auto;
+  padding-top: 8px;
+}

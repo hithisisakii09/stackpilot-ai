@@ -1,0 +1,110 @@
+---
+import { canonicalUrl } from '../../lib/site-origin.mjs';
+import { buildBreadcrumbSchema, serializeJsonLd } from '../../lib/structured-data.mjs';
+import PublicNav from '../../components/PublicNav.astro';
+import PublicFooter from '../../components/PublicFooter.astro';
+import SocialMeta from '../../components/SocialMeta.astro';
+
+const bookingMailto = 'mailto:hello@stackpilotai.app?subject=Pilot%20Audit%20Inquiry';
+const spendAuditMailto = 'mailto:hello@stackpilotai.app?subject=Pilot%20Audit%20Inquiry%20%E2%80%94%20Software%20Spend%20Audit%20(%E2%82%B92%2C999)';
+const optimizationAuditMailto = 'mailto:hello@stackpilotai.app?subject=Pilot%20Audit%20Inquiry%20%E2%80%94%20Agency%20Optimization%20Audit%20(%E2%82%B94%2C999)';
+const title = 'Pilot SaaS Spend Audit for Agencies | StackPilot AI';
+const description = 'Fixed-fee SaaS spend audits for digital marketing, SEO, and web-dev agencies (5–30 people). Redacted invoices only — never passwords, logins, or card details.';
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: 'Home', url: '/' },
+  { name: 'Pilot Audit', url: '/audit/' }
+]);
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href={canonicalUrl('/audit/')} />
+  <meta name="description" content={description} />
+  <title>{title}</title>
+  <link rel="stylesheet" href="/styles/executive-theme.css" />
+  <SocialMeta title={title} description={description} canonicalPath="/audit/" />
+  <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <PublicNav />
+  <main id="main">
+    <section class="hero">
+      <p class="accent">Fixed-fee pilot service</p>
+      <h1>SaaS Spend Audit for Agencies</h1>
+      <p>Built for <strong>digital marketing, SEO, and web-dev agencies (5–30 people)</strong> who want clear visibility into recurring software spend, unused seats, and upcoming renewal notice windows — before the next annual invoice hits.</p>
+      <div class="buttons" style="margin-top: 16px;">
+        <a href={bookingMailto} class="nav-cta">Request a pilot audit →</a>
+        <a href="/tools/software-cost-calculator/" class="secondary">Try free cost calculator</a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="offers-heading">
+      <h2 id="offers-heading">Two transparent pilot packages</h2>
+      <div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+        <article class="card" style="display: flex; flex-direction: column;">
+          <p class="accent" style="margin: 0 0 4px;">One-time audit</p>
+          <h3>Software Spend Audit</h3>
+          <p style="font-size: 1.5rem; font-weight: 700; color: var(--ink-primary); margin: 4px 0 12px;">₹2,999 <span style="font-size: 0.9rem; font-weight: 500; color: var(--ink-muted);">one-time</span></p>
+          <ul>
+            <li>Complete tool inventory normalized from your redacted invoices or CSV</li>
+            <li>Monthly &amp; annualized spend strictly separated by currency (INR, USD, etc.)</li>
+            <li>30 / 60 / 90-day renewal notice-window calendar</li>
+            <li>Tool overlap &amp; unused-seat flags</li>
+            <li>Top 5 ranked cleanup actions with evidence references</li>
+          </ul>
+          <p style="margin-top: auto; padding-top: 12px;">
+            <a href={spendAuditMailto} class="nav-cta">Book ₹2,999 Spend Audit →</a>
+          </p>
+        </article>
+
+        <article class="card" style="display: flex; flex-direction: column;">
+          <p class="accent" style="margin: 0 0 4px;">Full optimization</p>
+          <h3>Agency Optimization Audit</h3>
+          <p style="font-size: 1.5rem; font-weight: 700; color: var(--ink-primary); margin: 4px 0 12px;">₹4,999 <span style="font-size: 0.9rem; font-weight: 500; color: var(--ink-muted);">one-time</span></p>
+          <ul>
+            <li><strong>Everything in the Software Spend Audit</strong></li>
+            <li>2–3 vendor alternative comparisons with migration risk &amp; effort notes</li>
+            <li>3-year TCO view using documented starting tiers &amp; your stated counts</li>
+            <li>Tailored vendor negotiation &amp; downgrade questions checklist</li>
+            <li>20-minute walkthrough call to review priorities before renewal</li>
+          </ul>
+          <p style="margin-top: auto; padding-top: 12px;">
+            <a href={optimizationAuditMailto} class="nav-cta">Book ₹4,999 Optimization Audit →</a>
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="how-it-works-heading">
+      <h2 id="how-it-works-heading">Turnaround, privacy &amp; evidence boundary</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>3 business days turnaround</h3>
+          <p>Delivered as a concise Markdown &amp; JSON brief within <strong>3 business days</strong> of receiving your redacted invoice pack or CSV tool list.</p>
+        </article>
+        <article class="card">
+          <h3>Redacted invoices or CSV only</h3>
+          <p><strong>Never share passwords, logins, API keys, or card details.</strong> Black out personal addresses and payment numbers before sending anything.</p>
+        </article>
+        <article class="card">
+          <h3>Evidence-only numbers</h3>
+          <p>Potential savings are calculated strictly from your supplied evidence and documented public vendor pricing — never fabricated or guaranteed.</p>
+        </article>
+      </div>
+      <p class="notice" style="margin-top: 18px;">
+        <strong>Honest scope note:</strong> Final renewal pricing, downgrade eligibility, and seat-bundle minimums must be confirmed directly with each vendor. StackPilot AI never logs into your accounts or contacts vendors on your behalf. See our <a href="/privacy/">Privacy Policy</a> and <a href="/terms/">Terms of Use</a>.
+      </p>
+    </section>
+
+    <section class="section" aria-labelledby="book-heading">
+      <h2 id="book-heading">Ready to start?</h2>
+      <p>Send a quick note with your agency size and which package fits best to <a href={bookingMailto}>hello@stackpilotai.app</a>. We will reply with a simple redacted CSV template so you can get started safely.</p>
+    </section>
+  </main>
+  <PublicFooter />
+</body>
+</html>
