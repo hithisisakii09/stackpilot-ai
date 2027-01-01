@@ -252,6 +252,31 @@ test('advisor strictly handles $0 budget and preserves null unknown prices (neve
   assert.equal(estimateMonthlyUsd({ startingPriceUsdPerSeat: undefined, billingModel: 'per-seat' }, 10), null);
 });
 
+test('monday CRM uses bundle-safe wording in both summary and Key tradeoffs (never ~$120/mo)', () => {
+  const out = scoreCatalogDeterministically(
+    { category: 'CRM', seats: 10, monthlyBudgetUsd: 250, priority: 'work-management seat bundles', currentTool: '' },
+    [
+      {
+        id: 'monday-crm',
+        name: 'monday CRM',
+        category: 'CRM',
+        description: 'Work-management CRM sold in tiered seat bundles.',
+        startingPriceUsdPerSeat: 12,
+        billingModel: 'per-seat',
+        seatBundleMin: 3,
+        highlight: 'Sold in fixed multi-seat bundles (starting at a 3-seat minimum).'
+      }
+    ]
+  );
+  assert.doesNotMatch(out.summary, /~\$120\/mo/);
+  assert.match(out.summary, /fixed multi-seat bundles \(3-seat min\)/i);
+  assert.equal(out.tradeoffs.length, 1);
+  assert.doesNotMatch(out.tradeoffs[0], /~\$120\/mo/);
+  assert.match(out.tradeoffs[0], /^monday CRM: \$12\/seat\/mo list base rate — sold in fixed multi-seat bundles \(3-seat min\)/);
+  const clientSrc = readFileSync(new URL('../public/scripts/ai-stack-advisor.js', import.meta.url), 'utf8');
+  assert.match(clientSrc, /list base rate — sold in fixed multi-seat bundles/);
+});
+
 test('handleStackAdvisorRequest fails closed with 503 when rate limiter is unavailable or throws, and 429 when limit exceeded', async () => {
   const makeReq = () =>
     new Request('https://stackpilotai.app/api/stack-advisor', {
