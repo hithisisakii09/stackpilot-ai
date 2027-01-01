@@ -76,8 +76,13 @@ try {
   });
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('response', (response) => {
+    const isExpectedStaticAdvisorFallback =
+      response.request().method() === 'POST' &&
+      response.url() === base + '/api/stack-advisor' &&
+      response.status() === 404;
     if (response.url().startsWith(base) && response.status() >= 400 &&
-        !response.url().endsWith('/favicon.ico')) errors.push('HTTP ' + response.status() + ': ' + response.url());
+        !response.url().endsWith('/favicon.ico') &&
+        !isExpectedStaticAdvisorFallback) errors.push('HTTP ' + response.status() + ': ' + response.url());
   });
 
   await page.goto(base + '/', { waitUntil: 'networkidle' });
