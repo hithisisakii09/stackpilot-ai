@@ -76,8 +76,13 @@ try {
   });
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('response', (response) => {
+    const isExpectedStaticAdvisorFallback =
+      response.request().method() === 'POST' &&
+      response.url() === base + '/api/stack-advisor' &&
+      response.status() === 404;
     if (response.url().startsWith(base) && response.status() >= 400 &&
-        !response.url().endsWith('/favicon.ico')) errors.push('HTTP ' + response.status() + ': ' + response.url());
+        !response.url().endsWith('/favicon.ico') &&
+        !isExpectedStaticAdvisorFallback) errors.push('HTTP ' + response.status() + ': ' + response.url());
   });
 
   await page.goto(base + '/', { waitUntil: 'networkidle' });
@@ -147,6 +152,31 @@ try {
   await briefingModal.click({ position: { x: 4, y: 4 } });
   assert.equal(await briefingModal.isVisible(), false, 'Backdrop click hides briefing modal');
   assert.deepEqual(await page.evaluate(() => window.__cspViolations), [], 'Briefing interactions must not violate CSP');
+
+  // Verify quick-cost ring readout pills have clean non-overlapping label/value spacing on desktop.
+  for (const id of ['#ring-total-a', '#ring-total-b']) {
+    const rects = await page.locator(id).evaluate(el => {
+      const label = el.querySelector('.ring-stat-label')?.getBoundingClientRect();
+      const value = el.querySelector('.ring-stat-value')?.getBoundingClientRect();
+      return label && value ? { labelLeft: label.left, labelRight: label.right, labelBottom: label.bottom, valueLeft: value.left, valueTop: value.top } : null;
+    });
+    assert.ok(rects, `${id} must render label and value spans`);
+    const sameRowClear = rects.valueLeft >= rects.labelRight + 6;
+    const wrappedClear = rects.valueTop >= rects.labelBottom - 1;
+    assert.ok(sameRowClear || wrappedClear, `${id} label and value overlap or touch: ${JSON.stringify(rects)}`);
+  }
+
+  // Verify Stack Shortlist Finder Key tradeoffs stay bundle-safe for monday CRM.
+  await page.goto(base + '/tools/ai-stack-advisor/', { waitUntil: 'networkidle' });
+  await page.locator('#advisor-category').selectOption('CRM');
+  await page.locator('#advisor-seats').fill('10');
+  await page.locator('#advisor-budget').fill('250');
+  await page.locator('#advisor-priority').fill('work-management seat bundles');
+  await page.locator('#advisor-submit').click();
+  await page.locator('#advisor-results').waitFor({ state: 'visible' });
+  const mondayTradeoffText = await page.locator('#advisor-tradeoffs').innerText();
+  assert.doesNotMatch(mondayTradeoffText, /~\$120\/mo/, 'monday CRM tradeoff must not contradict bundle pricing');
+  assert.match(mondayTradeoffText, /monday CRM: \$12\/seat\/mo list base rate — sold in fixed multi-seat bundles \(3-seat min\)/);
 
   await page.goto(base + '/compare/', { waitUntil: 'networkidle' });
   assert.equal(await page.locator('table').count(), 3, 'Compare should show one table per category');
@@ -936,6 +966,17 @@ try {
     links.map(link => link.lastElementChild?.textContent?.trim()).sort()),
     ['Ahrefs','Mangools','Moz Pro','SE Ranking','Screaming Frog SEO Spider','Semrush']);
   await page.screenshot({ path: output + '/home-mobile.png', fullPage: true });
+  for (const id of ['#ring-total-a', '#ring-total-b']) {
+    const rects = await page.locator(id).evaluate(el => {
+      const label = el.querySelector('.ring-stat-label')?.getBoundingClientRect();
+      const value = el.querySelector('.ring-stat-value')?.getBoundingClientRect();
+      return label && value ? { labelLeft: label.left, labelRight: label.right, labelBottom: label.bottom, valueLeft: value.left, valueTop: value.top } : null;
+    });
+    assert.ok(rects, `${id} mobile must render label and value spans`);
+    const sameRowClear = rects.valueLeft >= rects.labelRight + 6;
+    const wrappedClear = rects.valueTop >= rects.labelBottom - 1;
+    assert.ok(sameRowClear || wrappedClear, `${id} mobile label and value overlap or touch: ${JSON.stringify(rects)}`);
+  }
   await checkAccessibility(page, 'homepage category browsing mobile');
   const bodyWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   if (bodyWidth > 395) {

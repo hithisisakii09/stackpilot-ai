@@ -51,10 +51,18 @@ function formatBudgetClause(entry, monthlyBudgetUsd) {
   if (entry.monthly === null) {
     return 'price unknown — confirm current pricing directly with vendor';
   }
+  const bundleMin = entry.item.seatBundleMin || (entry.item.id === 'monday-crm' ? 3 : null);
+  if (bundleMin && typeof entry.item.startingPriceUsdPerSeat === 'number') {
+    return `list base rate $${entry.item.startingPriceUsdPerSeat}/seat/mo — sold in fixed multi-seat bundles (${bundleMin}-seat min); verify bundle tier against your $${monthlyBudgetUsd}/mo budget`;
+  }
   return `${entry.withinBudget ? 'within' : 'above'} your $${monthlyBudgetUsd}/mo budget at ~$${entry.monthly}/mo`;
 }
 
 function formatTradeoffLine(entry) {
+  const bundleMin = entry.item.seatBundleMin || (entry.item.id === 'monday-crm' ? 3 : null);
+  if (bundleMin && typeof entry.item.startingPriceUsdPerSeat === 'number') {
+    return `${entry.item.name}: $${entry.item.startingPriceUsdPerSeat}/seat/mo list base rate — sold in fixed multi-seat bundles (${bundleMin}-seat min); verify bundle tier for your exact headcount.`;
+  }
   const costText = entry.monthly === null
     ? 'price unknown'
     : `~$${entry.monthly}/mo (${entry.item.billingModel})`;
