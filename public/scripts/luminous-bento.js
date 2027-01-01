@@ -382,13 +382,31 @@ function initSoftwareDirectoryFilter() {
   const dir = document.querySelector('#software-directory');
   if (!dir) return;
 
+  const grid = document.querySelector('#software-grid');
   const cards = [...document.querySelectorAll('[data-software-card]')];
   const pills = [...document.querySelectorAll('[data-filter-cat]')];
   const search = document.querySelector('#software-search');
+  const sortSelect = document.querySelector('#software-sort');
   const countEl = document.querySelector('#software-count');
   const emptyEl = document.querySelector('#software-empty');
   const resetBtn = document.querySelector('#software-reset');
   let activeCat = 'All';
+
+  function applySort() {
+    if (!grid) return;
+    const mode = sortSelect?.value || 'alpha';
+    const sorted = [...cards].sort((a, b) => {
+      if (mode === 'checked') {
+        const da = a.dataset.checkedAt || '';
+        const db = b.dataset.checkedAt || '';
+        if (db !== da) return db.localeCompare(da);
+      }
+      return (a.dataset.name || '').localeCompare(b.dataset.name || '');
+    });
+    for (const card of sorted) {
+      grid.append(card);
+    }
+  }
 
   function applyFilter() {
     const q = (search?.value || '').trim().toLowerCase();
@@ -419,9 +437,14 @@ function initSoftwareDirectoryFilter() {
   });
 
   search?.addEventListener('input', applyFilter);
+  sortSelect?.addEventListener('change', () => {
+    applySort();
+    applyFilter();
+  });
 
   resetBtn?.addEventListener('click', () => {
     if (search) search.value = '';
+    if (sortSelect) sortSelect.value = 'alpha';
     activeCat = 'All';
     pills.forEach((p) => p.setAttribute('aria-pressed', String((p.dataset.filterCat || '') === 'All')));
     try {
@@ -433,6 +456,7 @@ function initSoftwareDirectoryFilter() {
     } catch {
       // Ignore history restrictions in sandboxed or synthetic contexts.
     }
+    applySort();
     applyFilter();
   });
 
@@ -441,6 +465,7 @@ function initSoftwareDirectoryFilter() {
   if (initialQ && search) {
     search.value = initialQ;
   }
+  applySort();
   applyFilter();
 }
 

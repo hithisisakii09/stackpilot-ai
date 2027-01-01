@@ -239,3 +239,30 @@ export function getProductCheckedAtFromFingerprints(
   dates.sort();
   return dates[0];
 }
+
+/**
+ * Resolves the canonical checkedAt date for a legacy comparison pair from
+ * vendor-doc-fingerprints.json, returning both per-vendor dates and the
+ * conservative (oldest) pair date.
+ */
+export function getPairCheckedDatesFromFingerprints(
+  slug,
+  fingerprints = rawVendorDocFingerprints,
+  options = {}
+) {
+  const pair = getVerifiedVendorFacts(slug, options);
+  const entry = Object.entries(PRODUCT_COMPARISON_MAP).find(
+    ([, m]) => m.comparisonSlug === slug && m.side === 'first'
+  );
+  const secondEntry = Object.entries(PRODUCT_COMPARISON_MAP).find(
+    ([, m]) => m.comparisonSlug === slug && m.side === 'second'
+  );
+  const firstCheckedAt = entry
+    ? getProductCheckedAtFromFingerprints(entry[0], fingerprints, options)
+    : pair.checkedAt;
+  const secondCheckedAt = secondEntry
+    ? getProductCheckedAtFromFingerprints(secondEntry[0], fingerprints, options)
+    : pair.checkedAt;
+  const checkedAt = [firstCheckedAt, secondCheckedAt].sort()[0];
+  return Object.freeze({ checkedAt, firstCheckedAt, secondCheckedAt });
+}

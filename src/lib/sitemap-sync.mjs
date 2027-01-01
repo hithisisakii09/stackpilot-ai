@@ -24,6 +24,7 @@ export const BASE_PUBLIC_ROUTES = Object.freeze([
   '/methodology/',
   '/partners/',
   '/privacy/',
+  '/terms/',
   '/disclosure/',
   '/guides/saas-total-cost-of-ownership/',
   '/guides/crm-migration-checklist/',

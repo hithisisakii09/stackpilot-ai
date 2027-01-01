@@ -83,8 +83,14 @@ function computeClientFallback(input, embedded) {
   const scored = candidates.map((item) => {
     const monthly = estimateMonthlyUsd(item, input.seats);
     const withinBudget = evaluateWithinBudget(monthly, input.monthlyBudgetUsd);
-    const text = `${item.name} ${item.description} ${item.highlight}`.toLowerCase();
+    const text = `${item.name} ${item.description} ${item.highlight} ${item.docText || ''}`.toLowerCase();
     const keywordHits = terms.reduce((acc, term) => acc + (text.includes(term) ? 1 : 0), 0);
+    const wantsExport = /\b(csv|xlsx?|export|portab)/i.test(input.priority);
+    const exportNote = wantsExport
+      ? (item.exportDocumented || /\b(csv|xlsx?|export)\b/i.test(text)
+          ? 'Export/CSV terms are documented in this vendor snapshot.'
+          : 'Export/CSV terms are not documented in this snapshot — confirm directly with the vendor.')
+      : null;
     const isCurrent = currentLower && (item.id === currentLower || item.name.toLowerCase() === currentLower);
 
     let score = 0;
@@ -95,10 +101,11 @@ function computeClientFallback(input, embedded) {
       score -= Math.min(40, Math.round((budgetRatio - 1) * 20));
     }
     score += keywordHits * 15;
+    if (wantsExport && (item.exportDocumented || /\b(csv|xlsx?|export)\b/i.test(text))) score += 10;
     if (item.billingModel === 'flat-monthly' && input.seats >= 10) score += 10;
     if (isCurrent) score -= 5;
 
-    return { item, monthly, withinBudget, score };
+    return { item, monthly, withinBudget, exportNote, score };
   });
 
   scored.sort((a, b) => {
@@ -125,9 +132,11 @@ function computeClientFallback(input, embedded) {
       category: e.item.category,
       startingPriceUsdPerSeat: e.item.startingPriceUsdPerSeat,
       billingModel: e.item.billingModel,
+      seatBundleMin: e.item.seatBundleMin || null,
       estimatedMonthlyUsd: e.monthly,
       estimatedAnnualUsd: e.monthly === null ? null : e.monthly * 12,
       withinBudget: e.withinBudget,
+      exportNote: e.exportNote,
       highlight: e.item.highlight,
       profileUrl: `/software/${e.item.id}/`
     })),
@@ -145,7 +154,7 @@ function computeClientFallback(input, embedded) {
   };
 }
 
-function renderResults(data) {
+function renderResults(data, submittedInput = null, embedded = null) {
   const resultsEl = byId('advisor-results');
   const summaryEl = byId('advisor-summary');
   const cardsEl = byId('advisor-cards');
@@ -154,10 +163,17 @@ function renderResults(data) {
   const compareCtaEl = byId('advisor-compare-cta');
   if (!resultsEl || !summaryEl || !cardsEl || !tradeoffsEl || !stepsEl || !compareCtaEl) return;
 
-  summaryEl.textContent = `${data.summary} (Mode: ${data.mode === 'ai' ? 'AI-assisted' : 'Grounded catalog scorer'})`;
+  const embeddedById = new Map(((embedded && embedded.catalog) || []).map((c) => [c.id, c]));
+  const wantsExport = /\b(csv|xlsx?|export|portab)/i.test(submittedInput?.priority || '');
+  const requestedSeats = submittedInput?.seats || data.seats || 10;
+
+  summaryEl.textContent = `${data.summary} (${data.mode === 'ai' ? 'AI-formatted summary from catalog data' : 'Deterministic catalog score'})`;
 
   cardsEl.replaceChildren();
   for (const rec of data.recommendations || []) {
+    const meta = embeddedById.get(rec.id) || {};
+    const bundleMin = rec.seatBundleMin || meta.seatBundleMin || (rec.id === 'monday-crm' ? 3 : null);
+
     const card = document.createElement('article');
     card.className = 'card';
 
@@ -167,6 +183,11 @@ function renderResults(data) {
     const costLine = document.createElement('p');
     const unit = rec.billingModel === 'flat-monthly' ? '/mo flat' : '/seat/mo';
     if (
+      typeof rec.startingPriceUsdPerSeat === 'number' &&
+      bundleMin
+    ) {
+      costLine.textContent = `List base rate: $${rec.startingPriceUsdPerSeat}${unit} (sold in fixed multi-seat bundles, ${bundleMin}-seat min — verify bundle tier for ${requestedSeats} seats)`;
+    } else if (
       typeof rec.startingPriceUsdPerSeat === 'number' &&
       typeof rec.estimatedMonthlyUsd === 'number' &&
       typeof rec.estimatedAnnualUsd === 'number'
@@ -179,13 +200,28 @@ function renderResults(data) {
     const highlight = document.createElement('p');
     highlight.textContent = rec.highlight;
 
+    const children = [title, costLine, highlight];
+
+    const exportNote = rec.exportNote || (wantsExport
+      ? (meta.exportDocumented || /\b(csv|xlsx?|export)\b/i.test(`${rec.highlight || ''} ${meta.docText || ''}`)
+          ? 'Priority check: CSV/export terms are documented in this vendor snapshot.'
+          : 'Priority check: Export terms are not documented in this snapshot — confirm directly with the vendor.')
+      : null);
+    if (exportNote) {
+      const noteEl = document.createElement('p');
+      noteEl.className = 'helper';
+      noteEl.textContent = exportNote;
+      children.push(noteEl);
+    }
+
     const linkWrap = document.createElement('p');
     const link = document.createElement('a');
     link.href = rec.profileUrl || `/software/${rec.id}/`;
     link.textContent = `View ${rec.name} profile →`;
     linkWrap.append(link);
+    children.push(linkWrap);
 
-    card.append(title, costLine, highlight, linkWrap);
+    card.append(...children);
     cardsEl.append(card);
   }
 
@@ -271,7 +307,7 @@ function initAdvisor() {
       if (response.ok) {
         const data = await response.json();
         if (data && data.ok) {
-          renderResults(data);
+          renderResults(data, payload, embedded);
           if (statusEl) statusEl.textContent = `Shortlist ready (${data.recommendations?.length || 0} tools).`;
           return;
         }
@@ -279,7 +315,7 @@ function initAdvisor() {
 
       if (response.status === 404 || response.status === 405 || response.status >= 500) {
         const fallback = computeClientFallback(payload, embedded);
-        renderResults(fallback);
+        renderResults(fallback, payload, embedded);
         if (statusEl) statusEl.textContent = `Shortlist ready (${fallback.recommendations.length} tools, local catalog scorer).`;
         return;
       }
@@ -288,7 +324,7 @@ function initAdvisor() {
       if (statusEl) statusEl.textContent = errData?.error || 'Could not evaluate stack request.';
     } catch {
       const fallback = computeClientFallback(payload, embedded);
-      renderResults(fallback);
+      renderResults(fallback, payload, embedded);
       if (statusEl) statusEl.textContent = `Shortlist ready (${fallback.recommendations.length} tools, local catalog scorer).`;
     } finally {
       if (submitBtn) submitBtn.disabled = false;

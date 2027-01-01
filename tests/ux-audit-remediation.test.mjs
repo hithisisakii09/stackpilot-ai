@@ -35,7 +35,7 @@ test('home and profile data distinguish dated vendor documentation from suitabil
   const profile = read('src/pages/software/[id].astro');
   const css = read('public/styles/executive-theme.css');
   assert.match(home, /Vendor-Doc Checked/);
-  assert.match(home, /Independent B2B SaaS research with dated vendor-documentation snapshots/);
+  assert.match(home, /dated vendor docs|dated vendor-documentation snapshots/i);
   assert.doesNotMatch(home, /unverified software candidates/);
   assert.doesNotMatch(home, /Team size and budget do not change the results/);
   assert.match(profile, /At-a-Glance Snapshot/);

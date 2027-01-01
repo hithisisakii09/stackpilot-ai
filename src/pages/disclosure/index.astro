@@ -16,8 +16,8 @@ const activeSlugs = getActiveAffiliateSlugs();
 <h1>Affiliate disclosure</h1>
 {affiliatesActive ? (
   <>
-    <p><strong>StackPilot AI participates in affiliate programs for selected software vendors.</strong> When you follow a marked affiliate link (<code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>) and make a qualifying purchase, we may earn a commission at no additional cost to you.</p>
-    <p>Active affiliate partner slugs: {activeSlugs.join(', ')}.</p>
+    <p><strong>StackPilot AI participates in affiliate programs for selected software vendors.</strong> Affiliate links are clearly labeled and earn us a commission at no extra cost to you if you make a qualifying purchase.</p>
+    <p>Current affiliate {activeSlugs.length === 1 ? 'partner' : 'partners'}: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>.</p>
   </>
 ) : (
   <p><strong>There are currently no active affiliate tracking links or paid placements.</strong> Links to vendors in our catalog lead to official vendor websites, not affiliate tracking destinations.</p>

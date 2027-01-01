@@ -1,5 +1,6 @@
 ---
 import { canonicalUrl } from '../../lib/site-origin.mjs';
+import { getActiveAffiliateSlugs, hasActiveAffiliates } from '../../lib/outbound-links.mjs';
 import { validateAgentBuyerGuides } from '../../lib/agent-buyer-guides.mjs';
 import { buildItemListSchema, serializeJsonLd } from '../../lib/structured-data.mjs';
 import rawGuidesData from '../../data/agent-buyer-guides.json';
@@ -17,6 +18,8 @@ const staticGuides = [
 
 const validated = validateAgentBuyerGuides(rawGuidesData, rawVerifiedFacts, { today: '9999-12-31' });
 const agentGuides = validated.guides ?? [];
+const affiliatesActive = hasActiveAffiliates();
+const activeSlugs = getActiveAffiliateSlugs();
 const guidesItemListSchema = buildItemListSchema({
   name: 'StackPilot AI Buyer Guides & Checklists',
   url: '/guides/',
@@ -42,7 +45,7 @@ const guidesItemListSchema = buildItemListSchema({
     <section class="hero">
       <p class="accent">Independent buyer guidance</p>
       <h1>Guides &amp; checklists</h1>
-      <p>Free, unsponsored guides to help small agencies evaluate software. No affiliate incentives influence the content.</p>
+      <p>{affiliatesActive ? <>Editorial research is independent. Selected vendor links (current {activeSlugs.length === 1 ? 'partner' : 'partners'}: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>) are affiliate links and are clearly labeled — see our <a href="/disclosure/">affiliate disclosure</a>.</> : 'Free, unsponsored guides to help small agencies evaluate software. There are currently no active affiliate links or paid placements.'}</p>
       <ShortPreview targetSlug="guides" targetType="guide" />
     </section>
 

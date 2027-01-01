@@ -13,6 +13,9 @@ const download = byId('download-comparison-csv');
 const downloadStatus = byId('comparison-download-status');
 const seats = byId('compare-seats');
 const traffic = byId('compare-traffic');
+const seatsField = byId('compare-seats-field');
+const trafficField = byId('compare-traffic-field');
+const contextHelper = byId('compare-context-helper');
 const copyShare = byId('copy-share-link');
 const printBrief = byId('print-comparison');
 const shareStatus = byId('share-link-status');
@@ -88,6 +91,21 @@ function option(select, item, selected) {
   select.append(node);
 }
 
+function isHostingCategory() {
+  return normCat(category ? category.value : '') === 'Managed Hosting';
+}
+
+function syncCategoryContext() {
+  const hosting = isHostingCategory();
+  if (seatsField) seatsField.hidden = hosting;
+  if (trafficField) trafficField.hidden = !hosting;
+  if (contextHelper) {
+    contextHelper.textContent = hosting
+      ? 'Monthly visits provide planning context for hosting tiers; confirm plan visit/bandwidth allowances directly with each vendor.'
+      : 'Team seats scale per-seat CRM and SEO estimates where recurring rates are documented; verify final quotes directly with each vendor.';
+  }
+}
+
 function syncUrl() {
   try {
     const params = new URLSearchParams(location.search);
@@ -101,8 +119,14 @@ function syncUrl() {
     }
     params.delete('tools');
     if (category && category.value) params.set('category', category.value);
-    if (seats) params.set('seats', seats.value);
-    if (traffic) params.set('traffic', traffic.value);
+    const hosting = isHostingCategory();
+    if (hosting) {
+      params.delete('seats');
+      if (traffic) params.set('traffic', traffic.value);
+    } else {
+      params.delete('traffic');
+      if (seats) params.set('seats', seats.value);
+    }
     const query = params.toString();
     history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + (location.hash || ''));
     updatePricingNotice();
@@ -188,6 +212,7 @@ function safeState() {
     if (Number.isFinite(value) && value >= min && value <= max && aligned) input.value = String(value);
   }
   renderSelections(ids);
+  syncCategoryContext();
   updateContextLabels();
   updatePricingNotice();
   updateDownloadAvailability();
@@ -278,7 +303,7 @@ function renderEstimate(items) {
   tableRegion.append(table);
   panel.append(tableRegion);
   const hasVisitTerms = items.some((item) => (item.snapshot?.rows || []).some((fact) => /visit|traffic|bandwidth/i.test(`${fact.dimension} ${fact.summary}`)));
-  const visits = traffic ? cell('p', `Monthly visits planning context: ${Number(traffic.value).toLocaleString()}.${hasVisitTerms ? ' A selected snapshot discusses visit or bandwidth limits; confirm its plan allowance and overage terms directly.' : ' No visit-based price model is available in the selected snapshots.'}`) : null;
+  const visits = (traffic && isHostingCategory()) ? cell('p', `Monthly visits planning context: ${Number(traffic.value).toLocaleString()}.${hasVisitTerms ? ' A selected snapshot discusses visit or bandwidth limits; confirm its plan allowance and overage terms directly.' : ' No visit-based price model is available in the selected snapshots.'}`) : null;
   if (visits) panel.append(visits);
 }
 
@@ -491,6 +516,7 @@ function compare(event) {
 if (category) {
   category.addEventListener('change', () => {
     if (workflow && workflow.dataset) workflow.dataset.selected = '';
+    syncCategoryContext();
     renderSelections();
     syncUrl();
   });

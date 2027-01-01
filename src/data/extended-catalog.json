@@ -497,7 +497,7 @@
       "id": "screaming-frog",
       "name": "Screaming Frog SEO Spider",
       "category": "seo",
-      "description": "Desktop technical SEO site crawler (free up to 500 URLs; paid annual per-seat licence removes the 500-URL cap and unlocks scheduling, integrations, and advanced crawl configuration).",
+      "description": "Desktop technical SEO site crawler (free up to 500 URLs; paid annual per-seat license removes the 500-URL cap and unlocks scheduling, integrations, and advanced crawl configuration).",
       "website": "https://www.screamingfrog.co.uk/seo-spider/pricing/",
       "affiliateUrl": null,
       "officialUrls": [
@@ -506,8 +506,8 @@
       ],
       "verifiedDocs": [
         {
-          "dimension": "Free vs. paid annual licence",
-          "summary": "Free version crawls up to 500 URLs; paid annual per-seat licence removes the 500-URL limit and unlocks scheduling, custom extraction, and Google/Ahrefs/Moz integrations.",
+          "dimension": "Free vs. paid annual license",
+          "summary": "Free version crawls up to 500 URLs; paid annual per-seat license removes the 500-URL limit and unlocks scheduling, custom extraction, and Google/Ahrefs/Moz integrations.",
           "sourceLabel": "Screaming Frog SEO Spider Pricing",
           "sourceUrl": "https://www.screamingfrog.co.uk/seo-spider/pricing/"
         },
@@ -519,7 +519,7 @@
         },
         {
           "dimension": "Multi-user licensing",
-          "summary": "Licences are billed annually per user seat with volume discounts for multi-licence orders.",
+          "summary": "Licenses are billed annually per user seat with volume discounts for multi-license orders.",
           "sourceLabel": "Screaming Frog SEO Spider Pricing",
           "sourceUrl": "https://www.screamingfrog.co.uk/seo-spider/pricing/"
         }
@@ -527,7 +527,7 @@
       "checklist": [
         "Confirm whether your sites exceed the free 500-URL crawl limit or need scheduled crawls.",
         "Verify local RAM/storage capacity (or cloud VM cost) for JavaScript rendering on large sites.",
-        "Count exact analyst seats needing a paid annual licence."
+        "Count exact analyst seats needing a paid annual license."
       ],
       "relatedComparisons": [
         {
