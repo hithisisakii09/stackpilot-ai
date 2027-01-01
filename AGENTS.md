@@ -2,7 +2,15 @@
 
 Applies to future AI-assisted development sessions in this repository.
 
-**Current state first:** Read `docs/current-operational-state.md` and live PR/CI status before historical hosting notes. The current primary development host is **Netlify Deploy Preview (Private)**. Auto Publishing Locked was confirmed in owner screenshots. Do not merge, unlock production, change visibility, enable affiliates, or spend without explicit separate authorization.
+> **CURRENT LIVE STATE (updated 2027-01-01 — read this first):**
+> - **Live production host:** **Cloudflare Workers** (`https://stackpilotai.app/`) configured via `wrangler.jsonc` (`./dist` `ASSETS` binding + `worker/index.mjs` handling `/api/stack-advisor`, `/api/pricing-alert`, and `/go/<slug>` redirects).
+> - **Catalog & routes:** 20 software profiles (`6` core + `14` extended), 16 comparisons (`3` core + `13` extended), 18 buyer guides (`3` static + `15` agent), 9 interactive tools, `/partners/`, `/terms/`, and **75 indexed URLs** in `public/sitemap.xml`.
+> - **Budget & policy:** `config/operating-policy.json` locks `monthlyBudgetINR: 0`, `delegatedSpendINR: 0`, `hostingCandidate: "cloudflare-workers"`, `paidServicesApproved: false`, `commercialHostingApproved: false`, `productionLaunchApproved: true`, `affiliateActivationApproved: false` (note: `src/data/affiliate-programs.json` via `src/lib/outbound-links.mjs` is the sole source of truth for active `/go/` affiliate links; currently `cloudways` is active).
+> - **Automation:** 6 scheduled GitHub Actions workflows (Agents 1, 2, 3, 3B, 4, 5) — see [docs/phase-0-audit/workflow-side-effect-matrix.md](docs/phase-0-audit/workflow-side-effect-matrix.md). Do **not** assume all 41 logical roles in `src/platform/agents/roles.mjs` are enabled; all 41 remain `enabled: false` (`disabled-no-handler`) — see [docs/phase-0-audit/platform-inventory.md](docs/phase-0-audit/platform-inventory.md).
+> - **Phase 1 contracts (spec only):** [docs/phase-0-audit/workflow-contracts.md](docs/phase-0-audit/workflow-contracts.md).
+> - **Archival note:** The November 2026 **Netlify Deploy Preview (Private)** / PR #8 / PR #9 instructions below are preserved strictly as **historical pre-launch context** (see `docs/current-operational-state.md`). Do not merge to `main`, change visibility/secrets, alter affiliate approvals, or spend without explicit owner authorization.
+
+**Historical context reference:** Read `docs/current-operational-state.md` and live PR/CI status before consulting older hosting notes. During the November 2026 pre-launch phase, the primary development host was **Netlify Deploy Preview (Private)** with Auto Publishing Locked. Do not merge, unlock production, change visibility, enable affiliates, or spend without explicit separate authorization.
 
 ## Required skill sources (read the current public docs before each development sprint)
 - [gstack — Garry Tan](https://github.com/garrytan/gstack): `plan-eng-review`, `review`, `qa`, `ship`, `investigate`. Use its **Think → Plan → Build → Review → Test → Ship → Reflect** sequence.
@@ -27,7 +35,8 @@ These are upstream reference methodologies, **not an assertion their slash comma
 - Public launch requires owner's explicit confirmation, identity, proper legal/privacy documents, suitable hosting plan, reviewed product research, and manual deployment QA.
 - Do not store secrets, live cookies, private customer data or third-party skill telemetry in this repository.
 
-## Reminder for next session
+## Historical reminder (archival — November 2026)
+> **Superseded by live state above.** PR #1, PR #7, and later PRs through #203 are merged on `main`. The notes below reflect the November 2026 pre-launch checkpoint only:
 PR #1 and PR #7 are merged. The active Phase 2 engineering branch is `feature/phase-2-product-readiness` (Draft PR #8); a separate documentation-only growth branch is `growth/seat-billing-audit-2026-11-05` (Draft PR #9). Last verified PR #8 head before this instruction refresh was `607b20cb2963c8e23c33968e8e353d735fc2a87b`; this AGENTS update creates a new docs-only commit, so fetch the live PR #8 head, exact-SHA CI and Netlify status before further work. PR #1 is not an active draft. Read this file, `docs/current-operational-state.md`, the linked skill docs and live PR status before edits.
 
 

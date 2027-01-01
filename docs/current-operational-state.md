@@ -1,5 +1,18 @@
 # StackPilot AI — Current operational state and safe next actions
 
+> **ARCHIVAL / HISTORICAL CHECKPOINT NOTICE (added 2027-01-01):**
+> The November 2026 checkpoints below (Netlify Deploy Preview, PR #1, PR #7, Draft PR #8, 25/28 routes, 468/481 tests) are preserved strictly as **historical pre-launch records**. They do **not** reflect the live production site.
+>
+> **Current live architecture (2027-01-01):**
+> - **Hosting:** Cloudflare Workers (`https://stackpilotai.app/`) via `wrangler.jsonc` (`./dist` `ASSETS` + `worker/index.mjs`).
+> - **Policy:** `config/operating-policy.json` (`hostingCandidate: "cloudflare-workers"`, `monthlyBudgetINR: 0`, `delegatedSpendINR: 0`, `productionLaunchApproved: true`, `paidServicesApproved: false`, `commercialHostingApproved: false`, `affiliateActivationApproved: false`). Active affiliate link truth lives in `src/data/affiliate-programs.json` (`cloudways` active via `/go/cloudways`).
+> - **Current site scale:** 20 software profiles, 16 comparisons, 18 buyer guides, 9 interactive tools, `/partners/`, `/terms/`, **75 URLs** in `public/sitemap.xml`.
+> - **Phase 0 audit artifacts:** [workflow-side-effect-matrix.md](phase-0-audit/workflow-side-effect-matrix.md), [platform-inventory.md](phase-0-audit/platform-inventory.md), and [workflow-contracts.md](phase-0-audit/workflow-contracts.md).
+
+---
+
+## Historical pre-launch records (November 2026 — archival only)
+
 
 > **PHASE 2 CURRENT STATUS UPDATE (2026-11-05):**
 > 1. The last fully verified pre-handoff PR #8 HEAD was `04b2eb3f6f799ac8182461f5bfcd2d6737a78861`. At that exact SHA, all three GitHub Actions workflows succeeded: Validate/build run `41959788565`, Safety/operations run `41959788559`, and Chromium browser acceptance run `41959788556`. Evidence: **481/481 tests**, **28 generated HTML routes**, **339 internal links**, 0 production-dependency vulnerabilities reported by `npm audit`; browser acceptance **28/28 desktop and 28/28 mobile**; release preflight scanned 28 routes, 339 links and 10 asset references. Netlify Deploy Preview 8 commit status was SUCCESS for that SHA.
