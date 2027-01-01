@@ -7,8 +7,10 @@
  * Usage:
  *   node scripts/orchestrator-cli.mjs run-demo [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs run-agency-audit-demo [--json] [--state <path>]
+ *   node scripts/orchestrator-cli.mjs run-recurring-demo [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs score-prospect <file.json> [--json]
  *   node scripts/orchestrator-cli.mjs analyze-audit <subscriptions.json> [--json]
+ *   node scripts/orchestrator-cli.mjs diff-snapshots <prev.json> <curr.json> [--json]
  *   node scripts/orchestrator-cli.mjs status [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs approve <taskId> --by owner [--note "..."] [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs reject <taskId> --by owner [--note "..."] [--json] [--state <path>]
@@ -29,6 +31,12 @@ import {
   scoreAgencyProspect
 } from '../src/platform/agency-audit/handlers.mjs';
 import { enqueueAgencyAuditWorkflow } from '../src/platform/agency-audit/pipeline.mjs';
+import {
+  computeSnapshotTotalsByCurrency,
+  diffMonthlySnapshots,
+  registerRecurringServiceHandlers
+} from '../src/platform/recurring-service/handlers.mjs';
+import { enqueueRecurringCycleWorkflow } from '../src/platform/recurring-service/pipeline.mjs';
 
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -185,16 +193,173 @@ function getSyntheticAgencyFixture() {
   };
 }
 
-function isPhase2WorkflowState(store, command, targetId) {
-  if (command === 'run-agency-audit-demo') return true;
-  if (typeof targetId === 'string' && targetId.startsWith('phase2-')) return true;
+function buildRecurringServiceRegistry() {
+  const handlerRegistry = createHandlerRegistry();
+  registerRecurringServiceHandlers(handlerRegistry);
+  return handlerRegistry;
+}
+
+function getSyntheticRecurringFixture() {
+  const orgId = 'kaveri-digital-works-demo';
+  const prevSubs = [
+    {
+      vendor: 'HubSpot',
+      plan: 'Starter CRM Suite',
+      billingCadence: 'monthly',
+      currency: 'USD',
+      statedAmount: 240,
+      paidSeats: 12,
+      occupiedSeats: 8,
+      renewalDate: '2027-01-25',
+      noticeWindowDays: 10,
+      sourceEvidenceRef: 'synthetic-inv-hs-2026-12.pdf',
+      confidence: 'invoice_verified'
+    },
+    {
+      vendor: 'Semrush',
+      plan: 'Pro',
+      billingCadence: 'annual',
+      currency: 'USD',
+      statedAmount: 1399,
+      paidSeats: 3,
+      occupiedSeats: 2,
+      renewalDate: '2027-02-20',
+      noticeWindowDays: 15,
+      sourceEvidenceRef: 'synthetic-inv-sr-2026-02.pdf',
+      confidence: 'invoice_verified'
+    },
+    {
+      vendor: 'Zoho Books',
+      plan: 'Standard (India)',
+      billingCadence: 'annual',
+      currency: 'INR',
+      statedAmount: 11988,
+      paidSeats: 5,
+      occupiedSeats: 5,
+      renewalDate: '2027-03-15',
+      noticeWindowDays: 30,
+      sourceEvidenceRef: 'synthetic-gst-zb-2026.pdf',
+      confidence: 'invoice_verified'
+    }
+  ];
+  const currSubs = [
+    {
+      vendor: 'HubSpot',
+      plan: 'Starter CRM Suite',
+      billingCadence: 'monthly',
+      currency: 'USD',
+      statedAmount: 200,
+      paidSeats: 10,
+      occupiedSeats: 9,
+      renewalDate: '2027-01-25',
+      noticeWindowDays: 10,
+      sourceEvidenceRef: 'synthetic-inv-hs-2027-01.pdf',
+      confidence: 'invoice_verified'
+    },
+    {
+      vendor: 'Semrush',
+      plan: 'Pro',
+      billingCadence: 'annual',
+      currency: 'USD',
+      statedAmount: 1399,
+      paidSeats: 3,
+      occupiedSeats: 3,
+      renewalDate: '2027-02-20',
+      noticeWindowDays: 15,
+      sourceEvidenceRef: 'synthetic-inv-sr-2026-02.pdf',
+      confidence: 'invoice_verified'
+    },
+    {
+      vendor: 'Kinsta',
+      plan: 'Single 35k',
+      billingCadence: 'monthly',
+      currency: 'USD',
+      statedAmount: 35,
+      paidSeats: null,
+      occupiedSeats: null,
+      renewalDate: '2027-04-05',
+      noticeWindowDays: 15,
+      sourceEvidenceRef: 'synthetic-inv-ki-2027-01.pdf',
+      confidence: 'invoice_verified'
+    },
+    {
+      vendor: 'Zoho Books',
+      plan: 'Standard (India)',
+      billingCadence: 'annual',
+      currency: 'INR',
+      statedAmount: 14388,
+      paidSeats: 6,
+      occupiedSeats: 6,
+      renewalDate: '2027-03-15',
+      noticeWindowDays: 30,
+      sourceEvidenceRef: 'synthetic-gst-zb-2027.pdf',
+      confidence: 'invoice_verified'
+    }
+  ];
+  return {
+    organizationId: orgId,
+    previousSnapshot: {
+      organizationId: orgId,
+      periodYYYYMM: '2026-12',
+      asOfDate: '2026-12-01',
+      subscriptions: prevSubs,
+      totalsByCurrency: computeSnapshotTotalsByCurrency(prevSubs),
+      evidenceRefs: ['synthetic-inv-hs-2026-12.pdf', 'synthetic-inv-sr-2026-02.pdf', 'synthetic-gst-zb-2026.pdf']
+    },
+    currentSnapshot: {
+      organizationId: orgId,
+      periodYYYYMM: '2027-01',
+      asOfDate: '2027-01-01',
+      subscriptions: currSubs,
+      totalsByCurrency: computeSnapshotTotalsByCurrency(currSubs),
+      evidenceRefs: ['synthetic-inv-hs-2027-01.pdf', 'synthetic-inv-sr-2026-02.pdf', 'synthetic-inv-ki-2027-01.pdf', 'synthetic-gst-zb-2027.pdf']
+    },
+    sentAlertKeys: [
+      `${orgId}|hubspot|2027-01-25|within_30_days`
+    ],
+    feedbackEntries: [
+      {
+        organizationId: orgId,
+        source: 'monthly_review',
+        sentiment: 'positive',
+        objectionOrRequest: 'Love the clean CSV export and renewal notice calendar.',
+        recordedAt: '2027-01-01'
+      },
+      {
+        organizationId: orgId,
+        source: 'monthly_review',
+        sentiment: 'neutral',
+        objectionOrRequest: 'Need clearer warning on vendor minimum seat bundle rules before downgrading.',
+        recordedAt: '2027-01-01'
+      }
+    ],
+    revenueEvents: [
+      { kind: 'cleared_payment', stream: 'one_time_audit', currency: 'INR', amountMinor: 499900, status: 'settled', externalStatementRef: 'synthetic-upi-2026-12-01', settlementDate: '2026-12-01' },
+      { kind: 'cleared_payment', stream: 'recurring_mrr', currency: 'INR', amountMinor: 299900, status: 'settled', externalStatementRef: 'synthetic-upi-2027-01-01', settlementDate: '2027-01-01' },
+      { kind: 'estimate', currency: 'INR', amountMinor: 499900 },
+      { kind: 'pending_commission', currency: 'USD', amountMinor: 5000 },
+      { kind: 'outbound_click', count: 14 }
+    ]
+  };
+}
+
+function resolveRegistryForState(store, command, targetId) {
+  if (command === 'run-recurring-demo' || (typeof targetId === 'string' && targetId.startsWith('phase3-'))) {
+    return buildRecurringServiceRegistry();
+  }
+  if (command === 'run-agency-audit-demo' || (typeof targetId === 'string' && targetId.startsWith('phase2-'))) {
+    return buildAgencyAuditRegistry();
+  }
   try {
     const raw = store.load();
-    if (!raw || !Array.isArray(raw.tasks)) return false;
-    return raw.tasks.some((t) => String(t.workflowId || '').startsWith('phase2-'));
+    if (raw && Array.isArray(raw.tasks)) {
+      if (raw.tasks.some((t) => String(t.workflowId || '').startsWith('phase3-'))) return buildRecurringServiceRegistry();
+      if (raw.tasks.some((t) => String(t.workflowId || '').startsWith('phase2-'))) return buildAgencyAuditRegistry();
+    }
   } catch {
-    return false;
+    // Fall through to default demo registry
   }
+  return buildDemoRegistry();
 }
 
 function formatStatusText(status, statePath, extraLines = []) {
@@ -286,10 +451,67 @@ function main() {
     return;
   }
 
+  if (command === 'diff-snapshots') {
+    const prevPath = positional[0];
+    const currPath = positional[1];
+    if (!prevPath || !currPath) throw new Error('Usage: diff-snapshots <prev.json> <curr.json> [--json]');
+    const previousSnapshot = JSON.parse(readFileSync(resolve(prevPath), 'utf8'));
+    const currentSnapshot = JSON.parse(readFileSync(resolve(currPath), 'utf8'));
+    const diff = diffMonthlySnapshots({ previousSnapshot, currentSnapshot });
+    if (flags.json) {
+      console.log(JSON.stringify({ command, diff }, null, 2));
+      return;
+    }
+    const lines = [`Snapshot Diff: ${diff.organizationId} (${diff.previousPeriod} -> ${diff.currentPeriod})`];
+    for (const d of Object.values(diff.diffsByCurrency)) {
+      lines.push(`  - ${d.currency}: ${d.deltaAmount >= 0 ? '+' : ''}${d.currency} ${d.deltaAmount.toFixed(2)}/mo | added=${d.addedVendors.length} removed=${d.removedVendors.length} seatChanges=${d.seatChanges.length} priceChanges=${d.priceChanges.length}`);
+    }
+    console.log(lines.join('\n'));
+    return;
+  }
+
   const store = createFileStore({ filePath: flags.state });
-  const usePhase2 = isPhase2WorkflowState(store, command, positional[0]);
-  const handlerRegistry = usePhase2 ? buildAgencyAuditRegistry() : buildDemoRegistry();
+  const handlerRegistry = resolveRegistryForState(store, command, positional[0]);
   const orchestrator = createOrchestrator({ handlerRegistry, store });
+
+  if (command === 'run-recurring-demo') {
+    const fixture = getSyntheticRecurringFixture();
+    const workflowId = 'phase3-recurring-demo';
+    const enqueued = enqueueRecurringCycleWorkflow({
+      orchestrator,
+      workflowId,
+      organizationId: fixture.organizationId,
+      previousSnapshot: fixture.previousSnapshot,
+      currentSnapshot: fixture.currentSnapshot,
+      revenueEvents: fixture.revenueEvents,
+      feedbackEntries: fixture.feedbackEntries,
+      sentAlertKeys: fixture.sentAlertKeys,
+      asOfDate: '2027-01-01',
+      activeRecurringClients: 1,
+      synthetic: true
+    });
+    const run = orchestrator.runUntilBlocked();
+    if (flags.json) {
+      console.log(JSON.stringify({
+        command,
+        synthetic: true,
+        workflowId,
+        suppressedDuplicateAlerts: enqueued.renewalResult.suppressedDuplicateCount,
+        openAlerts: enqueued.renewalResult.alerts.length,
+        processedCount: run.processed.length,
+        status: run.status
+      }, null, 2));
+      return;
+    }
+    const extra = [
+      `Alert dedupe: ${enqueued.renewalResult.suppressedDuplicateCount} duplicate suppressed, ${enqueued.renewalResult.alerts.length} new open alert(s).`,
+      ...(run.status.awaitingApproval.length > 0
+        ? [`Phase 3 synthetic demo paused at Level 2 reminder draft gate. Run: node scripts/orchestrator-cli.mjs approve ${run.status.awaitingApproval[0].taskId} --by owner --state ${store.getFilePath()}`]
+        : [])
+    ];
+    console.log(formatStatusText(run.status, store.getFilePath(), extra));
+    return;
+  }
 
   if (command === 'run-agency-audit-demo') {
     const fixture = getSyntheticAgencyFixture();
@@ -385,6 +607,19 @@ function main() {
         mkdirSync(dirname(mdPath), { recursive: true });
         writeFileSync(mdPath, deliveryInput.markdown, 'utf8');
         writeFileSync(jsonPath, JSON.stringify(deliveryInput.report, null, 2), 'utf8');
+        exportedFiles.push(mdPath, jsonPath);
+      }
+    }
+    if (taskId.endsWith('-3-reminder-draft')) {
+      const saved = store.load();
+      const briefingTask = saved?.tasks?.find((t) => t.taskId.endsWith('-6-ceo-briefing'));
+      const briefingOutput = briefingTask ? saved?.outputs?.[briefingTask.taskId] : null;
+      if (briefingTask && briefingTask.status === 'COMPLETED' && briefingOutput?.briefing && briefingOutput?.markdown) {
+        const mdPath = resolve(briefingTask.outputRef || `artifacts/tmp/${briefingTask.workflowId}-briefing.md`);
+        const jsonPath = mdPath.replace(/\.md$/i, '.json');
+        mkdirSync(dirname(mdPath), { recursive: true });
+        writeFileSync(mdPath, briefingOutput.markdown, 'utf8');
+        writeFileSync(jsonPath, JSON.stringify(briefingOutput.briefing, null, 2), 'utf8');
         exportedFiles.push(mdPath, jsonPath);
       }
     }
