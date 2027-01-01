@@ -159,6 +159,9 @@ const breadcrumbs = [
 ];
 const breadcrumbJson = serializeJsonLd(buildBreadcrumbSchema(breadcrumbs));
 
+const headerCheckedLabel = pairDates.firstCheckedAt === pairDates.secondCheckedAt
+  ? `Vendor-Doc Checked (${verifiedDocs.checkedAt})`
+  : `Vendor-Doc Checked (${first.name}: ${pairDates.firstCheckedAt}; ${second.name}: ${pairDates.secondCheckedAt})`;
 const faqs = [
   {
     question: `How does StackPilot AI compare ${first.name} and ${second.name}?`,
@@ -189,7 +192,7 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
   <a href="#main" class="skip-link">Skip to main content</a>
   <PublicNav />
   <main id="main">
-    <p>Vendor-Doc Checked ({verifiedDocs.checkedAt}) · Independent B2B SaaS research</p>
+    <p>{headerCheckedLabel} · Independent B2B SaaS research</p>
     <h1>{pair.title}</h1>
     <ShortPreview targetSlug={pair.slug} targetType="compare" />
     <p class="notice">
@@ -197,7 +200,7 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
     </p>
 
     <section aria-labelledby="verified-docs">
-      <h2 id="verified-docs">Vendor-Doc Checked ({verifiedDocs.checkedAt}) · First-party documentation snapshot</h2>
+      <h2 id="verified-docs">{headerCheckedLabel} · First-party documentation snapshot</h2>
       <p>Dated excerpts from official vendor documentation ({first.name}: {pairDates.firstCheckedAt}; {second.name}: {pairDates.secondCheckedAt}). Pricing, quotas, and plan terms change periodically; confirm current details directly via the linked official pages below.</p>
       <div class="table-scroll" role="region" tabindex="0" aria-label={`First-party vendor documentation snapshot for ${pair.title}, scroll horizontally for all columns`}>
         <table>

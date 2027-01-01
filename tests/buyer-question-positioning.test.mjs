@@ -8,7 +8,7 @@ const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 
 test('pairwise buyer page labels the matrix as questions, not verified vendor feature comparisons',()=>{
  const page=read('../src/pages/compare/[slug].astro');
- assert.match(page,/Vendor-Doc Checked \(\{verifiedDocs\.checkedAt\}\)/);
+ assert.match(page,/\{headerCheckedLabel\} · Independent B2B SaaS research/);
  assert.match(page,/dated excerpts below reflect vendor documentation/i);
  assert.match(page,/does not establish feature parity, buyer suitability, or a preferred vendor/i);
  assert.doesNotMatch(page,/<p>Independent side-by-side comparison<\/p>/);

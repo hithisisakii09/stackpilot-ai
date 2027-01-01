@@ -9,6 +9,7 @@ import rawVerifiedFacts from '../data/verified-vendor-facts.json' with { type: '
 
 export const BASE_PUBLIC_ROUTES = Object.freeze([
   '/',
+  '/audit/',
   '/software/',
   '/guides/',
   '/tools/',

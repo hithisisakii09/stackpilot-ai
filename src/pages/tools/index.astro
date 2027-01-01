@@ -6,7 +6,7 @@ import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
 
 const publicTools = [
-  { slug: 'ai-stack-advisor', title: 'AI Stack Advisor', description: 'Shortlist up to 3 documented CRM, SEO, or Hosting tools for your seat count, budget, and priority.' },
+  { slug: 'ai-stack-advisor', title: 'Stack Shortlist Finder', description: 'Shortlist up to 3 documented CRM, SEO, or Managed Hosting tools for your seat count, budget, and priority. Server-assisted via /api/stack-advisor.' },
   { slug: 'software-cost-calculator', title: 'Software cost calculator', description: 'Compare subscription costs using the prices you enter, privately in your browser.' },
   { slug: 'requirements-checklist', title: 'Requirements checklist', description: 'Generate a custom software requirements checklist before you evaluate any vendor.' },
   { slug: 'crm-seat-audit', title: 'CRM seat audit', description: 'Audit paid CRM seats using your own license counts. No data leaves your browser.' },
@@ -32,10 +32,10 @@ const toolsItemListSchema = buildItemListSchema({
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="index, follow" /><link rel="canonical" href={canonicalUrl('/tools/')} />
-  <meta name="description" content="Free browser-only tools from StackPilot AI — cost calculators, checklists, and readiness assessors. No data leaves your browser." />
+  <meta name="description" content="Free buyer tools from StackPilot AI: 8 local-only browser calculators and checklists plus the server-assisted Stack Shortlist Finder." />
   <title>Free tools | StackPilot AI</title>
   <link rel="stylesheet" href="/styles/executive-theme.css" />
-  <SocialMeta title="Free tools | StackPilot AI" description="Free browser-only tools — cost calculators, checklists, readiness assessors. No data leaves your browser." canonicalPath="/tools/" />
+  <SocialMeta title="Free tools | StackPilot AI" description="Free buyer tools: 8 local-only browser calculators and checklists plus the server-assisted Stack Shortlist Finder." canonicalPath="/tools/" />
   <script type="application/ld+json" set:html={serializeJsonLd(toolsBreadcrumbSchema)} />
   <script type="application/ld+json" set:html={serializeJsonLd(toolsItemListSchema)} />
 </head>
@@ -44,9 +44,9 @@ const toolsItemListSchema = buildItemListSchema({
   <PublicNav />
   <main id="main">
     <section class="hero">
-      <p class="accent">Free browser-only tools</p>
+      <p class="accent">Free buyer tools</p>
       <h1>Tools &amp; calculators</h1>
-      <p>All tools run entirely in your browser. No personal data is submitted to any server.</p>
+      <p><strong>Local-only (browser):</strong> Our 8 calculators and checklists run entirely in your browser — entered numbers never leave your device. <strong>Server-assisted:</strong> The <strong>Stack Shortlist Finder</strong> submits only your selected category, seat count, monthly budget, and priority to <code>/api/stack-advisor</code>. See our <a href="/privacy/">Privacy Policy</a> for details.</p>
     </section>
 
     <section class="section" aria-labelledby="tools-heading">

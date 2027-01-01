@@ -223,6 +223,7 @@ function renderResults(data, submittedInput = null, embedded = null) {
     }
 
     const linkWrap = document.createElement('p');
+    linkWrap.className = 'card-profile-link';
     const link = document.createElement('a');
     link.href = rec.profileUrl || `/software/${rec.id}/`;
     link.textContent = `View ${rec.name} profile →`;
