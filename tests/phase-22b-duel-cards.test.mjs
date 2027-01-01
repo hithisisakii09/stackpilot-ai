@@ -102,7 +102,7 @@ describe('Phase 22b: VS Duel Cards & Profile Chip Dock — source checks', () =>
       assert.ok(src.includes('getActiveAffiliateSlugs()'), `${label} must call getActiveAffiliateSlugs()`);
       assert.ok(src.includes("activeSlugs.join(', ')"), `${label} must list activeSlugs.join(', ') when active`);
       assert.ok(src.includes('href="/disclosure/"'), `${label} must link to /disclosure/ when active`);
-      assert.ok(src.includes('rel="sponsored"'), `${label} must explain rel="sponsored" when active`);
+      assert.match(src, /commission at no extra cost/i, `${label} must explain affiliate commissions in plain English when active`);
     }
     assert.ok(
       indexAstro.includes('No paid placements or active affiliate links exist.'),

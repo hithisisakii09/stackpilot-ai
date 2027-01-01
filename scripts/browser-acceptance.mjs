@@ -159,8 +159,8 @@ try {
   for (const row of await staticCandidateRows.all()) {
     const text=await row.innerText();
     assert.match(text,/Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)/);
-    assert.match(text,/Not assessed from this documentation snapshot/);
-    assert.match(text,/See vendor-doc snapshot checked \d{4}-\d{2}-\d{2}/);
+    assert.match(text,/Verify for your team size/);
+    assert.match(text,/From \$\d+|Custom \/ verify/);
   }
   assert.deepEqual(await page.locator('section[aria-label="CRM candidates"] tbody th').allTextContents(),['HubSpot','Pipedrive']);
   assert.deepEqual(await page.locator('section[aria-label="SEO candidates"] tbody th').allTextContents(),['Ahrefs','Semrush']);
@@ -250,8 +250,7 @@ try {
   await page.locator('#compare-seats').evaluate(input => { input.value = '14'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   assert.equal(await page.locator('#comparison-table').count(), 1, 'Seat slider preserves the comparison table');
   assert.match(await page.locator('#comparison-cost-estimate').innerText(), /14 seats/);
-  await page.locator('#compare-traffic').evaluate(input => { input.value = '50000'; input.dispatchEvent(new Event('input', { bubbles: true })); });
-  assert.match(await page.locator('#comparison-cost-estimate').innerText(), /Monthly visits planning context: 50,000/);
+  assert.ok(await page.locator('#compare-traffic-field').isHidden(), 'Monthly visits slider is hidden for CRM comparisons');
   assert.ok(await downloadQuestions.isEnabled(), 'Slider changes preserve the live CSV action');
   await page.locator('#compare-third').selectOption('close');
   assert.match(await panel.innerText(), /HubSpot vs Pipedrive vs Close/);

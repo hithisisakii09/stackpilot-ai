@@ -4,7 +4,7 @@ import products from '../../data/products.json';
 import { getExtendedProducts } from '../../lib/extended-catalog.mjs';
 import rawExtendedCatalog from '../../data/extended-catalog.json';
 import { validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
-import { getVerifiedVendorFactsForProduct } from '../../lib/verified-vendor-facts.mjs';
+import { getProductCheckedAtFromFingerprints } from '../../lib/verified-vendor-facts.mjs';
 import { formatCatalogForDisplay } from '../../lib/catalog-display.mjs';
 import { buildItemListSchema, serializeJsonLd } from '../../lib/structured-data.mjs';
 import PublicNav from '../../components/PublicNav.astro';
@@ -14,7 +14,7 @@ import SocialMeta from '../../components/SocialMeta.astro';
 const extendedProducts = getExtendedProducts();
 const validatedExtended = validateExtendedCatalog(rawExtendedCatalog, { today: '9999-12-31' });
 const docDates = Object.fromEntries([
-  ...products.map((product) => [product.id, getVerifiedVendorFactsForProduct(product.id).checkedAt]),
+  ...products.map((product) => [product.id, getProductCheckedAtFromFingerprints(product.id)]),
   ...extendedProducts.map((product) => [product.id, validatedExtended.checkedAt])
 ]);
 const displayCatalog = formatCatalogForDisplay(products, extendedProducts).map((product) => ({
@@ -60,14 +60,22 @@ const softwareItemListSchema = buildItemListSchema({
       </div>
       <div class="directory-controls">
         <input id="software-search" class="search-input" type="search" aria-label="Filter software by keyword" placeholder="Filter by tool name, category, or summary..." autocomplete="off" />
+        <label class="directory-sort-label" for="software-sort">Sort
+          <select id="software-sort" aria-label="Sort software profiles">
+            <option value="alpha">A–Z</option>
+            <option value="checked">Last checked</option>
+          </select>
+        </label>
         <span id="software-count" class="filter-count" role="status" aria-live="polite">Showing {displayCatalog.length} of {displayCatalog.length} tools</span>
       </div>
 
-      <div class="hub-grid">
+      <div class="hub-grid" id="software-grid">
         {displayCatalog.map((p) => (
           <article
             class="hub-card"
             data-software-card
+            data-name={p.name}
+            data-checked-at={p.vendorDocCheckedAt}
             data-category={p.category}
             data-search={`${p.name} ${p.category} ${p.description}`.toLowerCase()}
           >

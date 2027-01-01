@@ -10,13 +10,18 @@ import SocialMeta from '../../components/SocialMeta.astro';
 <SocialMeta title="Privacy Policy | StackPilot AI" description="How StackPilot AI handles information on its website and browser-based tools." canonicalPath="/privacy/" />
 </head><body><a href="#main" class="skip-link">Skip to main content</a><PublicNav /><main id="main">
 <h1>Privacy Policy</h1>
-<p>StackPilot AI provides software research pages and browser-based planning tools. For privacy questions or requests, email <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a>.</p>
-<h2>Information entered into browser tools</h2>
-<p>The calculator, comparison, and worksheet tools process the values you enter in your browser. Their forms do not submit those values to StackPilot AI. A file is created on your device only when you choose a download. Do not enter account credentials or personal customer records into these tools.</p>
-<h2>Website requests and hosting</h2>
-<p>Cloudflare edge services process network requests needed to deliver and protect this website. Request metadata such as IP addresses, requested paths, and browser information may be processed for delivery and security. Cloudflare does not receive values entered into browser-only tools. The website has no user accounts, ad trackers, or payment collection.</p>
-<h2>Third-party websites</h2>
-<p>Links to software vendors and other external sites are governed by those sites' own privacy practices. Review their policies before providing information.</p>
-<h2>Contact</h2>
-<p>For a privacy question or request, contact <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a>.</p>
+<p class="helper">Last updated: 2027-01-01</p>
+<p>StackPilot AI provides independent B2B SaaS research pages and planning tools. For privacy questions, data-removal requests, or to unsubscribe from a pricing alert request, email <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a>.</p>
+<h2>1. Browser-only calculators and worksheets</h2>
+<p>The Software Cost Calculator, Comparison Picker, CRM Seat Audit, CRM Migration Readiness, Hosting Cutover Gates, Hosting Hidden-Cost Worksheet, Backup Restore Drill, SEO Audit Scope Planner, and Requirements Checklist process entered values locally in your browser. Those forms do not submit your entered values to StackPilot AI. Files are created on your device only when you click a download button. Do not enter account credentials or personal customer records into any tool.</p>
+<h2>2. Stack Shortlist Finder (<code>/tools/ai-stack-advisor/</code>)</h2>
+<p>When you submit the Stack Shortlist Finder form, only the requirements you enter (software category, seat count, monthly budget, priority text, and optional current tool) are sent via POST to <code>/api/stack-advisor</code> on StackPilot AI's Cloudflare Worker. When configured, the Worker may forward those non-personal parameters to the Gemini API to format a grounded summary; otherwise it returns a deterministic catalog score locally. Do not include personal data, secrets, or client records in the priority field. Submitted queries are not stored in a user account or ad profile.</p>
+<h2>3. Pricing-change alert signup (<code>/compare/</code>)</h2>
+<p>If you voluntarily submit your email address through the optional pricing-alert form on <code>/compare/</code>, the request sends your email address, up to three selected tool names, and the page path to <code>/api/pricing-alert</code>. When email delivery is configured, StackPilot AI forwards that notification request via Resend to <code>hello@stackpilotai.app</code> so we can send manual updates if vendor pricing changes. We do not sell email addresses or use them for advertising. To unsubscribe or request deletion of an alert request, email <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a> from the same address.</p>
+<h2>4. Website requests and hosting</h2>
+<p>Cloudflare edge services process network requests needed to deliver and protect this website, including request metadata such as IP addresses, requested paths, and browser headers. Per-IP rate limiting on API endpoints uses short-lived edge counters and does not build long-term user profiles. StackPilot AI has no user accounts, ad trackers, or payment collection.</p>
+<h2>5. Third-party websites &amp; affiliate links</h2>
+<p>Links to software vendors and other external sites are governed by those sites' own privacy practices. Clearly labeled affiliate links route through <code>/go/</code> and may allow a vendor's partner program to recognize a referral. See our <a href="/disclosure/">affiliate disclosure</a> and <a href="/terms/">terms of use</a>.</p>
+<h2>6. Contact</h2>
+<p>For privacy questions, corrections, or deletion requests, email <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a>.</p>
 </main><PublicFooter /></body></html>

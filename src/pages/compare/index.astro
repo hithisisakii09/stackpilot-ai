@@ -11,7 +11,7 @@ import PublicNav from '../../components/PublicNav.astro';
 import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
 import ShortPreview from '../../components/ShortPreview.astro';
-import { getVerifiedVendorFactsForProduct } from '../../lib/verified-vendor-facts.mjs';
+import { getProductCheckedAtFromFingerprints, getVerifiedVendorFactsForProduct } from '../../lib/verified-vendor-facts.mjs';
 import rawExtendedCatalog from '../../data/extended-catalog.json';
 import { validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
 
@@ -33,7 +33,7 @@ const compareCatalogProducts = displayCatalog.map((item) => {
     ? { checkedAt: validatedExtended.checkedAt, rows: extP.verifiedDocs }
     : (() => {
         const facts = getVerifiedVendorFactsForProduct(item.id);
-        return { checkedAt: facts.checkedAt, rows: facts.rows.map((row) => ({
+        return { checkedAt: getProductCheckedAtFromFingerprints(item.id), rows: facts.rows.map((row) => ({
           dimension: row.dimension,
           summary: row.entry.summary,
           sourceLabel: row.entry.sourceLabel,
@@ -109,8 +109,8 @@ const compareItemListSchema = buildItemListSchema({
   <main id="main">
     <h1>Compare software candidates</h1>
     <ShortPreview targetSlug="compare" targetType="compare" />
-    <p>Compare preliminary entries <strong>within the same category</strong>. These tables show catalog descriptions, not tested feature parity or verified buyer suitability.</p>
-    <p class="notice">Source snapshots are dated research records, not endorsements or suitability assessments. Confirm current plan terms with each provider. {affiliatesActive ? <>StackPilot AI participates in affiliate programs for selected software vendors (active affiliate partner slugs: {activeSlugs.join(', ')}). Marked links use <code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>; see our <a href="/disclosure/">affiliate disclosure</a>.</> : 'There are no paid placements or active affiliate links.'}</p>
+    <p>Compare tools <strong>within the same category</strong> using dated first-party vendor documentation — not paid rankings or sponsored placements.</p>
+    <p class="notice">Source snapshots are dated research records, not endorsements or purchase advice. Confirm current plan terms with each provider. {affiliatesActive ? <>StackPilot AI participates in affiliate programs for selected software vendors. Current affiliate {activeSlugs.length === 1 ? 'partner' : 'partners'}: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>. Affiliate links are clearly labeled and earn us a commission at no extra cost to you; see our <a href="/disclosure/">affiliate disclosure</a>.</> : 'There are no paid placements or active affiliate links.'}</p>
 
     <section aria-labelledby="featured-comparisons">
       <h2 id="featured-comparisons">Direct head-to-head comparisons</h2>
@@ -166,20 +166,22 @@ const compareItemListSchema = buildItemListSchema({
         </div>
         <fieldset class="compare-planning-context">
           <legend>Optional planning context</legend>
-          <label for="compare-seats">Team seats <output id="compare-seats-value" for="compare-seats">10</output>
+          <label id="compare-seats-field" for="compare-seats">Team seats <output id="compare-seats-value" for="compare-seats">10</output>
             <input id="compare-seats" type="range" min="1" max="100" value="10" />
           </label>
-          <label for="compare-traffic">Monthly visits <output id="compare-traffic-value" for="compare-traffic">10,000</output>
+          <label id="compare-traffic-field" for="compare-traffic" hidden>Monthly visits <output id="compare-traffic-value" for="compare-traffic">10,000</output>
             <input id="compare-traffic" type="range" min="0" max="100000" step="1000" value="10000" />
           </label>
-          <p class="helper">Monthly visits provide planning context; estimates use dated vendor-document recurring rates and do not determine product suitability.</p>
+          <p id="compare-context-helper" class="helper">Estimates use dated vendor-document recurring rates where available — verify final quotes directly with each vendor.</p>
         </fieldset>
         <button type="submit">Compare selected tools</button>
         <p id="comparison-error" role="alert"></p>
       </form>
       <div class="compare-share-actions">
-        <button id="copy-share-link" type="button">Copy Share Link</button>
-        <p id="share-link-status" role="status" aria-live="polite"></p>
+        <div class="compare-share-row">
+          <button id="copy-share-link" type="button">Copy Share Link</button>
+          <p id="share-link-status" role="status" aria-live="polite"></p>
+        </div>
         <form id="pricing-alert-form" class="pricing-alert-form" novalidate>
           <label for="pricing-alert-email">Get notified if these vendors change pricing</label>
           <input id="pricing-alert-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
@@ -191,19 +193,21 @@ const compareItemListSchema = buildItemListSchema({
       <noscript><p>Enable JavaScript to use the interactive comparison, or review the category tables below.</p></noscript>
       <div id="comparison-result" aria-live="polite" aria-atomic="true"></div>
       <section id="comparison-cost-estimate" class="comparison-cost-estimate" aria-label="Estimated subscription cost ranges" hidden></section>
-      <p class="helper">After comparing two candidates, download neutral questions to ask each vendor. Answers start unverified; evidence stays on your device.</p>
-      <button id="download-comparison-csv" type="button" disabled>Download vendor questions (CSV)</button>
-      <button id="print-comparison" class="secondary" type="button">Print / Save PDF Brief</button>
+      <p class="helper">After comparing two tools, download neutral questions to ask each vendor. Answers start blank so your team can verify each claim on a demo.</p>
+      <div class="compare-export-actions">
+        <button id="download-comparison-csv" type="button" disabled>Download vendor questions (CSV)</button>
+        <button id="print-comparison" class="secondary" type="button">Print / Save PDF Brief</button>
+      </div>
       <p id="comparison-download-status" role="status" aria-live="polite"></p>
       <p class="helper">“Vendor sources identified” measures links collected for research, not verified claims or product quality.</p>
     </section>
     {categories.map((category) => (
       <section aria-label={`${category} candidates`}>
-        <h2>{category}</h2>
+        <h2>{category === 'Hosting' ? 'Managed Hosting' : category}</h2>
         <div class="table-scroll" role="region" aria-label={`${category} comparison table, scroll horizontally for all columns`} tabindex="0">
           <table>
-            <caption>{category}: preliminary research candidates</caption>
-            <thead><tr><th scope="col">Software</th><th scope="col">Product overview</th><th scope="col">Team fit</th><th scope="col">Pricing</th><th scope="col">Research status</th></tr></thead>
+            <caption>{category === 'Hosting' ? 'Managed Hosting' : category}: vendor documentation snapshot summary</caption>
+            <thead><tr><th scope="col">Software</th><th scope="col">Product overview</th><th scope="col">Team fit</th><th scope="col">Starting price</th><th scope="col">Last checked</th></tr></thead>
             <tbody>
               {categoryComparisonRows(products, category).map(p => (
                 <tr>

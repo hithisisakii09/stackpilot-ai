@@ -73,12 +73,32 @@ export function buildBreadcrumbSchema(crumbs) {
   };
 }
 
-export function buildWebSiteSchema({ name = 'StackPilot AI', url = '/', searchPath = '/software/?q={search_term_string}' } = {}) {
+export const BRAND_DESCRIPTION = 'StackPilot AI — Independent B2B SaaS Pricing & TCO Research';
+
+export function buildOrganizationSchema({ name = 'StackPilot AI', url = '/', description = BRAND_DESCRIPTION } = {}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name,
+    url: canonicalUrl(url),
+    description,
+    email: 'hello@stackpilotai.app'
+  };
+}
+
+export function buildWebSiteSchema({ name = 'StackPilot AI', url = '/', description = BRAND_DESCRIPTION, searchPath = '/software/?q={search_term_string}' } = {}) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name,
     url: canonicalUrl(url),
+    description,
+    publisher: {
+      '@type': 'Organization',
+      name,
+      url: canonicalUrl('/'),
+      description
+    },
     potentialAction: {
       '@type': 'SearchAction',
       target: {

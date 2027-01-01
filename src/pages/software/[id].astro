@@ -31,25 +31,41 @@ const snapshotRows = isExtended
   ? extendedDocsRows
   : legacyVerifiedDocs.rows.map((row) => ({ ...row, summary: row.entry.summary, sourceLabel: row.entry.sourceLabel, sourceUrl: row.entry.sourceUrl }));
 const pricingSnapshot = snapshotRows.find((row) => /price|pricing|billing|plan/i.test(row.dimension)) || snapshotRows[0];
-const limitsPattern = /\b(?:limits?|caps?|maximum|max\b|quotas?|capacity|allowance|up to|contact (?:limit|cap)|seat (?:minimum|limit|cap)|visit (?:limit|cap)|workflow (?:limit|cap)|tier (?:gate|limit|cap)|add[- ]on|usage charges?|export (?:limit|permission|restriction)|portability|renewal)\b/i;
+const limitsPattern = /\b(?:limits?|caps?|maximum|max\b|quotas?|capacity|allowance|up to|contact (?:limit|cap)|seat (?:minimum|limit|cap)|visit (?:limit|cap)|workflow (?:limit|cap)|tier (?:gate|limit|cap)|add[- ]on|usage charges?|renewal)\b/i;
+const exportDimensionPattern = /\b(?:export|portab)/i;
 const possessive = (name) => (String(name).endsWith('s') ? `${name}'` : `${name}'s`);
 const startingPriceLabel = typeof product.startingPriceUsdPerSeat === 'number'
   ? `From $${product.startingPriceUsdPerSeat}${product.billingModel === 'flat-monthly' ? '/mo, flat monthly' : '/seat/mo, per seat'}`
   : null;
+const startingPriceCompact = typeof product.startingPriceUsdPerSeat === 'number'
+  ? `from $${product.startingPriceUsdPerSeat}${product.billingModel === 'flat-monthly' ? '/mo' : '/seat/mo'}`
+  : null;
 const cleanDesc = product.description.replace(/\.$/, '');
-const lowerDesc = cleanDesc.charAt(0).toLowerCase() + cleanDesc.slice(1);
-const needsArticle = /^(?:managed cloud hosting platform|outbound-focused|agency and in-house|multi-edition|sales crm|bundle of|desktop technical|work-management|email marketing|small-business)/i.test(cleanDesc);
-const articlePrefix = needsArticle ? (/^[aeiou]/i.test(lowerDesc) ? 'an ' : 'a ') : '';
-const bestFitCopy = `Teams evaluating ${articlePrefix}${lowerDesc}${startingPriceLabel ? ` (${startingPriceLabel.toLowerCase()})` : ''}.`;
+const formattedDesc = /^[A-Z][a-z]/.test(cleanDesc)
+  ? cleanDesc.charAt(0).toLowerCase() + cleanDesc.slice(1)
+  : cleanDesc;
+const needsArticle = /^(?:managed cloud hosting platform|outbound-focused|agency and in-house|multi-edition|sales crm(?! and pipeline management software)|bundle of|desktop technical|work-management|email marketing|small-business)/i.test(cleanDesc);
+const articlePrefix = needsArticle ? (/^[aeiou]/i.test(formattedDesc) ? 'an ' : 'a ') : '';
+const bestFitCopy = `Teams evaluating ${articlePrefix}${formattedDesc}${startingPriceCompact ? ` (${startingPriceCompact})` : ''}.`;
 
 const snapshotSummary = (row) => row?.entry?.summary || row?.summary || '';
-const distinctSnapshot = (pattern, excluded, fallbackText) => {
+const distinctSnapshot = (pattern, excluded, fallbackText, { excludeDimension = null } = {}) => {
   const excludedSummaries = excluded.map(snapshotSummary).filter(Boolean);
-  return snapshotRows.find((row) => !excluded.includes(row) && !excludedSummaries.includes(snapshotSummary(row)) && pattern.test(`${row.dimension} ${snapshotSummary(row)}`)) ||
-    (pattern.test(`${pricingSnapshot?.dimension || ''} ${snapshotSummary(pricingSnapshot)}`) ? pricingSnapshot : null) ||
+  return snapshotRows.find((row) =>
+    !excluded.includes(row) &&
+    !excludedSummaries.includes(snapshotSummary(row)) &&
+    (!excludeDimension || !excludeDimension.test(row.dimension || '')) &&
+    pattern.test(`${row.dimension} ${snapshotSummary(row)}`)
+  ) ||
+    (pattern.test(`${pricingSnapshot?.dimension || ''} ${snapshotSummary(pricingSnapshot)}`) && (!excludeDimension || !excludeDimension.test(pricingSnapshot?.dimension || '')) ? pricingSnapshot : null) ||
     { summary: fallbackText };
 };
-const limitsSnapshot = distinctSnapshot(limitsPattern, [pricingSnapshot], "Verify seat minimums, add-on gates, and annual renewal terms directly on the vendor's pricing page.");
+const limitsSnapshot = distinctSnapshot(
+  limitsPattern,
+  [pricingSnapshot],
+  "Verify seat minimums, add-on gates, and annual renewal terms directly on the vendor's pricing page.",
+  { excludeDimension: exportDimensionPattern }
+);
 const limitsSummary = () => {
   const summary = snapshotSummary(limitsSnapshot) || "Verify seat minimums, add-on gates, and annual renewal terms directly on the vendor's pricing page.";
   if (summary !== snapshotSummary(pricingSnapshot)) return summary;
@@ -61,10 +77,20 @@ const limitsSummary = () => {
   const scale = summary.match(/\b(?:plans?|tiers?)\s+scale by\s+([^.;]+)/i);
   if (scale) return `Plan capacity scales by ${scale[1]}.`;
   const parts = summary.split(';').map((s) => s.trim()).filter(Boolean);
-  if (parts.length > 1) return `${parts[parts.length - 1].replace(/\.$/, '')}.`;
-  return `Review ${pricingSnapshot?.dimension || 'plan'} quotas and renewal terms in the table below.`;
+  if (parts.length > 1) {
+    let tail = parts[parts.length - 1].replace(/\.$/, '');
+    const opens = (tail.match(/\(/g) || []).length;
+    const closes = (tail.match(/\)/g) || []).length;
+    if (closes > opens) tail = tail.replace(/\)+$/, '');
+    return `${tail}.`;
+  }
+  return `Confirm seat minimums, add-on tiers, and annual renewal terms directly on ${possessive(product.name)} pricing page.`;
 };
-const portabilitySnapshot = distinctSnapshot(/export|portab|lock|migration/i, [pricingSnapshot, limitsSnapshot], 'No separate export or portability detail appears in this documentation snapshot.');
+const portabilitySnapshot = distinctSnapshot(
+  /export|portab|lock|migration/i,
+  [pricingSnapshot, limitsSnapshot],
+  'No separate export or portability detail appears in this documentation snapshot.'
+);
 const portabilitySummary = () => {
   const summary = snapshotSummary(portabilitySnapshot);
   if (summary && summary !== snapshotSummary(pricingSnapshot)) return summary;
@@ -75,8 +101,8 @@ const portabilitySummary = () => {
 };
 const officialPricingUrl = pricingSnapshot?.sourceUrl || product.officialUrls?.[0] || product.website;
 
-const categoryLabelMap = { sales: 'CRM', seo: 'SEO', hosting: 'Hosting' };
-const displayCategory = isExtended ? (categoryLabelMap[product.category] ?? product.category) : product.category;
+const categoryLabelMap = { sales: 'CRM', seo: 'SEO', hosting: 'Managed Hosting', Hosting: 'Managed Hosting' };
+const displayCategory = categoryLabelMap[product.category] ?? product.category;
 
 const breadcrumbs = [
   { name: 'Home', url: '/' },
@@ -115,14 +141,14 @@ const categoryTools = {
     { title: 'Backup Restore Drill Assessor', href: '/tools/backup-restore-drill/', desc: 'Validate recovery point and time objectives.' }
   ]
 };
-const tools = categoryTools[displayCategory] || [];
+const tools = categoryTools[displayCategory === 'Managed Hosting' ? 'Hosting' : displayCategory] || [];
 
 const categoryGuides = {
   CRM: { title: 'CRM Migration Checklist', href: '/guides/crm-migration-checklist/' },
   SEO: { title: 'SaaS Total Cost of Ownership Guide', href: '/guides/saas-total-cost-of-ownership/' },
   Hosting: { title: 'Hosting Migration Checklist', href: '/guides/hosting-migration-checklist/' }
 };
-const guide = categoryGuides[displayCategory];
+const guide = categoryGuides[displayCategory === 'Managed Hosting' ? 'Hosting' : displayCategory];
 ---
 <!doctype html>
 <html lang="en">
@@ -159,7 +185,7 @@ const guide = categoryGuides[displayCategory];
 
 <section aria-labelledby="verified-docs">
   <h2 id="verified-docs">Vendor-Doc Checked ({docsCheckedAt}) · First-party documentation details</h2>
-  <p>Owner-reviewed excerpts from {possessive(product.name)} official documentation. Confirm current pricing, quotas, and contract terms directly via the linked official documentation.</p>
+  <p>{product.verified === true ? `Editorially reviewed excerpts from ${possessive(product.name)} official documentation.` : `Dated excerpts from ${possessive(product.name)} official documentation (last checked ${docsCheckedAt}).`} Confirm current pricing, quotas, and contract terms directly via the linked official pages.</p>
   <div class="table-scroll" role="region" tabindex="0" aria-label={`First-party vendor documentation snapshot for ${product.name}, scroll horizontally for all columns`}>
     <table>
       <thead>
@@ -233,8 +259,8 @@ const guide = categoryGuides[displayCategory];
 
 <section aria-labelledby="sources">
 <h2 id="sources">Official vendor references</h2>
-<p class="alert">Links below point directly to {possessive(product.name)} official documentation and pricing pages. Each entry shows its own source-log date and review status; confirm current regional pricing and contract terms with the vendor before purchasing.</p>
-{!isExtended ? (product.sources.length ? <ul>{product.sources.map(source => <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.claim}</a> — candidate source logged {source.checkedAt} (not reviewed)</li>)}</ul> : <p>No approved research sources have been recorded yet.</p>) : (
+<p class="alert">Links below point directly to {possessive(product.name)} official documentation and pricing pages. Initial source-intake dates differ from automated snapshot checks ({docsCheckedAt}); confirm current regional pricing and contract terms before purchasing.</p>
+{!isExtended ? (product.sources.length ? <ul>{product.sources.map(source => <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.claim}</a> — source logged {source.checkedAt} · {product.verified === true ? 'editorially verified' : 'awaiting full editorial review'}</li>)}</ul> : <p>No approved research sources have been recorded yet.</p>) : (
   <ul>{product.officialUrls.map(url => <li><a href={url} target="_blank" rel="noopener noreferrer">{url}</a> — official vendor reference logged {docsCheckedAt}</li>)}</ul>
 )}
 <p>{outboundLink?.isAffiliate

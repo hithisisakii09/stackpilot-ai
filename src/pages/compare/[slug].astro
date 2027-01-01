@@ -5,7 +5,7 @@ import {validateComparisonEvidence} from '../../lib/comparison-evidence.mjs';
 import { getAllComparisonPairs, getComparisonPair } from '../../lib/comparison-pairs.mjs';
 import { buildFAQSchema, buildBreadcrumbSchema, serializeJsonLd } from '../../lib/structured-data.mjs';
 import { canonicalUrl } from '../../lib/site-origin.mjs';
-import { getVerifiedVendorFacts } from '../../lib/verified-vendor-facts.mjs';
+import { getVerifiedVendorFacts, getPairCheckedDatesFromFingerprints } from '../../lib/verified-vendor-facts.mjs';
 import { validateExtendedCatalog } from '../../lib/extended-catalog.mjs';
 import { getOutboundLink, hasActiveAffiliates } from '../../lib/outbound-links.mjs';
 import rawExtendedCatalog from '../../data/extended-catalog.json';
@@ -62,9 +62,12 @@ const formatStartingTier = (v) => {
 };
 
 const matrix = isExtended ? [] : pairData.matrix;
+const pairDates = isExtended
+  ? { checkedAt, firstCheckedAt: checkedAt, secondCheckedAt: checkedAt }
+  : getPairCheckedDatesFromFingerprints(pair.slug);
 const verifiedDocs = isExtended
   ? { checkedAt, rows: extendedComp.rows }
-  : getVerifiedVendorFacts(pair.slug);
+  : { ...getVerifiedVendorFacts(pair.slug), checkedAt: pairDates.checkedAt };
 const extendedQuestions = isExtended ? extendedComp.questions : [];
 const questionsList = isExtended ? extendedQuestions : matrix;
 const firstOutbound = getOutboundLink(first.id);
@@ -195,7 +198,7 @@ const faqJson = serializeJsonLd(buildFAQSchema(faqs));
 
     <section aria-labelledby="verified-docs">
       <h2 id="verified-docs">Vendor-Doc Checked ({verifiedDocs.checkedAt}) · First-party documentation snapshot</h2>
-      <p>Owner-reviewed excerpts from official vendor documentation. Vendor pricing, quotas, and plan terms change periodically; confirm current details directly via the linked official documentation below.</p>
+      <p>Dated excerpts from official vendor documentation ({first.name}: {pairDates.firstCheckedAt}; {second.name}: {pairDates.secondCheckedAt}). Pricing, quotas, and plan terms change periodically; confirm current details directly via the linked official pages below.</p>
       <div class="table-scroll" role="region" tabindex="0" aria-label={`First-party vendor documentation snapshot for ${pair.title}, scroll horizontally for all columns`}>
         <table>
           <thead>

@@ -14,9 +14,9 @@ test('comparison is transparent about missing evidence', () => {
   const result = compareCandidates(products, 'CRM', 'hubspot', 'pipedrive');
   assert.equal(result.category, 'CRM');
   assert.deepEqual(result.products.map(p => p.name), ['HubSpot', 'Pipedrive']);
-  assert.ok(result.products.every(p => p.teamFit.startsWith('Not assessed')));
-  assert.ok(result.products.every(p => p.budgetFit.startsWith('Not assessed')));
-  assert.ok(result.products.every(p => p.pricing.startsWith('See vendor-doc snapshot')));
+  assert.ok(result.products.every(p => p.teamFit.startsWith('Verify for your')));
+  assert.ok(result.products.every(p => p.budgetFit.startsWith('Verify for your')));
+  assert.ok(result.products.every(p => /^From \$\d+|^Custom \/ verify/.test(p.pricing)));
   assert.ok(result.products.every(p => /^Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)$/.test(p.editorialStatus)));
 });
 test('comparison source counts never imply editorial verification', () => {
@@ -42,8 +42,8 @@ test('fabricated ids cannot be compared', () => {
 test('unverified compatibility cannot leak from unapproved data', () => {
   const fake = [{ ...products[0], supportedTeams: ['Solo'], budgetTiers: ['Premium'], verified: false }, products[3]];
   const result = compareCandidates(fake, 'CRM', 'hubspot', 'pipedrive');
-  assert.match(result.products[0].teamFit, /^Not assessed/);
-  assert.match(result.products[0].budgetFit, /^Not assessed/);
+  assert.match(result.products[0].teamFit, /^Verify for your/);
+  assert.match(result.products[0].budgetFit, /^Verify for your/);
 });
 test('comparison does not alter original catalog', () => {
   const copy = structuredClone(products);
@@ -125,8 +125,8 @@ test('static category rows use the same evidence-safe model as interactive compa
     const rows=comparison.categoryComparisonRows(products,category);
     const selected=compareCandidates(products,category,rows[0].id,rows[1].id);
     assert.deepEqual(rows,selected.products,'Static and interactive evidence projections must agree');
-    assert.ok(rows.every(r=>r.teamFit.startsWith('Not assessed') && r.budgetFit.startsWith('Not assessed')));
-    assert.ok(rows.every(r=>r.pricing.startsWith('See vendor-doc snapshot')));
+    assert.ok(rows.every(r=>r.teamFit.startsWith('Verify for your') && r.budgetFit.startsWith('Verify for your')));
+    assert.ok(rows.every(r=>/^From \$\d+|^Custom \/ verify/.test(r.pricing)));
     assert.ok(rows.every(r=>r.editorialStatus.startsWith('Vendor-Doc Checked (')));
     assert.ok(rows.every(r=>!r.description.startsWith('Unverified catalog overview:')));
   }
@@ -138,8 +138,8 @@ test('static category rows do not trust string verification or alleged team suit
   const changed=[{...products[0],verified:'true',supportedTeams:['Solo'],budgetTiers:['Premium']},products[3]];
   const rows=comparison.categoryComparisonRows(changed,'CRM');
   assert.match(rows[0].editorialStatus, /^Vendor-Doc Checked \(\d{4}-\d{2}-\d{2}\)$/);
-  assert.match(rows[0].teamFit,/^Not assessed/);
-  assert.match(rows[0].budgetFit,/^Not assessed/);
+  assert.match(rows[0].teamFit,/^Verify for your/);
+  assert.match(rows[0].budgetFit,/^Verify for your/);
 });
 
 test('static comparison is alphabetical and never mutates original catalog', async () => {

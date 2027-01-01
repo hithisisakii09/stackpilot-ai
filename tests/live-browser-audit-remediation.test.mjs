@@ -57,7 +57,7 @@ test('comparison edits preserve and re-render a displayed comparison', () => {
 test('profile snapshot fields select distinct vendor documentation rows', () => {
   const profile = read('src/pages/software/[id].astro');
   assert.match(profile, /limitsSnapshot[\s\S]*pricingSnapshot/);
-  assert.match(profile, /const limitsSnapshot = distinctSnapshot\([\s\S]*, \[pricingSnapshot\],/);
+  assert.match(profile, /const limitsSnapshot = distinctSnapshot\([\s\S]*?\[pricingSnapshot\],/);
   const dist = join(rootPath, 'dist');
   if (!existsSync(dist)) return;
   const profiles = builtHtmlFiles(dist).filter(path => /[\\/]software[\\/][^\\/]+[\\/]index\.html$/.test(path));
@@ -76,7 +76,7 @@ test('homepage Hosting comparison count matches its rendered hosting comparison 
   const path = join(rootPath, 'dist/index.html');
   if (!existsSync(path)) return;
   const html = readFileSync(path, 'utf8');
-  const count = Number(html.match(/data-ext-filter="Hosting"[^>]*>Hosting <span class="pill-count">\((\d+)\)/)?.[1]);
+  const count = Number(html.match(/data-ext-filter="Hosting"[^>]*>(?:Managed )?Hosting <span class="pill-count">\((\d+)\)/)?.[1]);
   const cards = [...html.matchAll(/<a class="duel-card[^>]*data-category="Hosting"/g)].length;
   assert.equal(count, cards);
 });

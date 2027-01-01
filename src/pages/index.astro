@@ -5,7 +5,7 @@ import products from '../data/products.json';
 import { getExtendedProducts, getExtendedComparisons } from '../lib/extended-catalog.mjs';
 import { PUBLIC_COMPARISON_ROUTES } from '../lib/public-comparison-routes.mjs';
 import { BASE_PUBLIC_ROUTES, getPublicSitemapRoutes } from '../lib/sitemap-sync.mjs';
-import { buildWebSiteSchema, buildItemListSchema, serializeJsonLd } from '../lib/structured-data.mjs';
+import { buildOrganizationSchema, buildWebSiteSchema, buildItemListSchema, serializeJsonLd } from '../lib/structured-data.mjs';
 import rawExtendedCatalog from '../data/extended-catalog.json';
 import { validateExtendedCatalog } from '../lib/extended-catalog.mjs';
 import { getVerifiedVendorFactsForProduct, getProductCheckedAtFromFingerprints } from '../lib/verified-vendor-facts.mjs';
@@ -50,6 +50,7 @@ const totalProfiles = displayCatalog.length;
 const totalComparisons = allComparisons.length;
 const totalCalculators = BASE_PUBLIC_ROUTES.filter((route) => route.startsWith('/tools/') && route !== '/tools/').length;
 const totalLiveUrls = getPublicSitemapRoutes().length;
+const orgSchema = buildOrganizationSchema();
 const webSiteSchema = buildWebSiteSchema();
 const homeItemListSchema = buildItemListSchema({
   name: 'StackPilot AI SaaS Profiles',
@@ -85,8 +86,9 @@ function duelMonogram(entity) {
   return (entity?.name || 'A').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
 }
 ---
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Independent B2B SaaS research with dated vendor-documentation snapshots, buyer guides, comparisons, and free tools. Product suitability remains unassessed."><meta name="robots" content="index, follow"><link rel="canonical" href={canonicalUrl('/')} /><meta name="google-site-verification" content="pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM" /><meta name="impact-site-verification" value="df3b5ddb-5a8a-4739-a5e4-d52d12674074" /><title>StackPilot AI | Find your software stack</title><link rel="stylesheet" href="/styles/executive-theme.css" />
-<SocialMeta title="StackPilot AI | Find your software stack" description="Independent B2B SaaS research with dated vendor-documentation snapshots, buyer guides, comparisons, and free tools. Product suitability remains unassessed." canonicalPath="/" />
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Independent B2B SaaS research comparing pricing models, limits, and migration trade-offs across 20 tools — with dated vendor docs, guides, and free calculators."><meta name="robots" content="index, follow"><link rel="canonical" href={canonicalUrl('/')} /><meta name="google-site-verification" content="pB9qm1NBbX7Las9rVBe0mFhFd_OqXAL4q-oQ5PUyYWM" /><meta name="impact-site-verification" value="df3b5ddb-5a8a-4739-a5e4-d52d12674074" /><title>StackPilot AI | Find your software stack</title><link rel="stylesheet" href="/styles/executive-theme.css" />
+<SocialMeta title="StackPilot AI | Find your software stack" description="Independent B2B SaaS research comparing pricing models, limits, and migration trade-offs across 20 tools — with dated vendor docs, guides, and free calculators." canonicalPath="/" />
+<script type="application/ld+json" set:html={serializeJsonLd(orgSchema)} />
 <script type="application/ld+json" set:html={serializeJsonLd(webSiteSchema)} />
 <script type="application/ld+json" set:html={serializeJsonLd(homeItemListSchema)} />
 </head><body><a href="#main" class="skip-link">Skip to main content</a>
@@ -113,7 +115,7 @@ function duelMonogram(entity) {
       </div>
 
       <div class="bento-tile bento-span-5 hero-visual-tile">
-        <img src="/images/hero-bento-prisms.svg" alt="" width="640" height="480" loading="eager" />
+        <img src="/images/hero-bento-prisms.svg" alt="Geometric prisms representing independent B2B SaaS pricing research across CRM, SEO, and Managed Hosting" width="640" height="480" loading="eager" />
         <div class="hero-visual-badge">
           <span>Independent B2B SaaS Research</span>
           <span class="badge-domain">stackpilotai.app</span>
@@ -236,7 +238,7 @@ function duelMonogram(entity) {
     <p>Open any interactive 4-slide storyboard to review key contract, seat-pricing, and migration traps before talking to vendors.</p>
     <div class="story-grid">
       <button type="button" class="story-card" data-briefing="hubspot-vs-salesforce-starter">
-        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
+        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" aria-hidden="true" width="640" height="960" loading="lazy" />
         <div class="story-card-body">
           <span class="story-play-badge">▶ 60s Brief</span>
           <span class="story-badge">CRM · 4 slides</span>
@@ -245,7 +247,7 @@ function duelMonogram(entity) {
         </div>
       </button>
       <button type="button" class="story-card" data-briefing="seo-seat-pricing-traps">
-        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
+        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" aria-hidden="true" width="640" height="960" loading="lazy" />
         <div class="story-card-body">
           <span class="story-play-badge">▶ 60s Brief</span>
           <span class="story-badge">SEO · 4 slides</span>
@@ -254,10 +256,10 @@ function duelMonogram(entity) {
         </div>
       </button>
       <button type="button" class="story-card" data-briefing="kinsta-vs-wp-engine-cutover">
-        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" loading="lazy" />
+        <img class="story-bg" src="/images/briefings-backdrop.svg" alt="" aria-hidden="true" width="640" height="960" loading="lazy" />
         <div class="story-card-body">
           <span class="story-play-badge">▶ 60s Brief</span>
-          <span class="story-badge">Hosting · 4 slides</span>
+          <span class="story-badge">Managed Hosting · 4 slides</span>
           <h3>Kinsta vs WP Engine Cutover</h3>
           <p>Visit metering, overlap budgeting, and DNS isolation.</p>
         </div>
@@ -270,10 +272,10 @@ function duelMonogram(entity) {
   <!-- Free Tools & Buyer Guides Showcase -->
   <section id="calculators-and-guides" class="section reveal">
     <h2>Free tools &amp; guides</h2>
-    <p>Calculators and checklists run entirely in your browser. <a href="/tools/ai-stack-advisor/">AI Stack Advisor</a> sends only your submitted parameters to <code>/api/stack-advisor</code> (and evaluates locally in static fallback mode).</p>
+    <p>Calculators and checklists run privately in your browser. <a href="/tools/ai-stack-advisor/">Stack Shortlist Finder</a> compares your entered requirements against our documented catalog (see our <a href="/privacy/">Privacy Policy</a> for details).</p>
     <div class="hub-grid hub-grid-tools">
       <article class="hub-card hub-card-feature"><h3><a href="/software/">Software directory</a></h3><p>Browse all {displayCatalog.length} unranked software profiles with live category and keyword filtering.</p><a href="/software/" class="hub-card-link">Open directory →</a></article>
-      <article class="hub-card"><h3><a href="/tools/ai-stack-advisor/">AI Stack Advisor</a></h3><p>Shortlist documented CRM, SEO, or Hosting tools by seat count, budget, and priority.</p><a href="/tools/ai-stack-advisor/" class="hub-card-link">Open advisor →</a></article>
+      <article class="hub-card"><h3><a href="/tools/ai-stack-advisor/">Stack Shortlist Finder</a></h3><p>Shortlist documented CRM, SEO, or Managed Hosting tools by seat count, budget, and priority.</p><a href="/tools/ai-stack-advisor/" class="hub-card-link">Open finder →</a></article>
       <article class="hub-card"><h3><a href="/tools/crm-seat-audit/">CRM seat audit</a></h3><p>Audit paid CRM seats using your own license counts before renewal.</p><a href="/tools/crm-seat-audit/" class="hub-card-link">Open tool →</a></article>
       <article class="hub-card"><h3><a href="/tools/software-cost-calculator/">Software cost calculator</a></h3><p>Compare subscription quotes privately in your browser.</p><a href="/tools/software-cost-calculator/" class="hub-card-link">Open tool →</a></article>
       <article class="hub-card"><h3><a href="/tools/requirements-checklist/">Requirements checklist</a></h3><p>Generate a custom vendor requirements checklist.</p><a href="/tools/requirements-checklist/" class="hub-card-link">Open tool →</a></article>
@@ -304,7 +306,7 @@ function duelMonogram(entity) {
           <button type="button" class="filter-pill" data-ext-filter="All" aria-pressed="true">All <span class="pill-count">({allComparisons.length})</span></button>
           <button type="button" class="filter-pill" data-ext-filter="CRM" aria-pressed="false">CRM <span class="pill-count">({comparisonCounts.CRM})</span></button>
           <button type="button" class="filter-pill" data-ext-filter="SEO" aria-pressed="false">SEO <span class="pill-count">({comparisonCounts.SEO})</span></button>
-          <button type="button" class="filter-pill" data-ext-filter="Hosting" aria-pressed="false">Hosting <span class="pill-count">({comparisonCounts.Hosting})</span></button>
+          <button type="button" class="filter-pill" data-ext-filter="Hosting" aria-pressed="false">Managed Hosting <span class="pill-count">({comparisonCounts.Hosting})</span></button>
         </div>
       </div>
       <div class="duel-grid">
@@ -324,7 +326,7 @@ function duelMonogram(entity) {
                 <span class={`mono-badge mono-${catClass}`} data-monogram={monoA} aria-hidden="true"></span>
                 <span class="vs-pill">VS</span>
                 <span class={`mono-badge mono-${catClass}`} data-monogram={monoB} aria-hidden="true"></span>
-                <span class="duel-cat-tag">{cat}</span>
+                <span class="duel-cat-tag">{cat === 'Hosting' ? 'Managed Hosting' : cat}</span>
               </div>
               <div class="duel-body">
                 <h3 class="duel-title">{c.title}</h3>
@@ -363,7 +365,7 @@ function duelMonogram(entity) {
     <div class="disclosure-strip">
       <h2 id="disclosure-heading">Affiliate disclosure</h2>
       {affiliatesActive ? (
-        <p class="notice"><strong>StackPilot AI participates in affiliate programs for selected software vendors.</strong> Current {activeSlugs.length === 1 ? 'partner' : 'partners'}: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>. Marked outbound links use <code>/go/&lt;vendor&gt;</code> with <code>rel="sponsored"</code>. See our <a href="/disclosure/">affiliate disclosure</a>.</p>
+        <p class="notice"><strong>StackPilot AI participates in affiliate programs for selected software vendors.</strong> Current affiliate {activeSlugs.length === 1 ? 'partner' : 'partners'}: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>. Affiliate links are clearly labeled and earn us a commission at no extra cost to you. See our <a href="/disclosure/">affiliate disclosure</a>.</p>
       ) : (
         <p class="notice">No paid placements or active affiliate links exist. If affiliate links are introduced in future, the relationship will be disclosed before activation.</p>
       )}
@@ -376,7 +378,7 @@ function duelMonogram(entity) {
 <!-- In-Page 9:16 Video Briefing Lightbox Modal -->
 <div id="briefing-modal" class="lb-modal" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
   <div class="lb-dialog">
-    <img class="lb-bg" src="/images/briefings-backdrop.svg" alt="" width="640" height="960" />
+    <img class="lb-bg" src="/images/briefings-backdrop.svg" alt="" aria-hidden="true" width="640" height="960" />
     <div class="lb-top">
       <span id="lb-progress" class="lb-progress">Slide 1/4</span>
       <button type="button" id="lb-close" class="lb-close" aria-label="Close briefing">Close <span class="lb-close-glyph" aria-hidden="true">&#x2715;</span></button>

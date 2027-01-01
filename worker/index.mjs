@@ -23,6 +23,8 @@ function normalizeStartingPrice(raw) {
   return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null;
 }
 
+const SEAT_BUNDLE_MINS = Object.freeze({ 'monday-crm': 3 });
+
 const CATALOG_ITEMS = Object.freeze([
   ...legacyProducts.map((p) => ({
     id: p.id,
@@ -31,6 +33,7 @@ const CATALOG_ITEMS = Object.freeze([
     description: p.description,
     startingPriceUsdPerSeat: normalizeStartingPrice(p.startingPriceUsdPerSeat),
     billingModel: p.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
+    seatBundleMin: SEAT_BUNDLE_MINS[p.id] || null,
     highlight: p.sources?.[0]?.claim || p.description
   })),
   ...extendedCatalog.products.map((p) => ({
@@ -40,6 +43,7 @@ const CATALOG_ITEMS = Object.freeze([
     description: p.description,
     startingPriceUsdPerSeat: normalizeStartingPrice(p.startingPriceUsdPerSeat),
     billingModel: p.billingModel === 'flat-monthly' ? 'flat-monthly' : 'per-seat',
+    seatBundleMin: SEAT_BUNDLE_MINS[p.id] || null,
     highlight: p.verifiedDocs?.[0]?.summary || p.description
   }))
 ]);
@@ -136,6 +140,7 @@ function buildRecommendationsPayload(ids, seats, { catalogById = CATALOG_BY_ID, 
       category: item.category,
       startingPriceUsdPerSeat: item.startingPriceUsdPerSeat,
       billingModel: item.billingModel,
+      seatBundleMin: item.seatBundleMin || null,
       estimatedMonthlyUsd: estMonthly,
       estimatedAnnualUsd: estMonthly === null ? null : estMonthly * 12,
       withinBudget: evaluateWithinBudget(estMonthly, monthlyBudgetUsd),
