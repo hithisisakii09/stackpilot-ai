@@ -8,9 +8,11 @@
  *   node scripts/orchestrator-cli.mjs run-demo [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs run-agency-audit-demo [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs run-recurring-demo [--json] [--state <path>]
+ *   node scripts/orchestrator-cli.mjs run-bi-demo [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs score-prospect <file.json> [--json]
  *   node scripts/orchestrator-cli.mjs analyze-audit <subscriptions.json> [--json]
  *   node scripts/orchestrator-cli.mjs diff-snapshots <prev.json> <curr.json> [--json]
+ *   node scripts/orchestrator-cli.mjs business-status --input <file.json> [--json]
  *   node scripts/orchestrator-cli.mjs status [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs approve <taskId> --by owner [--note "..."] [--json] [--state <path>]
  *   node scripts/orchestrator-cli.mjs reject <taskId> --by owner [--note "..."] [--json] [--state <path>]
@@ -37,18 +39,31 @@ import {
   registerRecurringServiceHandlers
 } from '../src/platform/recurring-service/handlers.mjs';
 import { enqueueRecurringCycleWorkflow } from '../src/platform/recurring-service/pipeline.mjs';
+import {
+  analyzeFunnel,
+  analyzeMarketAndCompetitors,
+  buildUnifiedBusinessReport,
+  compareOperatingCostsToClearedRevenue,
+  prioritizeTopNextActions,
+  registerBusinessIntelligenceHandlers
+} from '../src/platform/business-intelligence/handlers.mjs';
+import { enqueueBusinessIntelligenceWorkflow } from '../src/platform/business-intelligence/pipeline.mjs';
+import { loadPhase1PolicyStatus } from '../src/platform/orchestration/workflow-contracts.mjs';
+import operatingPolicy from '../config/operating-policy.json' with { type: 'json' };
+import affiliatePrograms from '../src/data/affiliate-programs.json' with { type: 'json' };
 
 function parseArgs(argv) {
   const args = argv.slice(2);
   const command = args[0] || 'status';
   const positional = [];
-  const flags = { json: false, state: DEFAULT_STATE_FILE, by: '', note: '' };
+  const flags = { json: false, state: DEFAULT_STATE_FILE, by: '', note: '', input: '' };
   for (let i = 1; i < args.length; i += 1) {
     const token = args[i];
     if (token === '--json') flags.json = true;
     else if (token === '--state' && args[i + 1]) { flags.state = args[++i]; }
     else if (token === '--by' && args[i + 1]) { flags.by = args[++i]; }
     else if (token === '--note' && args[i + 1]) { flags.note = args[++i]; }
+    else if (token === '--input' && args[i + 1]) { flags.input = args[++i]; }
     else positional.push(token);
   }
   return { command, positional, flags };
@@ -343,7 +358,80 @@ function getSyntheticRecurringFixture() {
   };
 }
 
+function buildBusinessIntelligenceRegistry() {
+  const handlerRegistry = createHandlerRegistry();
+  registerBusinessIntelligenceHandlers(handlerRegistry);
+  return handlerRegistry;
+}
+
+function getSyntheticBiFixture() {
+  return {
+    organizationId: 'stackpilot-ai',
+    asOfDate: '2027-01-01',
+    marketSignals: [
+      {
+        source: 'public-vendor-docs',
+        category: 'pricing',
+        observation: 'Managed WordPress hosts increasingly enforce visit/bandwidth overage tiers.',
+        evidenceRef: 'src/data/verified-vendor-facts.json',
+        observedAt: '2026-12-20',
+        confidence: 'high'
+      }
+    ],
+    competitorBenchmarks: [
+      {
+        name: 'Legacy Comparison Blog',
+        positioning: 'High-volume affiliate listicles',
+        pricingModelOrNull: 'Affiliate commission',
+        differentiator: 'Broad SEO reach, opaque ranking incentives',
+        sourceUrl: 'https://example.com/benchmark-old',
+        checkedAt: '2026-09-01'
+      },
+      {
+        name: 'Enterprise Procurement SaaS',
+        positioning: 'Mid-market contract management',
+        pricingModelOrNull: 'Custom annual contract',
+        differentiator: 'Requires ERP/SSO integration',
+        sourceUrl: 'https://example.com/benchmark-fresh',
+        checkedAt: '2026-12-15'
+      }
+    ],
+    funnelSnapshot: {
+      prospects: 20,
+      contacted: 10,
+      conversations: 4,
+      offersPresented: 2,
+      paidPilots: 1,
+      recurringCustomers: 1,
+      objections: [
+        'Need clear proof of ROI before committing ₹4,999.',
+        'Do not want to share vendor logins or passwords.'
+      ]
+    },
+    costEntries: [
+      { item: 'Cloudflare Workers Free', category: 'hosting', currency: 'INR', monthlyAmountMinor: 0, note: 'Strict ₹0 free tier' }
+    ],
+    revenueEvents: [
+      { kind: 'cleared_payment', currency: 'INR', amountMinor: 299900, status: 'settled', externalStatementRef: 'synthetic-upi-2027-01', settlementDate: '2027-01-01' },
+      { kind: 'estimate', currency: 'INR', amountMinor: 499900 },
+      { kind: 'pending_commission', currency: 'USD', amountMinor: 5000 },
+      { kind: 'outbound_click', count: 14 }
+    ],
+    blockedSources: [
+      { vendorId: 'cloudways', url: 'https://www.cloudways.com/en/pricing.php' },
+      { vendorId: 'semrush', url: 'https://www.semrush.com/kb/1409-user-management' }
+    ],
+    activeRecurringAlerts: [
+      { vendor: 'Semrush', renewalDate: '2027-02-20', riskBucket: 'within_60_days' }
+    ],
+    pendingApprovalsCount: 1
+  };
+}
+
 function resolveRegistryForState(store, command, targetId) {
+  if (command === 'run-bi-demo' || (typeof targetId === 'string' && targetId.startsWith('phase4-'))) {
+    return buildBusinessIntelligenceRegistry();
+  }
   if (command === 'run-recurring-demo' || (typeof targetId === 'string' && targetId.startsWith('phase3-'))) {
     return buildRecurringServiceRegistry();
   }
@@ -353,6 +441,7 @@ function resolveRegistryForState(store, command, targetId) {
   try {
     const raw = store.load();
     if (raw && Array.isArray(raw.tasks)) {
+      if (raw.tasks.some((t) => String(t.workflowId || '').startsWith('phase4-'))) return buildBusinessIntelligenceRegistry();
       if (raw.tasks.some((t) => String(t.workflowId || '').startsWith('phase3-'))) return buildRecurringServiceRegistry();
       if (raw.tasks.some((t) => String(t.workflowId || '').startsWith('phase2-'))) return buildAgencyAuditRegistry();
     }
@@ -470,9 +559,86 @@ function main() {
     return;
   }
 
+  if (command === 'business-status') {
+    const filePath = flags.input || positional[0];
+    if (!filePath) throw new Error('Usage: business-status --input <file.json> [--json]');
+    const raw = JSON.parse(readFileSync(resolve(filePath), 'utf8'));
+    const asOfDate = raw.asOfDate || new Date().toISOString().slice(0, 10);
+    const organizationId = raw.organizationId || 'stackpilot-ai';
+    const policyStatus = loadPhase1PolicyStatus(operatingPolicy, affiliatePrograms);
+    const marketIntel = analyzeMarketAndCompetitors({
+      marketSignals: raw.marketSignals || [],
+      competitorBenchmarks: raw.competitorBenchmarks || [],
+      asOfDate
+    });
+    const funnelHealth = analyzeFunnel({ funnelSnapshot: raw.funnelSnapshot });
+    const revenueVsCosts = compareOperatingCostsToClearedRevenue({
+      costEntries: raw.costEntries || [],
+      revenueEvents: raw.revenueEvents || []
+    });
+    const topNextActions = prioritizeTopNextActions({
+      funnelHealth,
+      marketIntel,
+      policyStatus,
+      blockedSources: raw.blockedSources || [],
+      activeRecurringAlerts: raw.activeRecurringAlerts || [],
+      pendingApprovalsCount: raw.pendingApprovalsCount || 0
+    });
+    const { report, markdown } = buildUnifiedBusinessReport({
+      organizationId,
+      asOfDate,
+      marketIntel,
+      funnelHealth,
+      revenueVsCosts,
+      topNextActions,
+      blockedSources: raw.blockedSources || [],
+      activeRecurringAlerts: raw.activeRecurringAlerts || [],
+      policyStatus,
+      synthetic: Boolean(raw.synthetic)
+    });
+    if (flags.json) {
+      console.log(JSON.stringify({ command, report, markdown }, null, 2));
+      return;
+    }
+    console.log(markdown);
+    return;
+  }
+
   const store = createFileStore({ filePath: flags.state });
   const handlerRegistry = resolveRegistryForState(store, command, positional[0]);
   const orchestrator = createOrchestrator({ handlerRegistry, store });
+
+  if (command === 'run-bi-demo') {
+    const fixture = getSyntheticBiFixture();
+    const workflowId = 'phase4-bi-demo';
+    enqueueBusinessIntelligenceWorkflow({
+      orchestrator,
+      workflowId,
+      organizationId: fixture.organizationId,
+      marketSignals: fixture.marketSignals,
+      competitorBenchmarks: fixture.competitorBenchmarks,
+      funnelSnapshot: fixture.funnelSnapshot,
+      costEntries: fixture.costEntries,
+      revenueEvents: fixture.revenueEvents,
+      blockedSources: fixture.blockedSources,
+      activeRecurringAlerts: fixture.activeRecurringAlerts,
+      pendingApprovalsCount: fixture.pendingApprovalsCount,
+      policy: operatingPolicy,
+      affiliatePrograms,
+      asOfDate: fixture.asOfDate,
+      synthetic: true
+    });
+    const run = orchestrator.runUntilBlocked();
+    if (flags.json) {
+      console.log(JSON.stringify({ command, synthetic: true, workflowId, processedCount: run.processed.length, status: run.status }, null, 2));
+      return;
+    }
+    const extra = run.status.awaitingApproval.length > 0
+      ? [`Phase 4 synthetic BI demo paused at Level 2 executive packet gate. Run: node scripts/orchestrator-cli.mjs approve ${run.status.awaitingApproval[0].taskId} --by owner --state ${store.getFilePath()}`]
+      : [];
+    console.log(formatStatusText(run.status, store.getFilePath(), extra));
+    return;
+  }
 
   if (command === 'run-recurring-demo') {
     const fixture = getSyntheticRecurringFixture();
@@ -620,6 +786,19 @@ function main() {
         mkdirSync(dirname(mdPath), { recursive: true });
         writeFileSync(mdPath, briefingOutput.markdown, 'utf8');
         writeFileSync(jsonPath, JSON.stringify(briefingOutput.briefing, null, 2), 'utf8');
+        exportedFiles.push(mdPath, jsonPath);
+      }
+    }
+    if (taskId.endsWith('-5-executive-packet')) {
+      const saved = store.load();
+      const packetTask = saved?.tasks?.find((t) => t.taskId === taskId);
+      const packetOutput = saved?.outputs?.[taskId];
+      if (packetTask && packetTask.status === 'COMPLETED' && packetOutput?.report && packetOutput?.markdown) {
+        const mdPath = resolve(packetTask.outputRef || `artifacts/tmp/${packetTask.workflowId}-report.md`);
+        const jsonPath = mdPath.replace(/\.md$/i, '.json');
+        mkdirSync(dirname(mdPath), { recursive: true });
+        writeFileSync(mdPath, packetOutput.markdown, 'utf8');
+        writeFileSync(jsonPath, JSON.stringify(packetOutput.report, null, 2), 'utf8');
         exportedFiles.push(mdPath, jsonPath);
       }
     }
