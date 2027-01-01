@@ -11,8 +11,8 @@ Current counts verified against `src/data/*.json` and `public/sitemap.xml`:
 - **20 software profiles** across CRM, SEO, and Hosting (`6` core in `src/data/products.json` + `14` extended in `src/data/extended-catalog.json`)
 - **16 side-by-side comparisons** (`3` core pairs in `src/lib/public-comparison-routes.mjs` + `13` extended comparisons in `src/data/extended-catalog.json`)
 - **18 buyer guides** (`3` static guides + `15` grounded agent-generated guides in `src/data/agent-buyer-guides.json`)
-- **9 public interactive tools**, including `/tools/ai-stack-advisor/`, cost calculators, checklists, and audit scopes
-- **73 indexed public URLs** in `public/sitemap.xml` (`public/robots.txt` disallows `/tools/private-uat-worksheet/`, `/preview-build/`, and `/research/`, which also carry `noindex, nofollow, noarchive`)
+- **9 public interactive tools**, including `/tools/ai-stack-advisor/` (**Stack Shortlist Finder**), cost calculators, checklists, and audit scopes
+- **75 indexed public URLs** in `public/sitemap.xml` (including `/partners/` and `/terms/`; `public/robots.txt` disallows `/tools/private-uat-worksheet/`, `/preview-build/`, and `/research/`, which also carry `noindex, nofollow, noarchive`)
 
 ## Dynamic affiliate disclosures & outbound links
 
@@ -47,11 +47,16 @@ Six scheduled workflows run on GitHub Actions (all attempting `gh pr merge --aut
 | `agent-research-monitor.yml` (Agent 1) | Daily `02:30` (`30 2 * * *`) | Checks official vendor doc fingerprints and refreshes `checkedAt` + `sitemap.xml` | Monitors & updates snapshots via PR |
 | `agent-seo-builder.yml` (Agent 2) | Mon/Wed/Fri `03:30` (`30 3 * * 1,3,5`) | Generates one grounded buyer guide in `src/data/agent-buyer-guides.json` and syncs `public/sitemap.xml` | Publishes buyer guides via PR |
 | `agent-traffic-distribution.yml` (Agent 3) | Mon/Thu `05:00` (`0 5 * * 1,4`) | Generates distribution packs in `src/data/agent-distribution-drafts.json` (`pending_owner_review`) | Drafts only (requires owner approval) |
-| `agent-youtube-shorts.yml` (Agent 3B) | Daily `06:00` (`0 6 * * *`) | Uploads a YouTube Short and logs it via PR | Publishes to YouTube |
-| `agent-vendor-outreach.yml` (Agent 4) | Tue `04:30` (`30 4 * * 2`) | Generates partnership outreach drafts; live email send gated off by `STACKPILOT_ALLOW_LIVE_OUTREACH_SEND` (default `'false'`) | Drafts only |
+| `agent-youtube-shorts.yml` (Agent 3B) | Daily `06:00` (`0 6 * * *`) | Uploads a YouTube Short and logs it via PR | **Publishes directly to YouTube** (workflow defaults to `public`; code helper defaults to `private`) |
+| `agent-vendor-outreach.yml` (Agent 4) | Tue `04:30` (`30 4 * * 2`) | Generates partnership outreach drafts; live email send gated off by `vars.STACKPILOT_ALLOW_LIVE_OUTREACH_SEND` (code default `'false'`; live value `unverified (account-level)`) | Drafts only by default |
 | `agent-ceo-briefing.yml` (Agent 5) | Sun `03:30` (`30 3 * * 0`) | Compiles weekly operational briefing via PR | Monitors & reports only |
 
 Supporting non-scheduled workflows: `ci.yml`, `browser-qa.yml`, `agent-ops.yml`, and `ai-router-smoke.yml`.
+
+See the Phase 0 audit docs for full side effects, the **41 disabled logical roles** (`src/platform/agents/roles.mjs`), and Phase 1 central workflow contracts:
+- [docs/phase-0-audit/workflow-side-effect-matrix.md](docs/phase-0-audit/workflow-side-effect-matrix.md)
+- [docs/phase-0-audit/platform-inventory.md](docs/phase-0-audit/platform-inventory.md)
+- [docs/phase-0-audit/workflow-contracts.md](docs/phase-0-audit/workflow-contracts.md)
 
 ## Local development & commands
 

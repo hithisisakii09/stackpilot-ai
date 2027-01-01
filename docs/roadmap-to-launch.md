@@ -1,5 +1,7 @@
 # StackPilot AI — From Protected Preview to Commercial Launch
 
+> **Historical / archival note (added 2027-01-01):** This November 2026 roadmap describes the pre-launch Netlify preview phase. StackPilot AI is now publicly deployed on **Cloudflare Workers** (`https://stackpilotai.app/`). See `README.md` and `docs/phase-0-audit/` for current workflow gates and Phase 1 planning contracts.
+
 **Status: PR #1 merged into `main` on 2026-11-04 (merge commit `c9b9a1345e99ad97dc84376a20527305d9bb0d7c`). Netlify production visibility remains Private and Auto Publishing Locked per owner screenshots — which commit production now serves requires owner verification. No public commercial launch.**
 **Current evidence and limitations:** `docs/current-operational-state.md`. Vercel Hobby is a deleted legacy project; do not recreate.
 **Required workflow:** read `AGENTS.md`; use gstack architecture/review/QA and Superpowers plans/TDD/debug/verification on every sprint.

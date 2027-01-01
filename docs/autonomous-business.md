@@ -1,5 +1,7 @@
 # StackPilot AI — Autonomous Business Operating Model
 
+> **Historical / archival note (added 2027-01-01):** Sections below referencing **Netlify Free**, Draft PR #8/#9, and 28 routes reflect the November 2026 pre-launch phase. Live hosting is now **Cloudflare Workers** (`https://stackpilotai.app/`, `config/operating-policy.json` → `hostingCandidate: "cloudflare-workers"`). For the verified current workflow matrix, 41-role inventory, and Phase 1 specs, read `docs/phase-0-audit/` and `README.md`.
+
 **Current hosting and approval evidence:** `docs/current-operational-state.md` (read before historical descriptions).
 
 ## Mission

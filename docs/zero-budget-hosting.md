@@ -1,5 +1,7 @@
 # StackPilot AI — ₹0 Commercial Hosting Preparation (2026-10-31)
 
+> **Historical / archival note (added 2027-01-01):** This October–November 2026 document records the former **Netlify Free** evaluation phase. Production now runs on **Cloudflare Workers Free** (`https://stackpilotai.app/`, `wrangler.jsonc`, `config/operating-policy.json` → `hostingCandidate: "cloudflare-workers"`). See `README.md` and `docs/phase-0-audit/` for the current operational baseline.
+
 ## Owner policy and deployed-private project (confirmed by screenshots)
 - Initial monthly cash budget: **₹0 INR**, delegated spending **₹0 INR**. No paid hosting, domains, AI APIs, ads, subscriptions, auto-recharge, account upgrades, purchases or new contracts authorized.
 - Owner created **Netlify** project `inspiring-chaja-cfb85f` and showed **Production visibility Private**, **Deploy Preview visibility Private**, **Auto Publishing Locked**. Production was published at older `main@c8fadcb` per dashboard. GitHub reports successful private Netlify Deploy Preview builds for draft PR #1; these are not owner authorization for public release.
