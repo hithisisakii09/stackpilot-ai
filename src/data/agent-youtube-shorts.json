@@ -283,6 +283,25 @@
       "privacyStatus": "public",
       "uploadedAt": "2027-01-01T14:31:48.474Z",
       "estimatedCostMinor": 0
+    },
+    {
+      "id": "short-27846cf76a4c",
+      "targetSlug": "wp-engine-vs-flywheel",
+      "targetType": "comparison",
+      "canonicalUrl": "https://stackpilotai.app/compare/wp-engine-vs-flywheel/",
+      "title": "WP Engine vs Flywheel: Managed WordPress Compared #Shorts",
+      "hashtags": [
+        "#WPEngine",
+        "#Flywheel",
+        "#WebHosting",
+        "#WordPress",
+        "#Shorts"
+      ],
+      "videoId": "MzpJqyIJJHQ",
+      "shortsUrl": "https://youtube.com/shorts/MzpJqyIJJHQ",
+      "privacyStatus": "public",
+      "uploadedAt": "2027-01-02T13:02:34.411Z",
+      "estimatedCostMinor": 0
     }
   ]
 }
