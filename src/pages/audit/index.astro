@@ -32,65 +32,65 @@ const breadcrumbSchema = buildBreadcrumbSchema([
   <a href="#main" class="skip-link">Skip to main content</a>
   <PublicNav />
   <main id="main">
-    <section class="hero">
-      <p class="accent">Fixed-fee pilot service</p>
-      <h1>SaaS Spend Audit for Agencies</h1>
-      <p>Built for <strong>digital marketing, SEO, and web-dev agencies (5–30 people)</strong> who want clear visibility into recurring software spend, unused seats, and upcoming renewal notice windows — before the next annual invoice hits.</p>
-      <div class="buttons" style="margin-top: 16px;">
-        <a href={bookingMailto} class="nav-cta">Request a pilot audit →</a>
-        <a href="/tools/software-cost-calculator/" class="secondary">Try free cost calculator</a>
+    <section class="v2-navy-band" aria-labelledby="audit-hero-heading">
+      <div style="text-align: center; max-width: 720px; margin: 0 auto;">
+        <p style="color: #7dd3fc; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.82rem; margin: 0 0 8px;">Fixed-fee pilot service</p>
+        <h1 id="audit-hero-heading" style="margin: 0 0 12px; font-size: clamp(2rem, 4vw, 2.85rem);">StackPilot <span class="v2-gradient-text">Agency Software Audit</span></h1>
+        <p style="margin: 0; font-size: 1.05rem;">Built for <strong>digital marketing, SEO, and web-dev agencies (5–30 people)</strong> seeking clear visibility into recurring software spend, unused seats, and upcoming renewal notice windows.</p>
       </div>
-    </section>
 
-    <section class="section" aria-labelledby="offers-heading">
-      <h2 id="offers-heading">Two transparent pilot packages</h2>
-      <div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
-        <article class="card" style="display: flex; flex-direction: column;">
-          <p class="accent" style="margin: 0 0 4px;">One-time audit</p>
-          <h3>Software Spend Audit</h3>
-          <p style="font-size: 1.5rem; font-weight: 700; color: var(--ink-primary); margin: 4px 0 12px;">₹2,999 <span style="font-size: 0.9rem; font-weight: 500; color: var(--ink-muted);">one-time</span></p>
-          <ul>
-            <li>Complete tool inventory normalized from your redacted invoices or CSV</li>
-            <li>Monthly &amp; annualized spend strictly separated by currency (INR, USD, etc.)</li>
+      <div class="v2-pricing-grid">
+        <article class="v2-price-card">
+          <p style="color: #2563eb; font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 4px;">One-time audit</p>
+          <h2 style="margin: 0; font-size: 1.35rem; color: #0f172a;">Software Spend Audit</h2>
+          <p style="font-size: 2.1rem; font-weight: 800; color: #0f172a; margin: 8px 0 16px; letter-spacing: -0.03em;">₹2,999 <span style="font-size: 0.9rem; font-weight: 500; color: #475569;">one-time</span></p>
+          <ul class="v2-check-list" style="margin-bottom: 18px;">
+            <li>Complete tool inventory normalized from redacted invoices or CSV</li>
+            <li>Monthly &amp; annualized spend strictly separated by currency (INR, USD)</li>
             <li>30 / 60 / 90-day renewal notice-window calendar</li>
             <li>Tool overlap &amp; unused-seat flags</li>
             <li>Top 5 ranked cleanup actions with evidence references</li>
           </ul>
-          <p style="margin-top: auto; padding-top: 12px;">
-            <a href={spendAuditMailto} class="nav-cta">Book ₹2,999 Spend Audit →</a>
+          <p style="margin-top: auto; margin-bottom: 0;">
+            <a href={spendAuditMailto} class="v2-btn-primary" style="width: 100%;">Get Started →</a>
           </p>
         </article>
 
-        <article class="card" style="display: flex; flex-direction: column;">
-          <p class="accent" style="margin: 0 0 4px;">Full optimization</p>
-          <h3>Agency Optimization Audit</h3>
-          <p style="font-size: 1.5rem; font-weight: 700; color: var(--ink-primary); margin: 4px 0 12px;">₹4,999 <span style="font-size: 0.9rem; font-weight: 500; color: var(--ink-muted);">one-time</span></p>
-          <ul>
+        <article class="v2-price-card v2-price-card--featured">
+          <span class="v2-popular-badge">Most Popular</span>
+          <p style="color: #2563eb; font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 4px;">Full optimization</p>
+          <h2 style="margin: 0; font-size: 1.35rem; color: #0f172a;">Agency Optimization Audit</h2>
+          <p style="font-size: 2.1rem; font-weight: 800; color: #0f172a; margin: 8px 0 16px; letter-spacing: -0.03em;">₹4,999 <span style="font-size: 0.9rem; font-weight: 500; color: #475569;">one-time</span></p>
+          <ul class="v2-check-list" style="margin-bottom: 18px;">
             <li><strong>Everything in the Software Spend Audit</strong></li>
             <li>2–3 vendor alternative comparisons with migration risk &amp; effort notes</li>
-            <li>3-year TCO view using documented starting tiers &amp; your stated counts</li>
+            <li>3-year TCO view using documented starting tiers &amp; stated counts</li>
             <li>Tailored vendor negotiation &amp; downgrade questions checklist</li>
             <li>20-minute walkthrough call to review priorities before renewal</li>
           </ul>
-          <p style="margin-top: auto; padding-top: 12px;">
-            <a href={optimizationAuditMailto} class="nav-cta">Book ₹4,999 Optimization Audit →</a>
+          <p style="margin-top: auto; margin-bottom: 0;">
+            <a href={optimizationAuditMailto} class="v2-btn-primary" style="width: 100%;">Get Started →</a>
           </p>
         </article>
+      </div>
+
+      <div class="v2-shield-bar" role="note">
+        No passwords or card details — redacted invoices only.
       </div>
     </section>
 
     <section class="section" aria-labelledby="how-it-works-heading">
       <h2 id="how-it-works-heading">Turnaround, privacy &amp; evidence boundary</h2>
-      <div class="cards">
-        <article class="card">
+      <div class="v2-three-grid">
+        <article class="v2-feature-card">
           <h3>3 business days turnaround</h3>
           <p>Delivered as a concise Markdown &amp; JSON brief within <strong>3 business days</strong> of receiving your redacted invoice pack or CSV tool list.</p>
         </article>
-        <article class="card">
+        <article class="v2-feature-card">
           <h3>Redacted invoices or CSV only</h3>
           <p><strong>Never share passwords, logins, API keys, or card details.</strong> Black out personal addresses and payment numbers before sending anything.</p>
         </article>
-        <article class="card">
+        <article class="v2-feature-card">
           <h3>Evidence-only numbers</h3>
           <p>Potential savings are calculated strictly from your supplied evidence and documented public vendor pricing — never fabricated or guaranteed.</p>
         </article>

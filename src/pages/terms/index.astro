@@ -23,27 +23,42 @@ const affiliatesActive = hasActiveAffiliates();
   <a href="#main" class="skip-link">Skip to main content</a>
   <PublicNav />
   <main id="main">
-    <h1>Terms of Use</h1>
-    <p class="helper">Last updated: 2027-01-01</p>
-    <p>By accessing StackPilot AI (<code>https://stackpilotai.app</code>), you agree to these terms. If you do not agree, please discontinue use of the site.</p>
+    <div class="v2-docs-layout">
+      <aside class="v2-docs-toc" aria-label="On this page">
+        <h2>On This Page</h2>
+        <nav aria-label="Terms of use sections">
+          <a href="#research-only" class="is-active">1. Research only</a>
+          <a href="#planning-tools">2. Planning tools</a>
+          <a href="#affiliates">3. Affiliate links</a>
+          <a href="#trademarks">4. Trademarks</a>
+          <a href="#liability">5. Liability</a>
+          <a href="#updates">6. Contact &amp; updates</a>
+        </nav>
+      </aside>
+      <article class="v2-docs-article">
+        <h1>Terms of Use</h1>
+        <p class="helper">Last updated: 2027-01-01</p>
+        <p>By accessing StackPilot AI (<code>https://stackpilotai.app</code>), you agree to these terms. If you do not agree, please discontinue use of the site.</p>
 
-    <h2>1. Research information only — no warranty</h2>
-    <p>All profiles, comparisons, guides, calculators, and shortlist results are provided for general informational and budgeting purposes only. They do not constitute legal, financial, tax, security, or procurement advice. Software pricing, plan limits, renewal schedules, and features change frequently; always verify final terms directly with each vendor before purchasing.</p>
+        <h2 id="research-only">1. Research information only — no warranty</h2>
+        <p>All profiles, comparisons, guides, calculators, and shortlist results are provided for general informational and budgeting purposes only. They do not constitute legal, financial, tax, security, or procurement advice. Software pricing, plan limits, renewal schedules, and features change frequently; always verify final terms directly with each vendor before purchasing.</p>
 
-    <h2>2. Planning tools &amp; user inputs</h2>
-    <p>Cost calculators, checklists, and shortlist tools output planning estimates based on your entered values and dated vendor documentation snapshots. You are responsible for reviewing any numbers before using them in budgets or contracts. Do not submit passwords, payment details, or sensitive customer records. See our <a href="/privacy/">Privacy Policy</a> for how each tool handles data.</p>
+        <h2 id="planning-tools">2. Planning tools &amp; user inputs</h2>
+        <p>Cost calculators, checklists, and shortlist tools output planning estimates based on your entered values and dated vendor documentation snapshots. You are responsible for reviewing any numbers before using them in budgets or contracts. Do not submit passwords, payment details, or sensitive customer records. See our <a href="/privacy/">Privacy Policy</a> for how each tool handles data.</p>
 
-    <h2>3. Affiliate relationships &amp; third-party links</h2>
-    <p>External links lead to third-party vendor websites that we do not control. {affiliatesActive ? 'Some vendor links are clearly labeled affiliate links that may earn StackPilot AI a commission at no extra cost to you.' : 'No affiliate links are currently active.'} Affiliate status never determines whether a tool appears or how results are ordered. Read our <a href="/disclosure/">Affiliate Disclosure</a> for current details.</p>
+        <h2 id="affiliates">3. Affiliate relationships &amp; third-party links</h2>
+        <p>External links lead to third-party vendor websites that we do not control. {affiliatesActive ? 'Some vendor links are clearly labeled affiliate links that may earn StackPilot AI a commission at no extra cost to you.' : 'No affiliate links are currently active.'} Affiliate status never determines whether a tool appears or how results are ordered. Read our <a href="/disclosure/">Affiliate Disclosure</a> for current details.</p>
 
-    <h2>4. Trademarks &amp; intellectual property</h2>
-    <p>Product names, logos, and trademarks belong to their respective owners and are referenced solely for identification and comparative research. Original site copy, layout, and tool code belong to StackPilot AI.</p>
+        <h2 id="trademarks">4. Trademarks &amp; intellectual property</h2>
+        <p>Product names, logos, and trademarks belong to their respective owners and are referenced solely for identification and comparative research. Original site copy, layout, and tool code belong to StackPilot AI.</p>
 
-    <h2>5. Limitation of liability</h2>
-    <p>StackPilot AI is provided "as is" without warranties of accuracy, completeness, or availability. To the fullest extent permitted by law, StackPilot AI is not liable for indirect, incidental, or consequential damages arising from reliance on site content, vendor changes, or tool estimates.</p>
+        <h2 id="liability">5. Limitation of liability</h2>
+        <p>StackPilot AI is provided "as is" without warranties of accuracy, completeness, or availability. To the fullest extent permitted by law, StackPilot AI is not liable for indirect, incidental, or consequential damages arising from reliance on site content, vendor changes, or tool estimates.</p>
 
-    <h2>6. Contact &amp; updates</h2>
-    <p>We may update these terms as the site evolves; changes take effect when posted with an updated date. Questions or correction requests: <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a>.</p>
+        <h2 id="updates">6. Contact &amp; updates</h2>
+        <p>We may update these terms as the site evolves; changes take effect when posted with an updated date. Questions or correction requests: <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a>.</p>
+      </article>
+    </div>
   </main>
   <PublicFooter />
 </body>

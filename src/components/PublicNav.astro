@@ -1,24 +1,50 @@
 ---
-// PublicNav — Floating glassmorphic pill navigation bar with 6 clean public links + CTA
+// PublicNav — Sticky dark navy header with rocket mark, 6 public links, cobalt CTA, and mobile drawer
 ---
-<header class="site-header">
-  <div class="nav-pill">
-    <a href="/" class="brand">
-      <svg class="brand-mark" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#0b1220"/>
-        <path d="M16 6L24 16L16 26L8 16Z" fill="#2563eb" opacity="0.9"/>
-        <path d="M16 10L21 16L16 22L11 16Z" fill="#34d399"/>
+<header class="site-header v2-header">
+  <div class="nav-pill v2-nav-inner">
+    <a href="/" class="brand v2-brand">
+      <svg class="brand-mark" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="sp-rocket-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#2563eb" />
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="9" fill="#0c2344" stroke="rgba(56,189,248,0.35)" stroke-width="1" />
+        <path d="M16 5.5c3.5 3 5.2 7.2 5.2 11.4l2.3 2.5v2.3l-4.2-1.1a7.4 7.4 0 0 1-6.6 0l-4.2 1.1v-2.3l2.3-2.5c0-4.2 1.7-8.4 5.2-11.4Z" fill="url(#sp-rocket-grad)" />
+        <circle cx="16" cy="14" r="2.2" fill="#061326" />
+        <path d="M13.5 22.8L16 27l2.5-4.2a8 8 0 0 1-5 0Z" fill="#38bdf8" />
       </svg>
-      <span>StackPilot <span class="accent">AI</span></span>
+      <span class="v2-brand-text">StackPilot <span class="v2-brand-ai">AI</span></span>
     </a>
     <nav aria-label="Site navigation">
       <a href="/software/">Software</a>
       <a href="/compare/">Compare</a>
-      <a href="/guides/">Guides</a>
       <a href="/tools/">Tools</a>
-      <a href="/methodology/">Methodology</a>
+      <a href="/guides/">Guides</a>
+      <a href="/audit/">Audit</a>
       <a href="/about/">About</a>
     </nav>
-    <a href="/compare/" class="nav-cta">Compare tools →</a>
+    <div class="v2-nav-actions">
+      <a href="/compare/" class="nav-cta v2-nav-cta">Compare tools →</a>
+      <button type="button" id="v2-menu-toggle" class="v2-menu-toggle" aria-expanded="false" aria-controls="v2-mobile-drawer" aria-label="Toggle navigation menu">
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+  <div id="v2-mobile-drawer" class="v2-mobile-drawer" hidden>
+    <nav aria-label="Mobile site navigation">
+      <a href="/software/">Software</a>
+      <a href="/compare/">Compare</a>
+      <a href="/tools/">Tools</a>
+      <a href="/guides/">Guides</a>
+      <a href="/audit/">Audit</a>
+      <a href="/about/">About</a>
+      <a href="/compare/" class="v2-drawer-cta">Compare tools →</a>
+    </nav>
   </div>
 </header>
+<script src="/scripts/v2-ui.js" defer></script>

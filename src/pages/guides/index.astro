@@ -11,9 +11,9 @@ import SocialMeta from '../../components/SocialMeta.astro';
 import ShortPreview from '../../components/ShortPreview.astro';
 
 const staticGuides = [
-  { slug: 'saas-total-cost-of-ownership', title: 'SaaS Total Cost of Ownership', description: 'Calculate and compare the full cost of SaaS tools beyond the headline price.' },
-  { slug: 'crm-migration-checklist', title: 'CRM Migration Checklist', description: 'Step-by-step checklist to plan and execute a CRM migration safely.' },
-  { slug: 'hosting-migration-checklist', title: 'Hosting Migration Checklist', description: 'Checklist for migrating your website or app between hosting providers.' },
+  { slug: 'saas-total-cost-of-ownership', tags: 'cost all', category: 'Cost', title: 'SaaS Total Cost of Ownership', description: 'Calculate and compare the full cost of SaaS tools beyond the headline price.' },
+  { slug: 'crm-migration-checklist', tags: 'crm migration all', category: 'CRM · Migration', title: 'CRM Migration Checklist', description: 'Step-by-step checklist to plan and execute a CRM migration safely.' },
+  { slug: 'hosting-migration-checklist', tags: 'managed hosting migration all', category: 'Managed Hosting · Migration', title: 'Hosting Migration Checklist', description: 'Checklist for migrating your website or app between hosting providers.' },
 ];
 
 const validated = validateAgentBuyerGuides(rawGuidesData, rawVerifiedFacts, { today: '9999-12-31' });
@@ -25,6 +25,16 @@ const guidesItemListSchema = buildItemListSchema({
   url: '/guides/',
   items: [...staticGuides, ...agentGuides].map((g) => ({ name: g.title, url: `/guides/${g.slug}/` }))
 });
+function deriveGuideTags(g: { slug?: string; title?: string; summary?: string }) {
+  const txt = `${g.slug || ''} ${g.title || ''} ${g.summary || ''}`.toLowerCase();
+  const tags = ['all'];
+  if (/crm|hubspot|pipedrive|zoho|salesforce|monday|freshsales|activecampaign/.test(txt)) tags.push('crm');
+  if (/seo|semrush|ahrefs|moz|ranking|mangools|screaming/.test(txt)) tags.push('seo');
+  if (/hosting|kinsta|cloudways|wp-engine|flywheel|pressable|wordpress/.test(txt)) tags.push('managed hosting');
+  if (/migration|export|portability|cutover/.test(txt)) tags.push('migration');
+  if (/pricing|cost|billing|seat|bundle|credit/.test(txt)) tags.push('cost');
+  return tags.join(' ');
+}
 ---
 <!doctype html>
 <html lang="en">
@@ -44,19 +54,48 @@ const guidesItemListSchema = buildItemListSchema({
   <main id="main">
     <section class="hero">
       <p class="accent">Independent buyer guidance</p>
-      <h1>Guides &amp; checklists</h1>
+      <h1>Guides &amp; Resources</h1>
       <p>{affiliatesActive ? <>Editorial research is independent. Selected vendor links (current {activeSlugs.length === 1 ? 'partner' : 'partners'}: <span class="affiliate-partner-list">{activeSlugs.join(', ')}</span>) are affiliate links and are clearly labeled — see our <a href="/disclosure/">affiliate disclosure</a>.</> : 'Free, unsponsored guides to help small agencies evaluate software. There are currently no active affiliate links or paid placements.'}</p>
+      <div class="filter-pills" role="group" aria-label="Filter guides by topic" style="margin-top: 14px;">
+        {['All', 'CRM', 'SEO', 'Managed Hosting', 'Migration', 'Cost'].map((cat, idx) => (
+          <button type="button" class="filter-pill" data-guide-filter={cat.toLowerCase()} aria-pressed={idx === 0 ? 'true' : 'false'}>{cat}</button>
+        ))}
+      </div>
       <ShortPreview targetSlug="guides" targetType="guide" />
+    </section>
+
+    <section class="v2-migration-banner" aria-labelledby="migration-highlight-heading">
+      <div>
+        <h2 id="migration-highlight-heading">Plan a Low-Risk Migration</h2>
+        <p style="color: #cbd5e1; margin-top: 0;">Follow our 4-step operational sequence before switching CRM, SEO, or Managed Hosting vendors.</p>
+        <ol class="v2-timeline">
+          <li><span class="v2-timeline-num">1</span>Assess Your Needs</li>
+          <li><span class="v2-timeline-num">2</span>Compare Alternatives</li>
+          <li><span class="v2-timeline-num">3</span>Plan the Migration</li>
+          <li><span class="v2-timeline-num">4</span>Execute &amp; Validate</li>
+        </ol>
+        <a href="/guides/crm-migration-checklist/" class="v2-btn-primary">View Full Guide →</a>
+      </div>
+      <aside class="v2-checklist-card" aria-label="Migration checklist summary">
+        <h3>Migration Checklist</h3>
+        <ul class="v2-check-list">
+          <li>Export raw CSV/backup records and verify field counts</li>
+          <li>Confirm renewal notice deadlines and cancellation window</li>
+          <li>Keep DNS/email records isolated during hosting cutovers</li>
+          <li>Test rollback path before terminating legacy seats</li>
+        </ul>
+      </aside>
     </section>
 
     <section class="section" aria-labelledby="static-guides-heading">
       <h2 id="static-guides-heading">Editorial guides</h2>
-      <div class="hub-grid">
+      <div class="hub-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
         {staticGuides.map(g => (
-          <article class="hub-card">
+          <article class="hub-card" data-guide-tags={g.tags} style="display: flex; flex-direction: column; border-radius: 16px;">
+            <span class="badge-pill" style="align-self: flex-start;">{g.category}</span>
             <h3><a href={`/guides/${g.slug}/`}>{g.title}</a></h3>
             <p>{g.description}</p>
-            <a href={`/guides/${g.slug}/`} class="hub-card-link">Read guide →</a>
+            <a href={`/guides/${g.slug}/`} class="hub-card-link" style="margin-top: auto;">Read More →</a>
           </article>
         ))}
       </div>
@@ -65,12 +104,12 @@ const guidesItemListSchema = buildItemListSchema({
     {agentGuides.length > 0 && (
       <section class="section" aria-labelledby="agent-guides-heading">
         <h2 id="agent-guides-heading">Research buyer guides</h2>
-        <div class="hub-grid">
+        <div class="hub-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
           {agentGuides.map((g: { slug: string; title: string; summary?: string }) => (
-            <article class="hub-card">
+            <article class="hub-card" data-guide-tags={deriveGuideTags(g)} style="display: flex; flex-direction: column; border-radius: 16px;">
               <h3><a href={`/guides/${g.slug}/`}>{g.title}</a></h3>
               {g.summary && <p>{g.summary}</p>}
-              <a href={`/guides/${g.slug}/`} class="hub-card-link">Read guide →</a>
+              <a href={`/guides/${g.slug}/`} class="hub-card-link" style="margin-top: auto;">Read More →</a>
             </article>
           ))}
         </div>

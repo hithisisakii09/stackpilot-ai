@@ -94,34 +94,73 @@ function duelMonogram(entity) {
 </head><body><a href="#main" class="skip-link">Skip to main content</a>
 <PublicNav />
 <main id="main">
-  <!-- 4-Tile Luminous Bento Hero -->
+  <!-- StackPilot AI v2 Navy & Cobalt Split Hero + Floating Quick-Action Bar -->
   <section class="bento-hero" aria-label="Featured software research">
-    <div class="bento-grid">
-      <div class="bento-tile bento-span-7 aurora-glow">
-        <p class="bento-eyebrow">Independent software guidance</p>
-        <h1>Choose your B2B stack with <span class="serif-italic">crystal clarity</span></h1>
-        <p class="hero-deck">Compare real pricing models, hidden fees, and migration trade-offs across {totalProfiles} B2B SaaS tools — no pop-ups, no pay-to-rank.</p>
-        <form id="hero-search-form" class="hero-search" role="search" aria-label={`Search ${totalProfiles} software profiles`}>
-          <input id="hero-search-input" type="search" name="q" aria-label={`Search ${totalProfiles} software profiles`} placeholder={`Search ${totalProfiles} tools (e.g. HubSpot, Ahrefs, Kinsta)...`} autocomplete="off" />
-          <button type="submit">Search stack →</button>
-        </form>
-        <nav class="intent-strip" aria-label="Choose your next step">
-          <a href="/compare/" class="intent-primary">Compare tools <span aria-hidden="true">→</span></a>
-          <a href="/tools/software-cost-calculator/">Cost calculator</a>
-          <a href="/guides/">Migration guides</a>
-          <a href="/tools/crm-seat-audit/">Audit CRM seats</a>
-        </nav>
-        <p class="hero-quick-links">Prepare questions for both vendors: <a href="/compare/hubspot-vs-pipedrive/">HubSpot vs Pipedrive</a> · <a href="/compare/semrush-vs-ahrefs/">Semrush vs Ahrefs</a> · <a href="/compare/kinsta-vs-cloudways/">Kinsta vs Cloudways</a> · <a href="/audit/">Agency spend audit →</a></p>
-      </div>
-
-      <div class="bento-tile bento-span-5 hero-visual-tile">
-        <img src="/images/hero-bento-prisms.svg" alt="Geometric prisms representing independent B2B SaaS pricing research across CRM, SEO, and Managed Hosting" width="640" height="480" loading="eager" />
-        <div class="hero-visual-badge">
-          <span>Independent B2B SaaS Research</span>
-          <span class="badge-domain">stackpilotai.app</span>
+    <div class="v2-navy-band">
+      <div class="v2-hero-split">
+        <div>
+          <p style="color: #7dd3fc; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.82rem; margin: 0 0 10px;">Independent B2B SaaS research</p>
+          <h1 style="font-size: clamp(2.1rem, 4.4vw, 3.15rem); line-height: 1.08; margin: 0 0 14px;">Make <span class="v2-gradient-text">smarter</span> software decisions</h1>
+          <p style="font-size: 1.06rem; margin: 0 0 20px; max-width: 560px;">Compare real pricing models, hidden fees, and migration trade-offs across {totalProfiles} documented CRM, SEO, and Managed Hosting tools — no pop-ups, no pay-to-rank.</p>
+          <form id="hero-search-form" class="hero-search" role="search" aria-label={`Search ${totalProfiles} software profiles`} style="margin-bottom: 16px;">
+            <input id="hero-search-input" type="search" name="q" aria-label={`Search ${totalProfiles} software profiles`} placeholder={`Search ${totalProfiles} tools (e.g. HubSpot, Ahrefs, Kinsta)...`} autocomplete="off" />
+            <button type="submit">Search stack →</button>
+          </form>
+          <nav class="intent-strip" aria-label="Choose your next step">
+            <a href="/compare/" class="intent-primary">Explore Software <span aria-hidden="true">→</span></a>
+            <a href="/tools/" class="v2-btn-ghost">Try Our Tools</a>
+            <a href="/guides/" class="v2-btn-ghost">Migration guides</a>
+            <a href="/tools/crm-seat-audit/" class="v2-btn-ghost">Audit CRM seats</a>
+          </nav>
+          <p class="hero-quick-links" style="color: #cbd5e1; margin-top: 16px;">Prepare questions for both vendors: <a href="/compare/hubspot-vs-pipedrive/">HubSpot vs Pipedrive</a> · <a href="/compare/semrush-vs-ahrefs/">Semrush vs Ahrefs</a> · <a href="/compare/kinsta-vs-cloudways/">Kinsta vs Cloudways</a> · <a href="/audit/">Agency spend audit →</a></p>
+        </div>
+        <div class="v2-hero-visual">
+          <img src="/images/hero-bento-prisms.svg" alt="Geometric prisms representing independent B2B SaaS pricing research across CRM, SEO, and Managed Hosting" width="380" height="285" loading="eager" style="width:100%;max-width:380px;height:auto;border-radius:18px;box-shadow:0 18px 42px rgba(6,19,38,0.45);border:1px solid rgba(56,189,248,0.28);" />
         </div>
       </div>
+    </div>
 
+    <div class="v2-quick-bar" aria-label="Quick actions">
+      <a href="/compare/" class="v2-quick-item">
+        <span class="v2-quick-icon" aria-hidden="true">⇄</span>
+        <span>Compare Software</span>
+      </a>
+      <a href="/tools/software-cost-calculator/" class="v2-quick-item">
+        <span class="v2-quick-icon" aria-hidden="true">₹</span>
+        <span>Track Costs</span>
+      </a>
+      <a href="/tools/ai-stack-advisor/" class="v2-quick-item">
+        <span class="v2-quick-icon" aria-hidden="true">◎</span>
+        <span>Find Alternatives</span>
+      </a>
+      <a href="/guides/crm-migration-checklist/" class="v2-quick-item">
+        <span class="v2-quick-icon" aria-hidden="true">↗</span>
+        <span>Plan Migrations</span>
+      </a>
+    </div>
+
+    <section aria-labelledby="v2-everything-heading" style="margin-bottom: 24px;">
+      <h2 id="v2-everything-heading" style="text-align: center; margin: 0 0 18px;">Everything you need in one place</h2>
+      <div class="v2-three-grid">
+        <article class="v2-feature-card">
+          <h3>Software Directory</h3>
+          <p>Browse all {totalProfiles} source-dated profiles across CRM, SEO, and Managed Hosting — unranked and unsponsored.</p>
+          <a href="/software/" class="v2-card-link">Explore Software →</a>
+        </article>
+        <article class="v2-feature-card">
+          <h3>Comparison Engine</h3>
+          <p>Inspect {totalComparisons} same-category matrices with starting tiers, vendor-doc snapshots, and due-diligence questions.</p>
+          <a href="/compare/" class="v2-card-link">Compare Tools →</a>
+        </article>
+        <article class="v2-feature-card">
+          <h3>Smart Tools</h3>
+          <p>Run 8 local-only browser calculators and checklists plus the server-assisted Stack Shortlist Finder.</p>
+          <a href="/tools/" class="v2-card-link">Open Tools →</a>
+        </article>
+      </div>
+    </section>
+
+    <div class="bento-grid">
       <div class="bento-tile bento-span-6 reveal">
         <h2>Quick stack shortlist</h2>
         <p>Filter monitored candidates by category, or open <a href="/compare/">full category comparisons</a>.</p>
