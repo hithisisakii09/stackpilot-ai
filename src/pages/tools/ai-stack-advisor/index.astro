@@ -100,40 +100,59 @@ const breadcrumbSchema = buildBreadcrumbSchema([
     </section>
 
     <section class="section" aria-labelledby="advisor-form-heading">
-      <h2 id="advisor-form-heading">Your stack requirements</h2>
-      <form id="advisor-form" class="panel" novalidate>
-        <div class="grid">
-          <div class="ring-field">
-            <label for="advisor-category">Software category</label>
-            <select id="advisor-category" name="category" required>
-              <option value="CRM">CRM</option>
-              <option value="SEO">SEO</option>
-              <option value="Hosting">Managed Hosting</option>
-            </select>
-          </div>
-          <div class="ring-field">
-            <label for="advisor-seats">Team seats (1–500)</label>
-            <input id="advisor-seats" name="seats" type="number" min="1" max="500" step="1" value="10" required />
-          </div>
-          <div class="ring-field">
-            <label for="advisor-budget">Monthly budget (USD)</label>
-            <input id="advisor-budget" name="monthlyBudgetUsd" type="number" min="0" max="50000" step="10" value="250" required />
-          </div>
-          <div class="ring-field">
-            <label for="advisor-current-tool">Current tool (optional)</label>
-            <input id="advisor-current-tool" name="currentTool" type="text" maxlength="80" placeholder="e.g. HubSpot, Semrush, Kinsta" autocomplete="off" />
-          </div>
+      <div class="v2-stepper" aria-label="Shortlist workflow steps">
+        <span class="v2-step-pill is-current">1 Needs</span>
+        <span class="v2-step-pill is-current">2 Budget</span>
+        <span class="v2-step-pill is-current">3 Team</span>
+        <span class="v2-step-pill">4 Results</span>
+      </div>
+      <div class="v2-advisor-split">
+        <div>
+          <h2 id="advisor-form-heading" style="margin-top: 0;">Your stack requirements</h2>
+          <form id="advisor-form" class="panel" novalidate style="border-radius: 18px;">
+            <div class="grid">
+              <div class="ring-field">
+                <label for="advisor-category">Software category</label>
+                <select id="advisor-category" name="category" required>
+                  <option value="CRM">CRM</option>
+                  <option value="SEO">SEO</option>
+                  <option value="Hosting">Managed Hosting</option>
+                </select>
+              </div>
+              <div class="ring-field">
+                <label for="advisor-seats">Team seats (1–500)</label>
+                <input id="advisor-seats" name="seats" type="number" min="1" max="500" step="1" value="10" required />
+              </div>
+              <div class="ring-field">
+                <label for="advisor-budget">Monthly budget (USD)</label>
+                <input id="advisor-budget" name="monthlyBudgetUsd" type="number" min="0" max="50000" step="10" value="250" required />
+              </div>
+              <div class="ring-field">
+                <label for="advisor-current-tool">Current tool (optional)</label>
+                <input id="advisor-current-tool" name="currentTool" type="text" maxlength="80" placeholder="e.g. HubSpot, Semrush, Kinsta" autocomplete="off" />
+              </div>
+            </div>
+            <div class="ring-field" style="margin-top: 14px;">
+              <label for="advisor-priority">Top priority (max 200 characters)</label>
+              <input id="advisor-priority" name="priority" type="text" maxlength="200" value="Predictable per-seat pricing and clean CSV export" placeholder="Predictable per-seat pricing and clean CSV export" required />
+            </div>
+            <div class="buttons" style="margin-top: 16px;">
+              <button type="submit" id="advisor-submit" class="v2-btn-primary">Get grounded shortlist →</button>
+              <button type="reset" id="advisor-reset" class="secondary">Reset</button>
+            </div>
+          </form>
+          <p id="advisor-status" role="status" aria-live="polite"></p>
         </div>
-        <div class="ring-field" style="margin-top: 14px;">
-          <label for="advisor-priority">Top priority (max 200 characters)</label>
-          <input id="advisor-priority" name="priority" type="text" maxlength="200" value="Predictable per-seat pricing and clean CSV export" placeholder="Predictable per-seat pricing and clean CSV export" required />
-        </div>
-        <div class="buttons" style="margin-top: 16px;">
-          <button type="submit" id="advisor-submit">Get grounded shortlist</button>
-          <button type="reset" id="advisor-reset" class="secondary">Reset</button>
-        </div>
-      </form>
-      <p id="advisor-status" role="status" aria-live="polite"></p>
+        <aside class="v2-advisor-highlight" aria-label="How scoring works">
+          <h3>Smarter Shortlist. Faster Decisions.</h3>
+          <p>Deterministic catalog scoring across all 20 documented CRM, SEO, and Managed Hosting tools.</p>
+          <ul class="v2-check-list" style="margin-top: 12px;">
+            <li>No invented vendor facts or fake star ratings</li>
+            <li>Bundle-safe seat pricing notes (e.g., monday CRM)</li>
+            <li>Explicit CSV/export check per shortlisted vendor</li>
+          </ul>
+        </aside>
+      </div>
     </section>
 
     <section id="advisor-results" class="section" aria-labelledby="advisor-results-heading" aria-live="polite" hidden>

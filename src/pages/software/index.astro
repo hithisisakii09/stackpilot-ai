@@ -22,6 +22,9 @@ const displayCatalog = formatCatalogForDisplay(products, extendedProducts).map((
   vendorDocCheckedAt: docDates[product.id]
 }));
 const categories = ['CRM', 'SEO', 'Managed Hosting'];
+const categoryCounts = Object.fromEntries(
+  categories.map((cat) => [cat, displayCatalog.filter((p) => p.category === cat).length])
+);
 const softwareItemListSchema = buildItemListSchema({
   name: 'StackPilot AI Software Directory',
   url: '/software/',
@@ -46,62 +49,71 @@ const softwareItemListSchema = buildItemListSchema({
   <main id="main">
     <section class="hero">
       <p class="accent">Independent software research</p>
-      <h1>Software directory</h1>
-      <p>All {displayCatalog.length} profiles are unranked and unsponsored. Vendor-Doc Checked dates identify source snapshots; they do not establish product suitability.</p>
+      <h1>Explore Software</h1>
+      <p>All {displayCatalog.length} profiles are unranked and unsponsored across CRM, SEO, and Managed Hosting. Vendor-Doc Checked dates identify source snapshots.</p>
     </section>
 
     <section class="section" id="software-directory" aria-labelledby="all-software-heading">
-      <h2 id="all-software-heading">Filter &amp; search software profiles</h2>
-      <div class="filter-pills" role="group" aria-label="Filter by category">
-        <button type="button" class="filter-pill" data-filter-cat="All" aria-pressed="true">All</button>
-        {categories.map((cat) => (
-          <button type="button" class="filter-pill" data-filter-cat={cat} aria-pressed="false">{cat}</button>
-        ))}
-      </div>
-      <div class="directory-controls">
-        <input id="software-search" class="search-input" type="search" aria-label="Filter software by keyword" placeholder="Filter by tool name, category, or summary..." autocomplete="off" />
-        <label class="directory-sort-label" for="software-sort">Sort
-          <select id="software-sort" aria-label="Sort software profiles">
-            <option value="alpha">A–Z</option>
-            <option value="checked">Last checked</option>
-          </select>
-        </label>
-        <span id="software-count" class="filter-count" role="status" aria-live="polite">Showing {displayCatalog.length} of {displayCatalog.length} tools</span>
-      </div>
+      <div class="v2-dir-layout">
+        <aside class="v2-dir-sidebar" aria-label="Software categories">
+          <h2 id="all-software-heading">Categories</h2>
+          <div class="filter-pills" role="group" aria-label="Filter by category">
+            <button type="button" class="filter-pill" data-filter-cat="All" aria-pressed="true">All Categories ({displayCatalog.length})</button>
+            {categories.map((cat) => (
+              <button type="button" class="filter-pill" data-filter-cat={cat} aria-pressed="false">{cat} ({categoryCounts[cat]})</button>
+            ))}
+          </div>
+        </aside>
 
-      <div class="hub-grid" id="software-grid">
-        {displayCatalog.map((p) => (
-          <article
-            class="hub-card"
-            data-software-card
-            data-name={p.name}
-            data-checked-at={p.vendorDocCheckedAt}
-            data-category={p.category}
-            data-search={`${p.name} ${p.category} ${p.description}`.toLowerCase()}
-          >
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span class={`sw-monogram ${p.badgeClass}`} aria-hidden="true">{p.monogram}</span>
-              <h3><a href={`/software/${p.id}/`}>{p.name}</a></h3>
-            </div>
-            <span class="badge-pill">{p.category}</span>
-            <p class="vendor-doc-label">Vendor-Doc Checked ({p.vendorDocCheckedAt})</p>
-            <p>{p.description}</p>
-            <a href={`/software/${p.id}/`} class="hub-card-link">View profile →</a>
-            <button
-              type="button"
-              class="compare-toggle-btn"
-              data-compare-pick={p.id}
-              data-compare-cat={p.category}
-              data-compare-name={p.name}
-              aria-pressed="false"
-            >+ Compare</button>
-          </article>
-        ))}
-      </div>
-      <div id="software-empty" class="bento-tile empty-state" hidden>
-        <h3>No matching platforms found</h3>
-        <p>Try clearing your search term or switching back to All categories.</p>
-        <button id="software-reset" type="button" class="button">Reset filters</button>
+        <div>
+          <div class="directory-controls" style="margin-top: 0;">
+            <input id="software-search" class="search-input" type="search" aria-label="Filter software by keyword" placeholder="Filter by tool name, category, or summary..." autocomplete="off" style="border-radius: 9999px;" />
+            <label class="directory-sort-label" for="software-sort">Sort
+              <select id="software-sort" aria-label="Sort software profiles">
+                <option value="alpha">A–Z</option>
+                <option value="checked">Last checked</option>
+              </select>
+            </label>
+            <span id="software-count" class="filter-count" role="status" aria-live="polite">Showing {displayCatalog.length} of {displayCatalog.length} tools</span>
+          </div>
+
+          <div class="hub-grid" id="software-grid">
+            {displayCatalog.map((p) => (
+              <article
+                class="hub-card"
+                data-software-card
+                data-name={p.name}
+                data-checked-at={p.vendorDocCheckedAt}
+                data-category={p.category}
+                data-search={`${p.name} ${p.category} ${p.description}`.toLowerCase()}
+              >
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span class={`sw-monogram ${p.badgeClass}`} aria-hidden="true">{p.monogram}</span>
+                  <div>
+                    <h3 style="margin:0;"><a href={`/software/${p.id}/`}>{p.name}</a></h3>
+                    <span style="font-size:0.78rem;color:#475569;font-weight:600;">{p.category}</span>
+                  </div>
+                </div>
+                <p class="vendor-doc-label" style="margin-top:8px;">Vendor-Doc Checked ({p.vendorDocCheckedAt})</p>
+                <p>{p.description}</p>
+                <a href={`/software/${p.id}/`} class="hub-card-link">View Details →</a>
+                <button
+                  type="button"
+                  class="compare-toggle-btn"
+                  data-compare-pick={p.id}
+                  data-compare-cat={p.category}
+                  data-compare-name={p.name}
+                  aria-pressed="false"
+                >+ Compare</button>
+              </article>
+            ))}
+          </div>
+          <div id="software-empty" class="bento-tile empty-state" hidden>
+            <h3>No matching platforms found</h3>
+            <p>Try clearing your search term or switching back to All categories.</p>
+            <button id="software-reset" type="button" class="button">Reset filters</button>
+          </div>
+        </div>
       </div>
     </section>
     <div id="compare-tray" class="compare-tray" hidden aria-live="polite" aria-label="Compare tray">

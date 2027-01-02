@@ -6,15 +6,15 @@ import PublicFooter from '../../components/PublicFooter.astro';
 import SocialMeta from '../../components/SocialMeta.astro';
 
 const publicTools = [
-  { slug: 'ai-stack-advisor', title: 'Stack Shortlist Finder', description: 'Shortlist up to 3 documented CRM, SEO, or Managed Hosting tools for your seat count, budget, and priority. Server-assisted via /api/stack-advisor.' },
-  { slug: 'software-cost-calculator', title: 'Software cost calculator', description: 'Compare subscription costs using the prices you enter, privately in your browser.' },
-  { slug: 'requirements-checklist', title: 'Requirements checklist', description: 'Generate a custom software requirements checklist before you evaluate any vendor.' },
-  { slug: 'crm-seat-audit', title: 'CRM seat audit', description: 'Audit paid CRM seats using your own license counts. No data leaves your browser.' },
-  { slug: 'crm-migration-readiness', title: 'CRM migration readiness', description: 'Score your readiness before migrating CRM data with a structured assessment.' },
-  { slug: 'hosting-cutover-gates', title: 'Hosting cutover gates', description: 'Assess hosting migration readiness gate-by-gate before cutting over DNS.' },
-  { slug: 'backup-restore-drill', title: 'Backup restore drill', description: 'Walk through a structured backup-and-restore drill to verify your recovery process.' },
-  { slug: 'hosting-hidden-costs', title: 'Hosting hidden-cost worksheet', description: 'Uncover hidden costs in hosting plans beyond the headline price.' },
-  { slug: 'seo-audit-scope', title: 'SEO audit scope planner', description: 'Plan the scope of an SEO audit with a structured checklist.' },
+  { slug: 'ai-stack-advisor', runtime: 'server', badge: 'Server-assisted', title: 'Stack Shortlist Finder', description: 'Shortlist up to 3 documented CRM, SEO, or Managed Hosting tools for your seat count, budget, and priority. Server-assisted via /api/stack-advisor.' },
+  { slug: 'software-cost-calculator', runtime: 'local', badge: 'Local-only', title: 'Software cost calculator', description: 'Compare subscription costs using the prices you enter, privately in your browser.' },
+  { slug: 'requirements-checklist', runtime: 'local', badge: 'Local-only', title: 'Requirements checklist', description: 'Generate a custom software requirements checklist before you evaluate any vendor.' },
+  { slug: 'crm-seat-audit', runtime: 'local', badge: 'Local-only', title: 'CRM seat audit', description: 'Audit paid CRM seats using your own license counts. No data leaves your browser.' },
+  { slug: 'crm-migration-readiness', runtime: 'local', badge: 'Local-only', title: 'CRM migration readiness', description: 'Score your readiness before migrating CRM data with a structured assessment.' },
+  { slug: 'hosting-cutover-gates', runtime: 'local', badge: 'Local-only', title: 'Hosting cutover gates', description: 'Assess hosting migration readiness gate-by-gate before cutting over DNS.' },
+  { slug: 'backup-restore-drill', runtime: 'local', badge: 'Local-only', title: 'Backup restore drill', description: 'Walk through a structured backup-and-restore drill to verify your recovery process.' },
+  { slug: 'hosting-hidden-costs', runtime: 'local', badge: 'Local-only', title: 'Hosting hidden-cost worksheet', description: 'Uncover hidden costs in hosting plans beyond the headline price.' },
+  { slug: 'seo-audit-scope', runtime: 'local', badge: 'Local-only', title: 'SEO audit scope planner', description: 'Plan the scope of an SEO audit with a structured checklist.' },
 ];
 const toolsBreadcrumbSchema = buildBreadcrumbSchema([
   { name: 'Home', url: '/' },
@@ -43,20 +43,43 @@ const toolsItemListSchema = buildItemListSchema({
   <a href="#main" class="skip-link">Skip to main content</a>
   <PublicNav />
   <main id="main">
-    <section class="hero">
-      <p class="accent">Free buyer tools</p>
-      <h1>Tools &amp; calculators</h1>
-      <p><strong>Local-only (browser):</strong> Our 8 calculators and checklists run entirely in your browser — entered numbers never leave your device. <strong>Server-assisted:</strong> The <strong>Stack Shortlist Finder</strong> submits only your selected category, seat count, monthly budget, and priority to <code>/api/stack-advisor</code>. See our <a href="/privacy/">Privacy Policy</a> for details.</p>
+    <section class="v2-navy-band">
+      <div class="v2-hero-split">
+        <div>
+          <p style="color: #7dd3fc; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.82rem; margin: 0 0 8px;">Free buyer tools</p>
+          <h1 style="margin: 0 0 12px;">Powerful Tools for <span class="v2-gradient-text">Your Agency</span></h1>
+          <p style="margin: 0;"><strong>Local-only (browser):</strong> Our 8 calculators and checklists run entirely in your browser — entered numbers never leave your device. <strong>Server-assisted:</strong> The <strong>Stack Shortlist Finder</strong> submits only your selected category, seat count, monthly budget, and priority to <code>/api/stack-advisor</code>. See our <a href="/privacy/">Privacy Policy</a> for details.</p>
+        </div>
+        <div class="v2-hero-visual" aria-hidden="true">
+          <svg viewBox="0 0 320 220" width="320" height="220" fill="none">
+            <rect x="34" y="42" width="252" height="148" rx="20" fill="#0c2344" stroke="rgba(56,189,248,0.4)" stroke-width="2" />
+            <rect x="58" y="68" width="90" height="52" rx="10" fill="rgba(37,99,235,0.28)" stroke="#38bdf8" stroke-width="1.5" />
+            <rect x="164" y="68" width="98" height="22" rx="6" fill="rgba(255,255,255,0.12)" />
+            <rect x="164" y="98" width="74" height="22" rx="6" fill="rgba(16,185,129,0.28)" stroke="#10b981" stroke-width="1.2" />
+            <rect x="58" y="136" width="204" height="28" rx="8" fill="rgba(37,99,235,0.4)" />
+            <circle cx="80" cy="150" r="6" fill="#38bdf8" />
+            <rect x="96" y="146" width="110" height="8" rx="4" fill="#e2e8f0" />
+          </svg>
+        </div>
+      </div>
     </section>
 
     <section class="section" aria-labelledby="tools-heading">
-      <h2 id="tools-heading">Available tools</h2>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;">
+        <h2 id="tools-heading" style="margin: 0;">Available tools</h2>
+        <div class="v2-segmented" role="group" aria-label="Filter tools by runtime">
+          <button type="button" data-tool-segment="all" aria-pressed="true">All (9)</button>
+          <button type="button" data-tool-segment="local" aria-pressed="false">Local-only Tools (8)</button>
+          <button type="button" data-tool-segment="server" aria-pressed="false">Server-assisted Tools (1)</button>
+        </div>
+      </div>
       <div class="hub-grid">
         {publicTools.map(t => (
-          <article class="hub-card">
-            <h3><a href={`/tools/${t.slug}/`}>{t.title}</a></h3>
+          <article class="hub-card" data-tool-runtime={t.runtime} style="display: flex; flex-direction: column; border-radius: 16px;">
+            <span class={`v2-runtime-badge ${t.runtime === 'server' ? 'v2-runtime-server' : 'v2-runtime-local'}`} style="align-self: flex-start;">{t.badge}</span>
+            <h3 style="margin-top: 2px;"><a href={`/tools/${t.slug}/`}>{t.title}</a></h3>
             <p>{t.description}</p>
-            <a href={`/tools/${t.slug}/`} class="hub-card-link">Open tool →</a>
+            <a href={`/tools/${t.slug}/`} class="hub-card-link" style="margin-top: auto;">Open tool →</a>
           </article>
         ))}
       </div>

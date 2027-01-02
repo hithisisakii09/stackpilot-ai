@@ -168,20 +168,46 @@ const guide = categoryGuides[displayCategory === 'Managed Hosting' ? 'Hosting' :
 <a href="#main" class="skip-link">Skip to main content</a>
 <PublicNav />
 <main id="main">
-<p>Independent B2B SaaS research · Vendor-Doc Checked ({docsCheckedAt})</p>
-<h1>{product.name}</h1>
-<p>{product.description}</p>
-<section class="at-a-glance-card" aria-labelledby="at-a-glance-heading">
-<h2 id="at-a-glance-heading">At-a-Glance Snapshot</h2>
-<p><strong>Category:</strong> {displayCategory}</p>
-<p><strong>Best fit:</strong> {bestFitCopy}</p>
-<div><strong>Starting Price Snapshot:</strong> {startingPriceLabel ? `${startingPriceLabel} — see the documentation table below for billing details and included features.` : (pricingSnapshot?.summary || 'No starting-price detail appears in this documentation snapshot.')}</div>
-<p class="snapshot-meta">Vendor-Doc Checked ({docsCheckedAt})</p>
-<p><strong>Key Limits / Renewal Watchouts:</strong> {limitsSummary()}</p>
-<p><strong>Export / Lock-in:</strong> {portabilitySummary()}</p>
-<p><a href={officialPricingUrl} target="_blank" rel="noopener noreferrer">Official pricing / vendor documentation ↗</a></p>
-<p class="snapshot-caveat">Source-dated documentation is not a quote or product-fit assessment. Confirm current regional terms directly with the vendor.</p>
+<nav aria-label="Breadcrumb" style="font-size:0.88rem;color:#475569;margin-bottom:12px;">
+  <a href="/">Home</a> › <a href="/software/">Software</a> › <span>{product.name}</span>
+</nav>
+<section class="v2-detail-hero">
+  <div>
+    <p style="margin:0 0 6px;font-size:0.82rem;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:0.06em;">{displayCategory} · Vendor-Doc Checked ({docsCheckedAt})</p>
+    <h1 style="margin:0 0 6px;">{product.name}</h1>
+    <p style="margin:0;color:#475569;max-width:640px;">{product.description}</p>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;">
+    <a class="v2-btn-primary" href={outboundLink ? outboundLink.href : product.website} target="_blank" rel={outboundLink ? outboundLink.rel : 'noopener noreferrer'}>Visit Official Site →</a>
+    <a style="font-size:0.84rem;color:#475569;" href={`mailto:hello@stackpilotai.app?subject=${encodeURIComponent(`Doc update suggestion: ${product.name}`)}&body=${encodeURIComponent(`Hi StackPilot AI,\n\nI noticed an update for ${product.name}.\nPage URL: ${canonicalUrl(`/software/${product.id}/`)}\n\nDetails:\n`)}`}>Suggest a doc update</a>
+  </div>
 </section>
+<nav class="v2-detail-tabs" aria-label="Profile sections">
+  <a href="#at-a-glance-heading">Overview</a>
+  <a href="#key-limits">Key Limits</a>
+  <a href="#export-lockin">Export</a>
+  <a href="#verified-docs">Documentation</a>
+</nav>
+<div class="v2-detail-body">
+  <div>
+    <section class="at-a-glance-card" aria-labelledby="at-a-glance-heading">
+      <h2 id="at-a-glance-heading">At-a-Glance Snapshot</h2>
+      <p><strong>Best fit:</strong> {bestFitCopy}</p>
+      <p><strong>Starting Price Snapshot:</strong> {startingPriceLabel ? `${startingPriceLabel} — see documentation details below.` : (pricingSnapshot?.summary || 'No starting-price detail appears in this documentation snapshot.')}</p>
+      <p id="key-limits"><strong>Key Limits / Renewal Watchouts:</strong> {limitsSummary()}</p>
+      <p id="export-lockin"><strong>Export / Lock-in:</strong> {portabilitySummary()}</p>
+      <p class="snapshot-caveat">Source-dated documentation is not a quote or product-fit assessment. Confirm current regional terms directly with the vendor.</p>
+    </section>
+  </div>
+  <aside class="v2-key-facts" aria-label="Key facts">
+    <h2 style="margin-top:0;font-size:1.05rem;">Key Facts</h2>
+    <p><strong>Starting Price:</strong> {startingPriceLabel || 'Verify on vendor site'}</p>
+    <p><strong>Billing Model:</strong> {product.billingModel === 'flat-monthly' ? 'Flat monthly' : 'Per seat'}</p>
+    <p><strong>Category:</strong> {displayCategory}</p>
+    <p><strong>Doc Checked:</strong> {docsCheckedAt}</p>
+    <p style="margin-bottom:0;"><a href={officialPricingUrl} target="_blank" rel="noopener noreferrer">Official pricing / docs ↗</a></p>
+  </aside>
+</div>
 
 <section aria-labelledby="verified-docs">
   <h2 id="verified-docs">Vendor-Doc Checked ({docsCheckedAt}) · First-party documentation details</h2>

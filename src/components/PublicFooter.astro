@@ -1,31 +1,31 @@
 ---
-// PublicFooter — 3-column structured footer
+// PublicFooter — Dark navy structured footer matching v2 header
 import { hasActiveAffiliates } from '../lib/outbound-links.mjs';
 const year = new Date().getFullYear();
 const affiliatesActive = hasActiveAffiliates();
 ---
-<footer>
+<footer class="v2-footer">
   <div class="footer-grid">
     <div class="footer-col">
       <strong>Explore</strong>
-      <a href="/software/">Software directory</a>
-      <a href="/compare/">Compare tools</a>
+      <a href="/software/">Explore Software</a>
+      <a href="/compare/">Compare</a>
+      <a href="/tools/">Tools</a>
       <a href="/guides/">Guides</a>
-      <a href="/tools/">Free tools</a>
-      <a href="/audit/">Pilot spend audit</a>
+      <a href="/audit/">Audit</a>
     </div>
     <div class="footer-col">
-      <strong>Trust &amp; Editorial</strong>
+      <strong>Trust &amp; Legal</strong>
       <a href="/methodology/">Research methodology</a>
-      <a href="/disclosure/">Affiliate disclosure</a>
-      <a href="/privacy/">Privacy policy</a>
-      <a href="/terms/">Terms of use</a>
+      <a href="/disclosure/">Disclosure</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
     </div>
     <div class="footer-col">
       <strong>Connect</strong>
-      <a href="/about/">About StackPilot AI</a>
+      <a href="/about/">About</a>
       <a href="/partners/">Partners</a>
-      <a href="/contact/">Contact us</a>
+      <a href="/contact/">Contact</a>
       <a href="mailto:hello@stackpilotai.app">hello@stackpilotai.app</a>
     </div>
   </div>
